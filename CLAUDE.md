@@ -20,8 +20,8 @@ Ces choix viennent du propriétaire du jeu. On ne les change pas sans le lui dem
 
 ## Règles techniques
 
-- JavaScript, HTML et CSS sans dépendance, sans module et sans compilation : `index.html` s'ouvre directement. Les scripts partagent la portée globale, dans l'ordre `data`, `core`, `sprites`, `ui`.
-- `js/core.js` ne touche jamais au DOM : les tests le chargent dans Node.
+- JavaScript, HTML et CSS sans dépendance, sans module et sans compilation : `index.html` s'ouvre directement. Les scripts partagent la portée globale, dans l'ordre `data`, `core`, `sprites`, `nuage`, `ui`, `compte`.
+- `js/core.js` et `js/nuage.js` ne touchent jamais au DOM : les tests les chargent dans Node.
 - Les noms et les commentaires du code sont en français, dans le style compact des fichiers existants.
 - Une partie enregistrée doit toujours se rouvrir. Tout changement de la forme de `S`, ou de l'ordre de `DONJONS`, `SETS` ou `MATS` (les parties les désignent par leur numéro), demande une étape dans `migrer()` et son test.
 - `FORCE`, `COURBE` et les `seuils` de `js/data.js` sont calculés par `test/calibrer.js` : on ne les écrit pas à la main.
@@ -31,5 +31,6 @@ Ces choix viennent du propriétaire du jeu. On ne les change pas sans le lui dem
 | Commande | Quand |
 | --- | --- |
 | `node test/regles.js` | après tout changement de règle ou de donnée (aucune ligne `ÉCHEC`) |
+| `node test/nuage.js` | après un changement de la sauvegarde en ligne ; le `README.md` dit comment l'essayer avec un Firebase simulé |
 | `node test/calibrer.js` | après un changement de donnée ; ajouter `ecrire` pour mettre `js/data.js` à jour |
 | `node test/simuler.js 5 1 60` | après un changement d'équilibrage (environ 15 secondes ; un quatrième nombre ajoute des jours après la citadelle) |

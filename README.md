@@ -4,7 +4,7 @@ Jeu idle de navigateur : tu es le forgeron d'une guilde d'aventuriers. Tu forges
 
 ## Jouer
 
-Ouvre `index.html` dans un navigateur. Il n'y a rien à installer ni à compiler. La partie est enregistrée dans le navigateur.
+Ouvre `index.html` dans un navigateur. Il n'y a rien à installer ni à compiler. La partie est enregistrée dans le navigateur, et en ligne si le joueur crée un compte.
 
 ## Le jeu en bref
 
@@ -33,12 +33,24 @@ Ouvre `index.html` dans un navigateur. Il n'y a rien à installer ni à compiler
 | `js/data.js` | Toutes les données et tous les réglages d'équilibrage |
 | `js/core.js` | Les règles du jeu, sans affichage |
 | `js/sprites.js` | Les sprites en pixel art, écrits en texte |
+| `js/nuage.js` | Le compte et la partie en ligne, sans affichage |
 | `js/ui.js` | L'affichage, les clics et la boucle de temps |
+| `js/compte.js` | L'écran du compte et le rythme des sauvegardes en ligne |
+| `firebase/` | Les règles de la base en ligne et le réglage du simulateur |
 | `test/regles.js` | Vérifie les règles |
+| `test/nuage.js` | Vérifie la sauvegarde en ligne |
 | `test/calibrer.js` | Recalcule la difficulté des donjons (`FORCE` et `COURBE` dans `data.js`) |
 | `test/simuler.js` | Simule un joueur jusqu'au dernier donjon pour vérifier la progression |
 
 Les tests se lancent avec Node, par exemple `node test/simuler.js 5 1 60` (visites par jour, graine, jours au maximum, puis jours joués après la citadelle).
+
+## La sauvegarde en ligne
+
+Le compte (e-mail et mot de passe) et les parties sont chez Firebase, sans bibliothèque : `js/nuage.js` appelle ses adresses directement. Tant que `cle` et `projet` sont vides en haut de ce fichier, le bouton n'apparaît pas et le jeu reste local. Ces deux valeurs sont publiques : la protection vient de `firebase/firestore.rules`, à publier dans la console à chaque changement.
+
+La partie part en ligne au plus toutes les deux minutes quand le joueur a agi, et quand il quitte la page. Le serveur refuse un envoi si un autre appareil a joué entre-temps. Si un seul appareil a joué, l'autre reprend sa partie sans rien demander. Si les deux ont joué, le joueur choisit, et la partie écartée est mise de côté.
+
+`node test/nuage.js` vérifie ces règles. Pour essayer aussi le réseau avec un Firebase simulé (Java nécessaire), depuis `firebase/` : `npx firebase-tools@15 emulators:exec --project demo-forge "node ../test/nuage.js emulateur"`.
 
 ## Le studio
 

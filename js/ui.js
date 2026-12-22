@@ -497,11 +497,12 @@ function lireTexte(texte) {
   const garde = S, f = fiche;
   try { const l = lirePartie(texte.trim()); S = l.s; fiche = 0; conseil(); Object.values(ECRANS).forEach((e) => e()); return l; } catch (e) { return null; } finally { S = garde; fiche = f; }
 }
+const resume = (s) => `${new Date(s.t).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })} : <b class="or">${nb(s.or)} or</b>, ${s.heros.map((h) => `${h.def.n} niveau ${h.niv}`).join(', ')}, ${pl(s.ouvert, 'donjon')} découvert${s.ouvert > 1 ? 's' : ''}.`;
 /* La partie remplacée est gardée à part, une seule à la fois pour ne pas remplir le navigateur. */
 function remplacer() {
   if (!importee) return; if (!gele) { sauver(); if (gele) return; }
   try { if (vu !== null) localStorage.setItem(CLE + '-avant-import', vu); } catch (e) { /* stockage indisponible */ }
-  const l = importee; importee = null; gele = ''; S = l.s; S.intro = 1; auDebut(); avancer(Date.now()); dlg.close(); dire('Ta partie est importée.'); apres = haut;
+  const l = importee; importee = null; gele = ''; mettreAncien(null); S = l.s; S.intro = 1; auDebut(); avancer(Date.now()); dlg.close(); dire('Ta partie est importée.'); apres = haut;
 }
 
 /* ---------- Clics ---------- */
@@ -569,9 +570,9 @@ const ACTIONS = {
   pas: () => { pas = pas === 1 ? 5 : pas === 5 ? 25 : 1; },
   pt: (k) => { const H = S.heros[fiche], n = Math.min(pas, H.pts); H.pts -= n; H.alloc[k] = (H.alloc[k] || 0) + n; },
   redis: () => { const c = coutReset(fiche), H = S.heros[fiche]; if (!peutPayer(c)) return; payer(c); H.pts += Object.values(H.alloc).reduce((a, b) => a + b, 0); H.alloc = {}; },
-  recharger: () => { location.reload(); return 1; }, neuve: () => { gele = ''; S.intro = 1; afficher(); intro(); return 1; },
-  reset: () => { confirmer('Tout recommencer ?', "<p>Ta partie en cours sera effacée. Tu peux d'abord l'exporter en texte.</p>", 'oui', 'Effacer', 'Garder ma partie'); return 1; },
-  oui: () => { S = nouvellePartie(); S.intro = 1; auDebut(); avancer(Date.now()); afficher(); intro(); return 1; },
+  recharger: () => { location.reload(); return 1; }, neuve: () => { gele = ''; oublierLignee(); S.intro = 1; afficher(); intro(); return 1; },
+  reset: () => { confirmer('Tout recommencer ?', "<p>Ta partie en cours sera effacée" + (lien ? ', ici et en ligne' : '') + ". Tu peux d'abord l'exporter en texte.</p>", 'oui', 'Effacer', 'Garder ma partie'); return 1; },
+  oui: () => { mettreAncien(null); S = nouvellePartie(); S.intro = 1; auDebut(); avancer(Date.now()); afficher(); intro(); return 1; },
   exporter: () => { exporter(); return 1; }, importer: () => { importer(); return 1; },
   copier: () => {
     const t = $('texte'), fini = (ok) => { if ($('copie')) $('copie').textContent = ok ? 'Texte copié.' : 'La copie automatique est bloquée : le texte est sélectionné, copie-le à la main.'; };
@@ -581,7 +582,7 @@ const ACTIONS = {
   verifier: () => {
     const t = $('texte').value; importee = t.trim() ? lireTexte(t) : null;
     if (!importee) { importer(t, t.trim() ? "Ce texte n'est pas une partie lisible. Vérifie qu'il est copié en entier." : "Colle d'abord le texte d'une partie."); return 1; }
-    const s = importee.s; confirmer('Remplacer ta partie ?', `<p>Partie du ${new Date(s.t).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })} : <b class="or">${nb(s.or)} or</b>, ${s.heros.map((h) => `${h.def.n} niveau ${h.niv}`).join(', ')}, ${pl(s.ouvert, 'donjon')} découvert${s.ouvert > 1 ? 's' : ''}.</p>${importee.repare ? '<p class="no">Il manquait des morceaux : cette partie a été réparée.</p>' : ''}<p>${gele ? 'Elle prendra la place de la partie illisible.' : "Ta partie actuelle sera remplacée. Exporte-la d'abord si tu veux y revenir."}</p>`, 'remplacer', 'Remplacer', 'Annuler'); return 1;
+    const s = importee.s; confirmer('Remplacer ta partie ?', `<p>Partie du ${resume(s)}</p>${importee.repare ? '<p class="no">Il manquait des morceaux : cette partie a été réparée.</p>' : ''}<p>${gele ? 'Elle prendra la place de la partie illisible.' : "Ta partie actuelle sera remplacée. Exporte-la d'abord si tu veux y revenir."}</p>`, 'remplacer', 'Remplacer', 'Annuler'); return 1;
   },
   remplacer: () => { remplacer(); },
   aller: (k, x) => { onglet = k; vus = TRANCHE; if (k === 'heros' && x) fiche = +x; if (k === 'stock' && x) volet = x; if (k === 'donjons' && x) { S.sel = +x; S.selM = S.menace[x]; pour = null; djOuvert = false; } if (k === 'forge' && x && x !== 'commandes') choix = { ...choix, set: 0, slot: 'arme', type: x, facon: 'equilibree' }; if (x === 'commandes') ouverts.add(x); dlg.close(); const ou = x === 'commandes' ? x : k === 'donjons' && x ? 'fiche-dj' : ''; apres = () => { if (ou && $(ou)) { $(ou).scrollIntoView(); if (x === 'commandes') parCle('#commandes>summary', $('view')).focus({ preventScroll: true }); } else haut(); }; }, lot: (n) => { lot = n === 'tout' ? 'tout' : +n; },
@@ -609,9 +610,11 @@ function enTrop(a, t) {
   if (t - dernier.t < DOUBLE && (unique || a !== dernier.a)) return true;
   dernier = { a, t }; return false;
 }
+/* Ce que le joueur a fait de sa partie, sans le temps qui passe ni le donjon affiché. */
+const empreinte = () => JSON.stringify(S, (k, v) => (['t', 'sel', 'selM'].includes(k) ? undefined : v));
 document.addEventListener('click', (e) => {
   appui = 0; const b = e.target.closest('[data-a]'); if (!b || b.disabled || !b.dataset.a || enTrop(b.dataset.a, e.timeStamp)) return;
-  const [a, ...args] = b.dataset.a.split(':'), r = ACTIONS[a](...args); if (r !== 3) message = ''; if (r === 1) return;
+  const [a, ...args] = b.dataset.a.split(':'), avant = lien && empreinte(), r = ACTIONS[a](...args); if (lien && avant && !a.startsWith('compte') && empreinte() !== avant) noterGeste(); if (r !== 3) message = ''; if (r === 1) return;
   afficher(); if (gele) return; if (apres) { apres(); apres = null; }
   if (r === 2 && fenetre) { const y = dlg.scrollTop, foc = memoFocus(dlg); fenetreObjet(...fenetre); dlg.scrollTop = y; rendreFocus(foc, dlg); }
 });

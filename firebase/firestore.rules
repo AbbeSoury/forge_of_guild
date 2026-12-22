@@ -1,0 +1,14 @@
+// À coller dans la console Firebase : Firestore, onglet Règles, puis Publier.
+// Chaque joueur ne lit et n'écrit que sa partie. Tout le reste est fermé.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{base}/documents {
+    match /parties/{joueur} {
+      allow get, delete: if request.auth != null && request.auth.uid == joueur;
+      allow create, update: if request.auth != null && request.auth.uid == joueur
+        && request.resource.data.keys().hasOnly(['texte', 'lignee'])
+        && request.resource.data.texte is string && request.resource.data.texte.size() < 900000
+        && request.resource.data.lignee is list && request.resource.data.lignee.size() > 0 && request.resource.data.lignee.size() <= 20;
+    }
+  }
+}
