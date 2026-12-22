@@ -1,7 +1,7 @@
 /* La partie en ligne : compte et sauvegarde chez Firebase, sans affichage. L'écran est dans compte.js.
    Ces deux valeurs sont publiques : ce sont les règles de firebase/firestore.rules qui protègent les parties. Vides, le compte en ligne n'apparaît pas. */
 const NUAGE = {
-  cle: '', projet: '',
+  cle: 'AIzaSyCr4qfpdud0AoZ-7qzYdHAfKraBcWe5oxQ', projet: 'forge-guild',
   identite: 'https://identitytoolkit.googleapis.com/v1/', jetons: 'https://securetoken.googleapis.com/v1/token', base: 'https://firestore.googleapis.com/v1/',
 };
 const CLE_LIEN = 'forge-guilde-lien', LIGNEE_MAX = 20, DELAI_RESEAU = 15000;
