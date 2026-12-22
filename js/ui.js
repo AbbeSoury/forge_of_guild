@@ -354,6 +354,11 @@ function dessinerForge(t) {
   const presents = S.heros.map((_, h) => h).filter((h) => !enRoute(h)), ecart = Math.min(20, 104 / Math.max(1, presents.length - 1));
   presents.forEach((h, i) => { x.drawImage(portrait(h), Math.round(90 + i * ecart), 40 + (i % 2) * 4 - (!calme.matches && Math.floor(t / 420 + h * 1.7) % 4 === 0 ? 1 : 0)); });
 }
+/* Vie de l'équipe dans la scène, de 1 à 0. Le combat ne se joue qu'au retour : elle suit la réussite affichée, sans annoncer l'issue. Le boss fait la moitié des dégâts. */
+function vieEquipe(e, salle, u) {
+  const combat = Math.max(0, (u - 0.25) / 0.75), subi = salle < 4 ? (salle + combat) * 0.125 : 0.5 + combat * 0.5;
+  return 1 - subi * (0.92 - 0.6 * e.vue);
+}
 function dessinerRun(cv, e, t) {
   const x = cv.getContext('2d'), p = Math.min(0.999, (t - e.debut) / (e.fin - e.debut)), D = DONJONS[e.d], L = 180, HT = 50;
   const salle = Math.floor(p * 5), u = p * 5 - salle, marche = u < 0.25, boss = salle === 4, pas2 = calme.matches ? 0 : Math.floor(t / 180), dec = Math.round((salle + Math.min(1, u / 0.25)) * 90);
@@ -368,7 +373,8 @@ function dessinerRun(cv, e, t) {
     x.drawImage(M, mx, my);
   }
   if (!marche) { const v = 1 - (u - 0.25) / 0.75; rect(x, '#1c1420', 108, 2, 52, 4); rect(x, '#ff7b6a', 109, 3, Math.max(0, 50 * v), 2); }
-  for (let i = 0; i < 5; i++) rect(x, i < salle ? '#9df0b8' : i === salle ? '#ffd95a' : '#1c1420', 6 + i * 6, 3, 4, 3);
+  { const v = vieEquipe(e, salle, u); rect(x, '#1c1420', 6, 2, 52, 4); rect(x, v > 0.5 ? '#6fdc8c' : v > 0.25 ? '#ffd95a' : '#ff7b6a', 7, 3, Math.max(1, Math.round(50 * v)), 2); }
+  for (let i = 0; i < 5; i++) rect(x, i < salle ? '#9df0b8' : i === salle ? '#ffd95a' : '#1c1420', 6 + i * 6, 8, 4, 3);
 }
 /* Seulement ce qui bouge, pour ne pas gêner les clics. */
 function vivant() {
