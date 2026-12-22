@@ -171,7 +171,8 @@ function qualiteDemandee(set) { const c = chancesQualite(maitrise(set)); for (le
 function tirerCommande() {
   const l = piecesDemandees().filter((x) => !S.commandes.liste.some((c) => c.set === x.set && c.slot === x.slot)); if (!l.length) return null;
   const { set, slot } = auHasard(l), type = slot === 'arme' ? auHasard(Object.keys(ARMES_TYPES).filter((k) => ARMES_TYPES[k].forge)) : undefined, facons = faconsOuvertes() ? faconsPossibles(set, slot, type).slice(1) : [];
-  const but = auHasard(['qualite', 'plus', ...(facons.length ? ['facon'] : [])]), val = but === 'qualite' ? qualiteDemandee(set) : but === 'facon' ? auHasard(facons) : 1 + Math.floor(hasard() * Math.min(COMMANDES.plus, plusMax()));
+  /* Une pièce se renforce sur son porteur : pas de renforcement demandé sur une arme que personne ne porte. */
+  const but = auHasard(['qualite', ...(type && !S.heros.some((_, h) => def(h).arme === type) ? [] : ['plus']), ...(facons.length ? ['facon'] : [])]), val = but === 'qualite' ? qualiteDemandee(set) : but === 'facon' ? auHasard(facons) : 1 + Math.floor(hasard() * Math.min(COMMANDES.plus, plusMax()));
   return { set, slot, ...(type ? { type } : {}), but, val, gain: auHasard(recompenses(set, slot)) };
 }
 /* Renouvelle les commandes à l'heure dite. Celle que le joueur garde reste, à la première place. */
@@ -263,17 +264,17 @@ function reparer(s) {
   ['mats', 'menace', 'codex', 'poincons'].forEach((k) => neuve[k].forEach((_, i) => { if (!nombre(s[k][i])) refaire(s[k], i, 0); }));
   if (!nombre(s.boutique.fin) || !TYPES_VENDUS.every((k) => objet((s.boutique.armes || {})[k]))) refaire(s, 'boutique', neuve.boutique);
   if (!nombre(s.recrues.fin) || !Array.isArray(s.recrues.liste)) refaire(s, 'recrues', neuve.recrues);
-  const piece = (o) => objet(o) && !!SETS[o.set] && a(SLOTS, o.slot) && (o.slot !== 'arme' || a(ARMES_TYPES, o.type)), jets = (j) => objet(j) && Object.keys(j).length > 0 && Object.entries(j).every(([st, v]) => a(STATS, st) && nombre(v));
+  const piece = (o) => objet(o) && Number.isInteger(o.set) && !!SETS[o.set] && a(SLOTS, o.slot) && (o.slot !== 'arme' || a(ARMES_TYPES, o.type)), jets = (j) => objet(j) && Object.keys(j).length > 0 && Object.entries(j).every(([st, v]) => a(STATS, st) && nombre(v));
   const entiere = (o) => piece(o) && jets(o.jets) && !!QUALITES[o.q];
   const cout = (c) => objet(c) && Object.entries(c).every(([k, v]) => (['or', 'essence', ...MK].includes(k) || MATS.some((_, i) => k === 'mat' + i)) && nombre(v) && v > 0);
-  /* Une façon inconnue disparaît : la pièce redevient équilibrée. */
-  const facon = (x) => { if (objet(x) && x.facon !== undefined && (!a(FACONS, x.facon) || x.facon === 'equilibree')) { delete x.facon; n++; } };
+  /* Une façon inconnue disparaît : la pièce redevient équilibrée. Seules les armes ont un type. */
+  const facon = (x) => { if (objet(x) && x.slot && x.slot !== 'arme' && x.type !== undefined) { delete x.type; n++; } if (objet(x) && x.facon !== undefined && (!a(FACONS, x.facon) || x.facon === 'equilibree')) { delete x.facon; n++; } };
   /* Une partie peut venir d'un texte collé : ce qui s'affiche tel quel (noms, niveaux) est vérifié aussi. */
   for (const k in s.am) if (!a(AMELIOS, k) || !Number.isInteger(s.am[k]) || s.am[k] < 0 || s.am[k] > AMELIOS[k].max) { delete s.am[k]; n++; }
   for (const k in s.victoires) if (!nombre(s.victoires[k])) { delete s.victoires[k]; n++; }
   const nettoyer = (d) => { const nom = String(d.n).replace(/[<>&"']/g, '').slice(0, 24); if (d.n !== nom) refaire(d, 'n', nom); if (!a(ELEMENTS, d.el)) refaire(d, 'el', 'terre'); if (d.talent !== undefined && !a(TALENTS, d.talent)) refaire(d, 'talent', 'aucun'); };
   s.heros.forEach((h) => nettoyer(h.def));
-  for (const id in s.objets) { const o = s.objets[id]; facon(o); if (!entiere(o)) { delete s.objets[id]; n++; } else { if (o.id !== +id) refaire(o, 'id', +id); if (!nombre(o.plus)) refaire(o, 'plus', 0); if (o.retrempes !== undefined && !nombre(o.retrempes)) refaire(o, 'retrempes', 0); } }
+  for (const id in s.objets) { const o = s.objets[id]; facon(o); if (!entiere(o) || !Number.isInteger(+id)) { delete s.objets[id]; n++; } else { if (o.id !== +id) refaire(o, 'id', +id); if (!nombre(o.plus)) refaire(o, 'plus', 0); if (o.retrempes !== undefined && !nombre(o.retrempes)) refaire(o, 'retrempes', 0); } }
   const suivant = Math.max(0, ...Object.keys(s.objets).map(Number)) + 1; if (s.nid < suivant) refaire(s, 'nid', suivant);
   s.heros.forEach((h) => {
     ['gear', 'alloc'].forEach((k) => { if (!objet(h[k])) refaire(h, k, {}); }); [['niv', 1], ['xp', 0], ['pts', 0]].forEach(([k, v]) => { if (!nombre(h[k])) refaire(h, k, v); });
@@ -291,6 +292,7 @@ function reparer(s) {
   for (const k of TYPES_VENDUS) for (const set in s.boutique.armes[k]) { const x = s.boutique.armes[k][set]; facon(x); if (x && !(objet(x) && jets(x.jets) && QUALITES[x.q])) { delete s.boutique.armes[k][set]; n++; } }
   /* Version 5 : commandes, poinçons, bilan et but d'« Équiper vite ». */
   if (!nombre(s.commandes.fin) || !Array.isArray(s.commandes.liste)) refaire(s, 'commandes', neuve.commandes);
+  s.commandes.liste.forEach(facon);
   const voulu = { qualite: (v) => Number.isInteger(v) && v > 0 && !!QUALITES[v], facon: (v) => a(FACONS, v) && v !== 'equilibree', plus: (v) => Number.isInteger(v) && v > 0 && v <= COMMANDES.plus };
   const commande = (c) => piece(c) && SETS[c.set].slots.includes(c.slot) && (c.slot !== 'arme' || ARMES_TYPES[c.type].forge) && a(voulu, c.but) && voulu[c.but](c.val) && cout(c.gain) && Object.keys(c.gain).length > 0;
   { const l = s.commandes.liste.filter(commande).slice(0, COMMANDES.nb); if (l.length !== s.commandes.liste.length) refaire(s.commandes, 'liste', l); l.filter((c) => c.garde).slice(1).forEach((c) => { delete c.garde; n++; }); }

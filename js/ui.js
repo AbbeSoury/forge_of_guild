@@ -12,7 +12,7 @@ const mettreDeCote = () => { try { if (Object.keys(localStorage).some((k) => k.s
 const charger = () => {
   try { vu = localStorage.getItem(CLE); } catch (e) { return null; }
   if (vu === null) return null;
-  try { const l = lirePartie(vu); repare = l.repare; if (repare) copie = mettreDeCote(); return l.s; } catch (e) { gele = 'illisible'; copie = mettreDeCote(); return null; }
+  try { const l = lirePartie(vu); repare = l.repare; if (JSON.parse(vu).v < l.s.v) mettreDeCote(); /* la partie d'avant la conversion */ if (repare) copie = mettreDeCote(); return l.s; } catch (e) { gele = 'illisible'; copie = mettreDeCote(); return null; }
 };
 const nb = (n) => Math.round(n).toLocaleString('fr-FR');
 const pct = (x) => Math.round(x * 100) + '\u00a0%';
@@ -208,7 +208,7 @@ const ECRANS = {
     return `<p>Plus tes aventuriers tuent un monstre, mieux la guilde le connaît. Un échec compte aussi, mais pour moins. Touche un monstre pour ouvrir sa fiche.</p><div class="two">${DONJONS.map((D, d) => {
       if (d >= S.ouvert) return `<section class="box"><div class="face">${img(spriteMonstre(D.mob, { teinte: OMBRE }), 3)}<div><h2>???</h2><p class="soft">Monstre jamais rencontré</p></div></div></section>`;
       const n = S.codex[d], suite = PALIERS.find((p) => n < p.n && !(p.id && palier(d, p.id))), recits = [recit(d, 'decouverte'), S.victoires[d] ? recit(d, 'victoire') : ''].filter(Boolean), sv = Object.entries(D.seuils);
-      return `<section class="box fiche">${pli('codex-' + d, `${img(spriteMonstre(D.mob), 3)}<span><b class="nom">${D.nom}</b><small>${nb(n)} tué${n > 1 ? 's' : ''}${suite ? `, prochain palier à ${nb(suite.n)}` : ', tout est connu'}${S.poincons[d] ? ', poinçon posé' : ''}</small></span>`, `<div class="pile">${suite ? `<div><p>Prochain palier : ${nb(suite.n)}</p><div class="bar"><i style="width:${n / suite.n * 100}%"></i></div></div>` : '<p class="ok">Tout est connu sur ce monstre.</p>'}
+      return `<section class="box fiche">${pli('codex-' + d, `${img(spriteMonstre(D.mob), 3)}<span><b class="nom">${D.nom}</b><small>Tués : ${nb(n)}${suite ? `, prochain palier à ${nb(suite.n)}` : ', tout est connu'}${S.poincons[d] ? ', poinçon posé' : ''}</small></span>`, `<div class="pile">${suite ? `<div><p>Prochain palier : ${nb(suite.n)}</p><div class="bar"><i style="width:${n / suite.n * 100}%"></i></div></div>` : '<p class="ok">Tout est connu sur ce monstre.</p>'}
         <p>${infosMonstre(d)}</p>
         ${recits.length ? `<div class="recit">${recits.map((x) => `<p>${x}</p>`).join('')}</div>` : ''}
         <div>${PALIERS.map((p) => { const ok = p.id ? palier(d, p.id) : n >= p.n; return `<div class="pal ${ok ? 'ok' : 'soft'}"><span>${p.t}</span><span>${ok ? 'acquis' : nb(p.n)}</span></div>`; }).join('')}</div>
@@ -387,6 +387,8 @@ function vivant() {
 /* Chaque fenêtre commence par un titre : il la nomme, reçoit le focus, et la fenêtre s'ouvre donc en haut. */
 let retourFocus = null, fenetre = null;
 function ouvrir(h) {
+  /* Le second clic d'un double clic ne doit rien dépenser dans la fenêtre qui vient de s'ouvrir. */
+  if (!dlg.open) dernier = { a: '', t: performance.now() };
   if (!dlg.open) { retourFocus = memoFocus(document); if (toast.classList.contains('la')) { clearTimeout(finToast); effacerToast(); } }
   $('dc').innerHTML = h.replace('<h2>', '<h2 id="dt" tabindex="-1" autofocus>'); if (!dlg.open) dlg.showModal(); $('dt').focus({ preventScroll: true }); dlg.scrollTop = 0;
 }
@@ -438,7 +440,7 @@ function victoire() {
 function fenetreEquiper(id) {
   const o = S.objets[id], l = S.heros.map((_, h) => h).filter((h) => peutPorter(h, o) && disponible(o, h)).map((h) => ({ h, c: comparer(h, o.slot, o, cible(), cibleM()) })).sort((a, b) => (b.c.f1.r - b.c.f0.r) - (a.c.f1.r - a.c.f0.r) || (b.c.f1.brute - b.c.f0.brute) - (a.c.f1.brute - a.c.f0.brute));
   ouvrir(`<h2>Équiper sur…</h2><div class="face">${icone(o.slot, o.set, 3, o.type, o)}<div><b>${nomObjet(o)}</b>${lignesObjet(o)}<small>${qualiteTxt(o)}</small></div></div>
-    ${l.map(({ h, c }) => { const p = S.objets[S.heros[h].gear[o.slot]]; return `<div class="li obj large">${img(portrait(h), 2.5)}<div><b>${def(h).n}</b><small>${p ? `À la place de : ${nomObjet(p)}` : 'Emplacement vide'}</small>${ecartsTxt(c)}<small class="soft">${pourQui(h)}</small></div>${bt(`poser:${h}:${id}`, `Équiper ${def(h).n}`)}</div>`; }).join('') || `<p>Personne dans la guilde ne porte ${ARMES_TYPES[o.type].pluriel}.</p>`}${bt('fermer', 'Fermer')}`);
+    ${l.map(({ h, c }) => { const p = S.objets[S.heros[h].gear[o.slot]]; return `<div class="li obj large">${img(portrait(h), 2.5)}<div><b>${def(h).n}</b><small>${p ? `À la place de : ${nomObjet(p)}` : 'Emplacement vide'}</small>${ecartsTxt(c)}<small class="soft">${pourQui(h)}</small></div>${bt(`poser:${h}:${id}`, `Équiper ${def(h).n}`)}</div>`; }).join('') || `<p>Personne dans la guilde ne porte ${ARMES_TYPES[o.type].pluriel.replace(/^des (?=[éa])/, "d'").replace(/^des /, 'de ')}.</p>`}${bt('fermer', 'Fermer')}`);
 }
 function rapport(R, ms) {
   if (!R.nb && !R.faits.length) return;
@@ -512,9 +514,9 @@ const ACTIONS = {
   nu: (h, sur) => { if (!sur) { confirmer(`Tout retirer à ${def(+h).n} ?`, `<p>${pl(Object.keys(S.heros[h].gear).length, 'pièce')} retourne${Object.keys(S.heros[h].gear).length > 1 ? 'nt' : ''} au stock. Rien n'est perdu.</p>`, `nu:${h}:oui`, 'Tout retirer', 'Annuler'); return 1; } S.heros[h].gear = {}; dlg.close(); dire(`${def(+h).n} n'a plus d'équipement.`); },
   renvoyer: (h) => { confirmer(`Renvoyer ${def(+h).n} ?`, '<p>Son niveau sera perdu. Son équipement retourne au stock.</p>', 'adieu:' + h, 'Renvoyer'); return 1; },
   adieu: (h) => { renvoyer(+h); fiche = 0; dlg.close(); },
-  sublimer: (id) => { const o = S.objets[id]; if (o && sublimer(o)) dire(`${nomObjet(o)} : qualité ${QUALITES[o.q].n}.`); return 2; }, eveiller: (id) => { const o = S.objets[id]; if (o && eveiller(o)) dire(`${nomObjet(o)} est éveillée.`); return 2; },
+  sublimer: (id) => { const o = S.objets[id]; if (o && sublimer(o)) dire(`${nomObjet(o)} : qualité ${QUALITES[o.q].n}.`); return 2; }, eveiller: (id) => { const o = S.objets[id]; if (o && eveiller(o)) dire(`${nomObjet(o)} : pièce éveillée.`); return 2; },
   fondre: (id, sur) => cederUne(+id, true, sur), vendreobj: (id, sur) => cederUne(+id, false, sur),
-  verrou: (id) => { const o = S.objets[id]; if (!o) return; if (o.verrou) delete o.verrou; else o.verrou = 1; dire(`${nomObjet(o)} : ${o.verrou ? 'verrouillée, elle ne peut plus être vendue, fondue ni livrée' : 'déverrouillée'}.`); },
+  verrou: (id) => { const o = S.objets[id]; if (!o) return; if (o.verrou) delete o.verrou; else o.verrou = 1; dire(`${nomObjet(o)} : ${o.verrou ? 'pièce verrouillée. Impossible de la vendre, de la fondre ou de la livrer' : 'pièce déverrouillée'}.`); },
   lotdem: (quoi) => {
     const l = piecesLot(lotQ, filtre === 'tout' ? undefined : filtre), fonte = quoi === 'fondre'; if (!l.length) return 0; lotIds = l.map((o) => o.id);
     const noms = [...l].sort((a, b) => prixObjet(b) - prixObjet(a)).slice(0, 5).map(nomObjet);
@@ -568,7 +570,7 @@ const ACTIONS = {
 };
 /* Double clic : ces gestes dépensent ou détruisent, et la liste bouge sous le doigt. Le second clic ne compte pas.
    Vendre des matériaux peut se répéter, mais pas glisser sur la ligne voisine. */
-const UNE_FOIS = ['livrer', 'annulerForge', 'arme', 'redis', 'am', 'recruter', 'fondre', 'vendreobj', 'racheter', 'sublimer', 'eveiller', 'retremper', 'plus', 'lotdem', 'lotgo', 'nu', 'partir', 'reset', 'oui', 'renvoyer', 'adieu', 'remplacer', 'verifier', 'neuve'], DOUBLE = 500;
+const UNE_FOIS = ['livrer', 'garder', 'annulerForge', 'arme', 'redis', 'am', 'recruter', 'fondre', 'vendreobj', 'racheter', 'sublimer', 'eveiller', 'retremper', 'plus', 'lotdem', 'lotgo', 'nu', 'partir', 'reset', 'oui', 'renvoyer', 'adieu', 'remplacer', 'verifier', 'neuve'], DOUBLE = 500;
 let dernier = { a: '', t: -DOUBLE };
 function enTrop(a, t) {
   const quoi = a.split(':')[0], unique = UNE_FOIS.includes(quoi); if (!unique && quoi !== 'vendre') return false;
