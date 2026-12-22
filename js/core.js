@@ -2,13 +2,15 @@
 let S;
 let hasard = Math.random;
 
-const nouveauHeros = () => ({ niv: 1, xp: 0, pts: 0, alloc: {}, gear: {} });
+/* Description d'un aventurier : nom, classe, élément, apparence, talent. */
+const def = (h) => { const d = S.heros[h].def, c = CLASSES[d.classe]; return { habit: HABITS[d.classe], talent: 'aucun', ...d, arme: c.arme, job: c.n[d.f ? 1 : 0], coiffe: c.coiffe }; };
+const nouveauHeros = (d) => ({ def: d, niv: 1, xp: 0, pts: 0, alloc: {}, gear: {} });
 const nouvellePartie = (t = Date.now()) => ({
-  v: 3, t, or: 60, metal: { fer: 26, acier: 0, mithril: 0, adamant: 0 }, mats: MATS.map(() => 0), essence: 0,
-  am: {}, heros: [nouveauHeros(), nouveauHeros()], objets: {}, nid: 1, file: [], exp: [],
+  v: 4, t, or: 60, metal: { fer: 26, acier: 0, mithril: 0, adamant: 0, orichalque: 0 }, mats: MATS.map(() => 0), essence: 0,
+  am: {}, heros: [nouveauHeros(HEROS[0]), nouveauHeros(HEROS[1])], objets: {}, nid: 1, file: [], exp: [],
   plans: { '0-arme': 1, '0-heaume': 1, '0-armure': 1, '0-bottes': 1, '0-anneau': 1 }, plansPlus: {},
   ouvert: 1, menace: DONJONS.map(() => 0), victoires: {}, sel: 0, selM: 0, equipe: [0, 1], journal: [], intro: 0,
-  boutique: { fin: t + ARRIVAGE, arcs: {} }, rachat: null, codex: DONJONS.map(() => 0),
+  boutique: boutiqueVide(t), recrues: { fin: 0, niveau: 0, liste: [] }, rachat: null, codex: DONJONS.map(() => 0),
 });
 const am = (k) => S.am[k] || 0;
 const noter = (t) => { S.journal.unshift(t); S.journal.length = Math.min(S.journal.length, 8); };
@@ -23,23 +25,28 @@ const nomRes = (k) => (k.startsWith('mat') ? MATS[+k.slice(3)] : k);
 /* Valeur maximale d'une ligne de statistique, avant renforcement. */
 const budget = (set, slot, st) => SETS[set].s[st] * SLOTS[slot].p[famille(st)];
 const lignes = (set, slot) => Object.keys(SETS[set].s).filter((st) => budget(set, slot, st) >= 1);
-const valeurLigne = (o, st, jet = o.jets[st]) => Math.max(1, Math.round(budget(o.set, o.slot, st) * (0.6 + 0.4 * jet) * (1 + PLUS_EFFET * o.plus)));
+const valeurLigne = (o, st, jet = o.jets[st]) => Math.max(1, Math.round(budget(o.set, o.slot, st) * (0.6 + 0.4 * jet) * (o.eveil ? EVEIL : 1) * (1 + PLUS_EFFET * o.plus)));
 const statsObjet = (o) => Object.fromEntries(Object.keys(o.jets).map((st) => [st, valeurLigne(o, st)]));
 const jetMoyen = (o) => { const v = Object.values(o.jets); return v.reduce((a, b) => a + b, 0) / v.length; };
 const nomPiece = (slot, type) => (slot === 'arme' && type ? ARMES_TYPES[type].n : SLOTS[slot].n);
 const nomObjet = (o) => `${nomPiece(o.slot, o.type)} ${SETS[o.set].n}${o.plus ? ' +' + o.plus : ''}`;
 const plusMax = () => PLUS_BASE + Object.keys(S.plansPlus).length;
-const coutForge = (set, slot) => ({ [SETS[set].metal]: SLOTS[slot].metal, ...(SETS[set].mat === null ? {} : { ['mat' + SETS[set].mat]: SLOTS[slot].mat }) });
+const coutForge = (set, slot) => {
+  const s = SETS[set], c = { [s.metal]: SLOTS[slot].metal }; if (s.mat !== null) c['mat' + s.mat] = SLOTS[slot].mat;
+  if (s.petite) { c['mat' + s.communs[0]] = 4 + Math.floor(s.rang / 2); c['mat' + s.communs[1]] = 2 + Math.floor(s.rang / 3); if (s.rang > 3) c[M.gemme] = Math.ceil((s.rang - 3) / 4); }
+  return c;
+};
 const coutPlus = (o) => {
   const m = SETS[o.set].metal, n = o.plus + 1;
-  return { or: Math.round(METAUX[m].or * 2 * n ** 1.6), [m]: Math.ceil(SLOTS[o.slot].metal * 0.35 * n), ...(SETS[o.set].mat === null ? {} : { ['mat' + SETS[o.set].mat]: Math.ceil(SLOTS[o.slot].mat * 0.25 * n) }) };
+  return { or: Math.round(METAUX[m].or * 2 * n ** 1.6), [m]: Math.ceil(SLOTS[o.slot].metal * 0.35 * n), ...(SETS[o.set].mat === null ? {} : { ['mat' + SETS[o.set].mat]: Math.ceil(SLOTS[o.slot].mat * 0.25 * n) }),
+    ...(n > 4 ? { [M.poudre]: Math.ceil((n - 4) / 2) } : {}), ...(n > 9 ? { [M.cristal]: Math.ceil((n - 9) / 3) } : {}) };
 };
-const coutRetrempe = (o) => ({ essence: Math.ceil((2 + o.set) * 1.35 ** (o.retrempes || 0)) });
+const coutRetrempe = (o) => ({ essence: Math.ceil((2 + SETS[o.set].rang) * 1.35 ** (o.retrempes || 0)) });
 const tempsForge = (set, slot) => METAUX[SETS[set].metal].t * (SLOTS[slot].metal / 5) * 0.88 ** am('enclume');
-const forgeable = (set, slot) => !!S.plans[set + '-' + slot] && MK.indexOf(SETS[set].metal) <= am('foyer');
-const gainFonte = (o) => ({ essence: 1 + o.set + o.plus, [SETS[o.set].metal]: Math.floor(SLOTS[o.slot].metal * (0.4 + 0.15 * o.plus * (o.plus + 1) / 2)) });
+const forgeable = (set, slot) => SETS[set].slots.includes(slot) && !!S.plans[set + '-' + slot] && MK.indexOf(SETS[set].metal) <= am('foyer');
+const gainFonte = (o) => ({ essence: 1 + SETS[o.set].rang + o.plus, [SETS[o.set].metal]: Math.floor(SLOTS[o.slot].metal * (0.4 + 0.15 * o.plus * (o.plus + 1) / 2)) });
 
-const peutPorter = (h, o) => o.slot !== 'arme' || HEROS[h].arme === o.type;
+const peutPorter = (h, o) => o.slot !== 'arme' || def(h).arme === o.type;
 
 /* ---------- Qualité ---------- */
 const maitrise = (set) => MAITRISE.outils * am('outils') + MAITRISE.enclume * am('enclume') + MAITRISE.foyer * Math.max(0, am('foyer') - MK.indexOf(SETS[set].metal));
@@ -49,6 +56,11 @@ const tirerJet = (q) => { const [a, b] = QUALITES[q].jets; return a + (b - a) * 
 const tirerJets = (set, slot, q) => Object.fromEntries(lignes(set, slot).map((st) => [st, tirerJet(q)]));
 const qualiteDepuis = (jets) => { const v = Object.values(jets), m = v.reduce((a, b) => a + b, 0) / v.length; return m >= 0.93 ? 4 : m >= 0.76 ? 3 : m >= 0.52 ? 2 : m >= 0.27 ? 1 : 0; };
 function retremper(o, st) { const c = coutRetrempe(o); if (!peutPayer(c)) return false; payer(c); o.retrempes = (o.retrempes || 0) + 1; o.jets[st] = tirerJet(o.q); return true; }
+
+/* Sublimer : un éclat d'étoile fait monter la qualité d'un cran. Éveiller : un cœur ancien renforce toute la pièce, une seule fois. */
+const COUT_SUBLIME = { [M.etoile]: 1 }, COUT_EVEIL = { [M.coeur]: 1 };
+function sublimer(o) { if (o.q >= QUALITES.length - 1 || !peutPayer(COUT_SUBLIME)) return false; payer(COUT_SUBLIME); o.q++; Object.keys(o.jets).forEach((st) => { o.jets[st] = tirerJet(o.q); }); return true; }
+function eveiller(o) { if (o.eveil || !peutPayer(COUT_EVEIL)) return false; payer(COUT_EVEIL); o.eveil = 1; return true; }
 
 function lancerForge(set, slot, type) {
   const c = coutForge(set, slot);
@@ -67,7 +79,7 @@ function ranger(o) {
 function finirForge(f, R) {
   const q = tirerQualite(maitrise(f.set)), jets = tirerJets(f.set, f.slot, q);
   const o = { set: f.set, slot: f.slot, ...(f.type ? { type: f.type } : {}), plus: 0, q, jets }, h = ranger(o);
-  noter(`${nomObjet(o)}, qualité ${QUALITES[q].n}${h >= 0 ? `, ${HEROS[h].n} s'en équipe` : ', au stock'}.`);
+  noter(`${nomObjet(o)}, qualité ${QUALITES[q].n}${h >= 0 ? `, ${def(h).n} s'en équipe` : ', au stock'}.`);
   R.faits.push(`${nomObjet(o)} (${QUALITES[q].n})`); R.change = true;
   return o;
 }
@@ -75,9 +87,9 @@ const porteur = (id) => S.heros.findIndex((h) => Object.values(h.gear).includes(
 const libres = (slot) => Object.values(S.objets).filter((o) => (!slot || o.slot === slot) && porteur(o.id) < 0);
 
 /* ---------- Boutique et revente ---------- */
-const enVente = (k) => (k.startsWith('mat') ? +k.slice(3) < S.ouvert : k === 'fer' || DONJONS.some((d, i) => i < S.ouvert && d.metal[k]));
+const enVente = (k) => !JAMAIS_VENDUS.includes(k) && (k === 'fer' || DONJONS.some((d, i) => i < S.ouvert && (d.metal[k] || k === 'mat' + i || (+k.slice(3) >= DONJONS.length && EXTRAS[i][k]))));
 const prixVente = (k) => Math.max(1, Math.floor(PRIX[k] * REVENTE));
-const prixObjet = (o) => Math.max(1, Math.round(PRIX_ARC[o.set] * REVENTE_OBJET * (0.5 + jetMoyen(o)) * (1 + 0.25 * o.plus)));
+const prixObjet = (o) => Math.max(1, Math.round(PRIX_ARME[SETS[o.set].rang] * REVENTE_OBJET * (0.5 + jetMoyen(o)) * (1 + 0.25 * o.plus)));
 function acheter(k, n) { const c = PRIX[k] * n; if (!(n > 0) || !enVente(k) || S.or < c) return false; S.or -= c; ajouter(k, n); return true; }
 function vendre(k, n) { n = Math.min(n, stock(k)); if (!(n > 0)) return 0; ajouter(k, -n); S.or += n * prixVente(k); return n * prixVente(k); }
 function vendreObjet(id) {
@@ -85,17 +97,47 @@ function vendreObjet(id) {
   const prix = prixObjet(o); S.or += prix; delete S.objets[id]; S.rachat = { o, prix }; return true;
 }
 function racheter() { const r = S.rachat; if (!r || S.or < r.prix) return false; S.or -= r.prix; S.objets[r.o.id] = r.o; S.rachat = null; return true; }
-/* Le marchand propose un arc par panoplie dont le donjon a été vaincu. Ses jets sont visibles avant l'achat. */
-const arcDebloque = (set) => set === 0 || !!S.victoires[set - 1];
+/* Le marchand propose les armes que la forge ne fait pas, une par panoplie dont le donjon a été vaincu. Ses jets sont visibles avant l'achat. */
+const TYPES_VENDUS = Object.keys(ARMES_TYPES).filter((k) => !ARMES_TYPES[k].forge);
+const armeDebloquee = (set) => set === 0 || !!S.victoires[set - 1];
+const boutiqueVide = (t) => ({ fin: t + ARRIVAGE, armes: Object.fromEntries(TYPES_VENDUS.map((k) => [k, {}])) });
 function garnirBoutique(t) {
-  if (t >= S.boutique.fin) S.boutique = { fin: t + ARRIVAGE, arcs: {} };
-  SETS.forEach((_, set) => { if (arcDebloque(set) && S.boutique.arcs[set] === undefined) { const q = tirerQualite(MAITRISE_MARCHAND); S.boutique.arcs[set] = { q, jets: tirerJets(set, 'arme', q) }; } });
+  if (t >= S.boutique.fin) S.boutique = boutiqueVide(t);
+  TYPES_VENDUS.forEach((type) => SETS.slice(0, GRANDES).forEach((_, set) => { if (armeDebloquee(set) && S.boutique.armes[type][set] === undefined) { const q = tirerQualite(MAITRISE_MARCHAND); S.boutique.armes[type][set] = { q, jets: tirerJets(set, 'arme', q) }; } }));
 }
-function acheterArc(set) {
-  const a = S.boutique.arcs[set]; if (!a || S.or < PRIX_ARC[set]) return null;
-  S.or -= PRIX_ARC[set]; S.boutique.arcs[set] = null; const o = { set, slot: 'arme', type: 'arc', plus: 0, ...a }, h = ranger(o);
-  noter(`${nomObjet(o)} acheté${h >= 0 ? `, ${HEROS[h].n} s'en équipe` : ', au stock'}.`); return o;
+function acheterArme(type, set) {
+  const a = S.boutique.armes[type][set]; if (!a || S.or < PRIX_ARME[set]) return null;
+  S.or -= PRIX_ARME[set]; S.boutique.armes[type][set] = null; const o = { set, slot: 'arme', type, plus: 0, ...a }, h = ranger(o);
+  noter(`${nomObjet(o)} : acheté à la boutique${h >= 0 ? `, ${def(h).n} s'en équipe` : ', au stock'}.`); return o;
 }
+
+/* ---------- Recrutement ---------- */
+const lits = () => 3 + am('dortoir');
+const niveauRecrue = () => Math.max(1, Math.floor(0.7 * S.heros.reduce((a, h) => a + h.niv, 0) / S.heros.length));
+function tirerCandidat() {
+  const au = (l) => l[Math.min(l.length - 1, Math.floor(hasard() * l.length))], B = BUREAU[am('bureau')];
+  const f = hasard() < 0.5 ? 1 : 0, pris = [...S.heros.map((h) => h.def.n), ...S.recrues.liste.map((c) => c.def.n)], noms = PRENOMS[f ? 'f' : 'm'].filter((n) => !pris.includes(n));
+  let r = hasard() * 100, rang = 0; while (rang < 3 && (r -= B.talents[rang]) >= 0) rang++;
+  /* Une classe pas encore présente dans la guilde a plus de chances de venir. */
+  const deja = [...S.heros.map((h) => h.def.classe), ...S.recrues.liste.map((c) => c.def.classe)], neuves = Object.keys(CLASSES).filter((c) => !deja.includes(c));
+  const classe = au(neuves.length && hasard() < 0.7 ? neuves : Object.keys(CLASSES));
+  return { niv: niveauRecrue(), def: { n: au(noms.length ? noms : PRENOMS.f), f, classe, el: au(Object.keys(ELEMENTS)), cheveux: au(CHEVEUX), longs: f, barbe: !f && hasard() < 0.45 ? 1 : 0, talent: au(Object.keys(TALENTS).filter((k) => TALENTS[k].rang === rang)) } };
+}
+function garnirBureau(t) {
+  if (!am('bureau') || (t < S.recrues.fin && S.recrues.niveau === am('bureau'))) return false;
+  S.recrues = { fin: t + CANDIDATS_DUREE, niveau: am('bureau'), liste: [] };
+  for (let i = 0; i < BUREAU[am('bureau')].nb; i++) S.recrues.liste.push(tirerCandidat());
+  return true;
+}
+const prixCandidat = (c) => prixRecrue(c.niv, TALENTS[c.def.talent].rang);
+function recruter(i) {
+  const c = S.recrues.liste[i]; if (!c || S.heros.length >= lits() || S.or < prixCandidat(c)) return false;
+  S.or -= prixCandidat(c); S.recrues.liste.splice(i, 1); S.heros.push({ ...nouveauHeros(c.def), niv: c.niv, pts: (c.niv - 1) * PTS_NIVEAU }); noter(`${c.def.n} rejoint la guilde.`); return true;
+}
+/* Les expéditions désignent les héros par leur place : on ne renvoie personne tant qu'une équipe est dehors. */
+const peutRenvoyer = () => S.heros.length > HEROS_MIN && !S.exp.length;
+function renvoyer(h) { if (!peutRenvoyer()) return false; noter(`${def(h).n} quitte la guilde. Son équipement retourne au stock.`); S.heros.splice(h, 1); S.equipe = S.equipe.filter((x) => x !== h).map((x) => (x > h ? x - 1 : x)); return true; }
+
 /* Parties commencées avant les classes : chaque arme portée devient celle de la classe de son porteur. */
 function migrer(s) {
   if (s.v === 2) {
@@ -103,9 +145,21 @@ function migrer(s) {
     const noms = { givre: 'eau', foudre: 'agilite', rGivre: 'rEau', rFoudre: 'rAgilite' };
     const renommer = (x) => Object.fromEntries(Object.entries(x || {}).map(([k, v]) => [noms[k] || k, v]));
     Object.values(s.objets).forEach((o) => { o.jets = renommer(o.jets); o.q = qualiteDepuis(o.jets); }); s.heros.forEach((h) => { h.alloc = renommer(h.alloc); });
-    Object.values(s.objets).forEach((o) => { if (o.slot === 'arme' && !o.type) { const h = s.heros.findIndex((x) => x.gear.arme === o.id); o.type = h >= 0 ? HEROS[h].arme : 'epee'; } });
+    Object.values(s.objets).forEach((o) => { if (o.slot === 'arme' && !o.type) { const h = s.heros.findIndex((x) => x.gear.arme === o.id); o.type = h >= 0 ? CLASSES[HEROS[h].classe].arme : 'epee'; } });
     s.file.forEach((f) => { if (f.slot === 'arme' && !f.type) f.type = 'epee'; });
-    s.boutique = { fin: s.t + ARRIVAGE, arcs: {} }; s.rachat = null; s.codex = DONJONS.map((d, i) => ((s.victoires || {})[i] || 0) * d.tues); s.v = 3;
+    s.rachat = null; s.codex = ANCIENS_DONJONS.map((d, i) => ((s.victoires || {})[i] || 0) * DONJONS[d].tues); s.v = 3;
+  }
+  if (s.v === 3) {
+    /* Huit donjons ont été ajoutés entre les anciens : on déplace tout ce qui dépend de leur numéro. */
+    const dj = (d) => ANCIENS_DONJONS[d], pan = (set) => (set === 0 ? 0 : dj(set - 1) + 1);
+    const liste = (l) => DONJONS.map((_, d) => (l || [])[ANCIENS_DONJONS.indexOf(d)] || 0), cles = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [dj(k), v]));
+    [...Object.values(s.objets), ...s.file, ...(s.rachat ? [s.rachat.o] : [])].forEach((o) => { o.set = pan(o.set); });
+    s.plans = Object.fromEntries(Object.keys(s.plans).map((k) => { const [set, slot] = k.split('-'); return [pan(+set) + '-' + slot, 1]; }));
+    s.plansPlus = cles(s.plansPlus); s.victoires = cles(s.victoires); s.mats = [...liste(s.mats), ...Array(MATS.length - DONJONS.length).fill(0)]; s.menace = liste(s.menace); s.codex = liste(s.codex);
+    const fini = s.ouvert === 8 && s.victoires[13]; s.ouvert = fini ? 15 : dj(s.ouvert - 1) + 1; s.sel = dj(s.sel); s.exp.forEach((e) => { e.d = dj(e.d); });
+    s.metal.orichalque = 0; s.heros.forEach((h, i) => { h.def = HEROS[i]; });
+    if (s.heros.length > 2) s.am.bureau = 1;
+    s.am.dortoir = Math.max(0, s.heros.length - 3); s.boutique = boutiqueVide(s.t); s.recrues = { fin: 0, niveau: 0, liste: [] }; s.v = 4;
   }
   return s;
 }
@@ -122,7 +176,7 @@ function statsHeros(h, gear = Object.fromEntries(Object.entries(S.heros[h].gear)
   for (const st in STATS) t[st] = (t[st] || 0) + (H.alloc[st] || 0) * (POINT[st] || 0);
   Object.values(gear).forEach((o) => { for (const st in o.jets) t[st] += valeurLigne(o, st); });
   const { b } = bonusSet(gear); for (const st in b) t[st] += b[st];
-  CLASSES[HEROS[h].classe].fx(t);
+  CLASSES[H.def.classe].fx(t); const tal = TALENTS[H.def.talent]; if (tal && tal.fx) tal.fx(t);
   for (const st in t) t[st] = Math.round(t[st]);
   Object.values(RES).forEach((r) => { t[r] = Math.min(75, t[r]); }); t.critique = Math.min(100, t.critique);
   return t;
@@ -139,24 +193,50 @@ const facteur = (d, e, boss) => ((boss ? DONJONS[d].faibleBoss : DONJONS[d].faib
 /* Le héros attaque avec son élément le plus efficace, choisi à part contre les monstres et contre le boss. */
 function meilleurElement(h, st, d, boss) {
   let best = { v: 0, e: null };
-  for (const e in ELEMENTS) { const v = (4 + S.heros[h].niv + st[e]) * (HEROS[h].el === e ? AFFINITE : 1) * (1 + st.critique / 100) * facteur(d, e, boss); if (v > best.v) best = { v, e }; }
+  for (const e in ELEMENTS) { const v = (4 + S.heros[h].niv + st[e]) * (S.heros[h].def.el === e ? AFFINITE : 1) * (1 + st.critique / 100) * facteur(d, e, boss); if (v > best.v) best = { v, e }; }
   return best;
 }
 function degats(h, st, d) {
   const a = meilleurElement(h, st, d, false), b = meilleurElement(h, st, d, true);
-  const k = 1 + bonusCodex(d, 'degats'); a.v *= k; b.v *= k;
+  const { classe, talent } = S.heros[h].def, k = (1 + bonusCodex(d, 'degats')) * (CLASSES[classe].degats || 1) * ((TALENTS[talent] || {}).degats || 1); a.v *= k; b.v *= k;
   return { v: a.v * (1 - PART_BOSS) + b.v * PART_BOSS, mob: a, boss: b };
 }
 const seuilsDe = (d, m) => Object.fromEntries(Object.entries(DONJONS[d].seuils).map(([k, v]) => [k, Math.round(Math.min(k[0] === 'r' ? 70 : k === 'critique' ? 90 : 1e9, v * (1 + 0.12 * m)))]));
 function force(equipe, d, m = 0, remplace = {}) {
   if (!equipe.length) return { r: 0, brute: 0, chance: 0, dur: DONJONS[d].dur, seuils: [], butin: 0, detail: [] };
   const st = equipe.map((h) => remplace[h] || statsHeros(h)), D = DONJONS[d], F = FORCE[d] || { pv: 1, att: 1 }, k = 1.7 ** m;
-  const detail = equipe.map((h, i) => ({ h, st: st[i], ...degats(h, st[i], d), pv: st[i].vie / (1 - st[i][RES[D.att]] / 100) }));
+  const soin = 1 + equipe.reduce((a, h) => a + (CLASSES[S.heros[h].def.classe].equipe || 0), 0);
+  const detail = equipe.map((h, i) => ({ h, st: st[i], ...degats(h, st[i], d), pv: soin * st[i].vie / (1 - st[i][RES[D.att]] / 100) }));
   let r = Math.sqrt((detail.reduce((a, x) => a + x.v, 0) / (F.pv * k)) * (detail.reduce((a, x) => a + x.pv, 0) / (F.att * k)));
   const brute = r, moy = (s) => st.reduce((a, x) => a + x[s], 0) / st.length;
   /* Un seuil manqué écrase la force de l'équipe : ces statistiques sont indispensables. */
   const seuils = Object.entries(seuilsDe(d, m)).map(([s, v]) => { const a = moy(s), ok = Math.round(a) >= v; if (!ok) r *= Math.max(0, a / v) ** 1.5; return { s, v, a: Math.round(a), ok }; });
   return { r, brute, chance: Math.max(0, Math.min(1, (r - 0.65) / 0.4)), dur: Math.round(D.dur * Math.max(0.6, Math.min(1, 1.05 / Math.max(0.01, r)))), seuils, butin: moy('butin'), detail };
+}
+
+/* ---------- Équipement rapide ---------- */
+/* Note une tenue pour un donjon : la force, réduite en douceur par chaque statistique indispensable qui manque. */
+function noteTenue(equipe, d, m, h, gear) {
+  const f = force(equipe, d, m, { [h]: statsHeros(h, gear) });
+  return f.seuils.reduce((n, s) => n * (0.15 + 0.85 * Math.min(1, s.a / s.v)) ** 1.5, f.brute) + f.r * 1e-6;
+}
+/* Cherche la meilleure tenue avec le stock et ce que le héros porte déjà, bonus de panoplie compris. Renvoie true si elle change. */
+function equiperVite(h, d, m = 0) {
+  const eq = S.equipe.includes(h) ? S.equipe : [h], H = S.heros[h], porte = Object.fromEntries(Object.entries(H.gear).map(([s, id]) => [s, S.objets[id]])), choix = {};
+  Object.keys(SLOTS).forEach((s) => { choix[s] = libres(s).filter((o) => peutPorter(h, o)); if (porte[s]) choix[s].push(porte[s]); });
+  const note = (g) => noteTenue(eq, d, m, h, g), departs = [porte, {}];
+  /* Une panoplie complète peut battre la somme de ses pièces : chacune sert aussi de point de départ. */
+  [...new Set(Object.values(choix).flat().map((o) => o.set))].sort((a, b) => SETS[b].rang - SETS[a].rang).slice(0, 6).forEach((set) => {
+    const g = { ...porte }; Object.keys(SLOTS).forEach((s) => { const o = choix[s].filter((x) => x.set === set).sort((a, b) => jetMoyen(b) + b.plus - jetMoyen(a) - a.plus)[0]; if (o) g[s] = o; }); departs.push(g);
+  });
+  let mieux = { g: porte, n: note(porte) };
+  departs.forEach((dep) => {
+    let g = { ...dep }, n = note(g);
+    for (let tour = 0, change = true; change && tour < 4; tour++) { change = false; for (const s in SLOTS) for (const o of choix[s]) { if (g[s] === o) continue; const e = { ...g, [s]: o }, x = note(e); if (x > n * 1.000001) { g = e; n = x; change = true; } } }
+    if (n > mieux.n * 1.000001) mieux = { g, n };
+  });
+  const avant = JSON.stringify(H.gear); H.gear = Object.fromEntries(Object.keys(SLOTS).filter((s) => mieux.g[s]).map((s) => [s, mieux.g[s].id]));
+  return JSON.stringify(H.gear) !== avant;
 }
 
 /* ---------- Expéditions ---------- */
@@ -168,18 +248,30 @@ const expMax = () => 1 + am('cartes');
 const freinXp = (h, d, m) => Math.max(0.05, Math.min(1, 1 - (S.heros[h].niv - DONJONS[d].niv - 4 - 3 * m) * 0.12));
 function partir(d, m, equipe, boucle, t) { const f = force(equipe, d, m); S.exp.push({ d, m, equipe, boucle, debut: t, fin: t + f.dur, chance: f.chance, butin: f.butin }); }
 function gagnerXp(h, x) {
-  const H = S.heros[h]; H.xp += x;
-  while (H.xp >= xpPour(H.niv)) { H.xp -= xpPour(H.niv); H.niv++; H.pts += PTS_NIVEAU; noter(`${HEROS[h].n} passe niveau ${H.niv} : ${PTS_NIVEAU} points à répartir.`); }
+  const H = S.heros[h]; H.xp += x * (1 + ((TALENTS[H.def.talent] || {}).xp || 0));
+  while (H.xp >= xpPour(H.niv)) { H.xp -= xpPour(H.niv); H.niv++; H.pts += PTS_NIVEAU; noter(`${def(h).n} passe niveau ${H.niv} : ${PTS_NIVEAU} points à répartir.`); }
 }
 const chancePlan = (d, butin = 0) => Math.min(1, DONJONS[d].plan * (1 + 0.1 * am('biblio')) * (1 + butin / 100));
-const plansManquants = (d) => Object.keys(SLOTS).filter((s) => !S.plans[d + 1 + '-' + s]);
+const manquants = (set) => SETS[set].slots.filter((s) => !S.plans[set + '-' + s]);
+const plansManquants = (d) => manquants(d + 1), petitsManquants = (d) => manquants(GRANDES + d);
+
+/* ---------- Butin ---------- */
+const niveauxDe = (g) => Object.keys(AMELIOS).filter((k) => AMELIOS[k].g === g).reduce((a, k) => a + am(k), 0);
+const bonusRare = (niv) => (1 + RARE_FORGE * niveauxDe('forge')) * (1 + RARE_GUILDE * niveauxDe('guilde')) * (1 + RARE_NIVEAU * niv);
+/* Table complète d'un donjon : chance en % par monstre, de base et avec les bonus de l'équipe. */
+function tableButin(d, m = 0, butin = 0, niv = 1) {
+  const D = DONJONS[d], k = (1 + 0.6 * m) * (1 + butin / 100) * (1 + bonusCodex(d, 'butin')), base = { ...Object.fromEntries(Object.entries(D.metal).map(([x, n]) => [x, n / D.tues * 100])), ['mat' + d]: D.mat / D.tues * 100 };
+  for (const x in EXTRAS[d]) base[x] = (base[x] || 0) + EXTRAS[d][x];
+  return Object.entries(base).map(([x, p]) => ({ k: x, base: p, p: p * k * (p < RARE ? bonusRare(niv) : 1) })).sort((a, b) => b.base - a.base);
+}
+function tirage(n, p) { const sur = Math.floor(p), reste = p - sur; let t = n * sur; for (let i = 0; i < n; i++) if (hasard() < reste) t++; return t; }
+const niveauMoyen = (equipe) => (equipe.length ? equipe.reduce((a, h) => a + S.heros[h].niv, 0) / equipe.length : 1);
 function resoudre(e, R) {
   const D = DONJONS[e.d], gagne = hasard() < e.chance, k = (gagne ? 1 : 0.2) * (1 + 0.6 * e.m), b = k * (1 + e.butin / 100) * (1 + bonusCodex(e.d, 'butin'));
-  const gain = (c, v) => { const n = Math.floor(v + hasard()); if (n > 0) { ajouter(c, n); R.gains[c] = (R.gains[c] || 0) + n; } };
-  R.nb++; R.change = true; gain('or', D.or * b * (1 + 0.1 * am('comptoir')));
+  const gain = (c, n) => { if (n > 0) { ajouter(c, n); R.gains[c] = (R.gains[c] || 0) + n; } };
+  R.nb++; R.change = true; gain('or', Math.floor(D.or * b * (1 + 0.1 * am('comptoir')) + hasard()));
+  tableButin(e.d, e.m, e.butin, niveauMoyen(e.equipe)).forEach((x) => gain(x.k, tirage(D.tues, x.p / 100 * (gagne ? 1 : 0.2))));
   tuer(e.d, Math.ceil(D.tues * (gagne ? 1 : 0.4)));
-  for (const m in D.metal) gain(m, D.metal[m] * b);
-  gain('mat' + e.d, D.mat * b);
   e.equipe.forEach((h) => gagnerXp(h, D.xp * (gagne ? 1 : 0.4) * (1 + 0.4 * e.m) * (1 + 0.1 * am('terrain')) * freinXp(h, e.d, e.m)));
   if (!gagne) { if (!e.boucle) noter(`${D.n} : l'équipe est repoussée.`); return false; }
   R.victoires++; S.victoires[e.d] = (S.victoires[e.d] || 0) + 1;
@@ -187,6 +279,8 @@ function resoudre(e, R) {
   if (e.m === S.menace[e.d] && e.m < MENACE_MAX) { S.menace[e.d]++; if (e.m) noter(`${D.n} : menace ${e.m + 1} débloquée.`); }
   const p = chancePlan(e.d, e.butin), manque = plansManquants(e.d);
   if (manque.length && hasard() < p) { const s = manque[Math.floor(hasard() * manque.length)]; S.plans[e.d + 1 + '-' + s] = 1; const t = `${SLOTS[s].n} ${SETS[e.d + 1].n}`; R.plans.push(t); noter(`${maj(D.boss)} laisse tomber un plan : ${t}.`); }
+  const petits = petitsManquants(e.d), pp = GRANDES + e.d;
+  if (petits.length && hasard() < p * PART_PETITE) { const s = petits[Math.floor(hasard() * petits.length)]; S.plans[pp + '-' + s] = 1; const t = `${SLOTS[s].n} ${SETS[pp].n}`; R.plans.push(t); noter(`Plan trouvé dans ${D.n.replace(/^L/, 'l')} : ${t}.`); }
   if (!S.plansPlus[e.d] && hasard() < p / 3) { S.plansPlus[e.d] = 1; R.plans.push(`amélioration jusqu'à +${plusMax()}`); noter(`${maj(D.boss)} laisse tomber un plan d'amélioration : tu peux renforcer jusqu'à +${plusMax()}.`); }
   if (!e.boucle) noter(`${D.n} : victoire.`);
   return true;
@@ -203,6 +297,6 @@ function avancer(t) {
     else { if (e.boucle) noter(`${DONJONS[e.d].n} : l'équipe se repose après ${ENCHAINE_MAX / HEURE} h sans nouvelles de toi.`); if (!S.equipe.some((h) => !enRoute(h))) S.equipe = [...e.equipe]; }
   }
   if (t >= S.boutique.fin) R.change = true;
-  garnirBoutique(t);
+  garnirBoutique(t); if (garnirBureau(t)) R.change = true;
   return R;
 }

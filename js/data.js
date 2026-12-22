@@ -19,21 +19,43 @@ const SLOTS = {
   armure: { n: 'Armure', metal: 8, mat: 5, p: { elem: 0.4, vie: 2, res: 1.6, precision: 0.4, critique: 0, butin: 0 } },
   bottes: { n: 'Bottes', metal: 4, mat: 3, p: { elem: 0.6, vie: 0.8, res: 1, precision: 1.4, critique: 0.6, butin: 1.6 } },
   anneau: { n: 'Anneau', metal: 3, mat: 6, p: { elem: 1.2, vie: 0.6, res: 0.8, precision: 0.8, critique: 1.6, butin: 1.6 } },
+  amulette: { n: 'Amulette', metal: 3, mat: 4, p: { elem: 1.1, vie: 0.9, res: 0.8, precision: 1, critique: 1.4, butin: 1.8 } },
+  ceinture: { n: 'Ceinture', metal: 4, mat: 4, p: { elem: 0.6, vie: 1.3, res: 1.2, precision: 0.8, critique: 0.6, butin: 1.6 } },
 };
+const GRANDE = ['arme', 'heaume', 'armure', 'bottes', 'anneau']; /* pièces d'une grande panoplie */
 /* Une classe ne porte qu'un type d'arme. forge: false = la forge ne sait pas le faire, il faut l'acheter. */
 const ARMES_TYPES = {
   epee: { n: 'Épée', pluriel: 'des épées', forge: true }, marteau: { n: 'Marteau', pluriel: 'des marteaux', forge: true },
-  lance: { n: 'Lance', pluriel: 'des lances', forge: true }, arc: { n: 'Arc', pluriel: 'des arcs', forge: false },
+  lance: { n: 'Lance', pluriel: 'des lances', forge: true }, hache: { n: 'Hache', pluriel: 'des haches', forge: true },
+  dague: { n: 'Dague', pluriel: 'des dagues', forge: true }, masse: { n: 'Masse', pluriel: 'des masses', forge: true },
+  arc: { n: 'Arc', pluriel: 'des arcs', forge: false }, baton: { n: 'Bâton', pluriel: 'des bâtons', forge: false },
 };
+/* n : [masculin, féminin]. fx : passif sur les statistiques. degats : multiplicateur. equipe : bonus de vitalité donné à toute l'équipe. */
 const CLASSES = {
-  guerrier: { arme: 'marteau', passif: '+15 % de vitalité', fx: (t) => { t.vie *= 1.15; } },
-  archer: { arme: 'arc', passif: '+10 en précision', fx: (t) => { t.precision += 10; } },
-  lancier: { arme: 'lance', passif: '+5 % à toutes les résistances', fx: (t) => { ['rTerre', 'rFeu', 'rEau', 'rAgilite'].forEach((r) => { t[r] += 5; }); } },
-  duelliste: { arme: 'epee', passif: '+8 % de critique', fx: (t) => { t.critique += 8; } },
+  guerrier: { n: ['guerrier', 'guerrière'], arme: 'marteau', passif: '+15 % de vitalité', fx: (t) => { t.vie *= 1.15; } },
+  archer: { n: ['archer', 'archère'], arme: 'arc', passif: '+10 en précision', fx: (t) => { t.precision += 10; } },
+  lancier: { n: ['lancier', 'lancière'], arme: 'lance', passif: '+5 % à toutes les résistances', fx: (t) => { Object.values(RES).forEach((r) => { t[r] += 5; }); } },
+  duelliste: { n: ['duelliste', 'duelliste'], arme: 'epee', passif: '+8 % de critique', fx: (t) => { t.critique += 8; } },
+  mage: { n: ['mage', 'mage'], arme: 'baton', coiffe: 'chapeau', passif: '+15 % dans les quatre éléments', fx: (t) => { Object.keys(ELEMENTS).forEach((e) => { t[e] *= 1.15; }); } },
+  voleur: { n: ['voleur', 'voleuse'], arme: 'dague', coiffe: 'capuche', passif: '+25 % de butin', fx: (t) => { t.butin += 25; } },
+  pretre: { n: ['prêtre', 'prêtresse'], arme: 'masse', passif: "+8 % de vitalité pour toute l'équipe", equipe: 0.08, fx: () => {} },
+  berserker: { n: ['berserker', 'berserker'], arme: 'hache', passif: '+20 % de dégâts, -10 % de vitalité', degats: 1.2, fx: (t) => { t.vie *= 0.9; } },
+};
+/* Talents des recrues. rang : rareté. */
+const TALENTS = {
+  aucun: { n: 'Sans talent particulier', rang: 0 },
+  robuste: { n: 'Robuste : +8 % de vitalité', rang: 1, fx: (t) => { t.vie *= 1.08; } },
+  oeil: { n: 'Œil vif : +8 en précision', rang: 1, fx: (t) => { t.precision += 8; } },
+  chance: { n: 'Chance : +12 % de butin', rang: 1, fx: (t) => { t.butin += 12; } },
+  sang: { n: 'Sang chaud : +5 % de critique', rang: 1, fx: (t) => { t.critique += 5; } },
+  studieux: { n: "Esprit studieux : +20 % d'expérience", rang: 1, xp: 0.2 },
+  prodige: { n: "Prodige : +10 % de dégâts et +20 % d'expérience", rang: 2, degats: 1.1, xp: 0.2 },
+  heros: { n: 'Âme de héros : +12 % de dégâts et de vitalité', rang: 3, degats: 1.12, fx: (t) => { t.vie *= 1.12; } },
 };
 const METAUX = {
   fer: { n: 'fer', t: 12 * SEC, or: 3 }, acier: { n: 'acier', t: MIN, or: 14 },
   mithril: { n: 'mithril', t: 5 * MIN, or: 70 }, adamant: { n: 'adamant', t: 20 * MIN, or: 300 },
+  orichalque: { n: 'orichalque', t: 45 * MIN, or: 900 },
 };
 const MK = Object.keys(METAUX);
 
@@ -41,14 +63,44 @@ const MK = Object.keys(METAUX);
 const SETS = [
   { n: "de l'apprenti", metal: 'fer', mat: null, col: ['#c98d5a', '#8f5c37'], s: { feu: 4, vie: 7 } },
   { n: 'du rongeur', metal: 'fer', mat: 0, col: ['#b09a8c', '#77645a'], s: { terre: 6, vie: 10, butin: 2 } },
-  { n: "de l'ossuaire", metal: 'acier', mat: 1, col: ['#efe6cf', '#b3a583'], s: { feu: 9, vie: 14, rEau: 5 } },
-  { n: 'de la meute', metal: 'acier', mat: 2, col: ['#8fd3e2', '#4f8ea6'], s: { eau: 13, vie: 20, precision: 7, rAgilite: 5 } },
-  { n: 'de soie', metal: 'acier', mat: 3, col: ['#a273b8', '#69447e'], s: { agilite: 19, vie: 29, precision: 11, rEau: 7 } },
-  { n: 'des spectres', metal: 'mithril', mat: 4, col: ['#a5f0dc', '#4fae9d'], s: { feu: 27, vie: 41, critique: 6, rTerre: 8 } },
-  { n: 'du titan', metal: 'mithril', mat: 5, col: ['#a99a94', '#6d5c58'], s: { eau: 39, vie: 62, rFeu: 9, precision: 9 } },
-  { n: 'de braise', metal: 'adamant', mat: 6, col: ['#ff8a48', '#c2432a'], s: { agilite: 56, vie: 80, rFeu: 10, precision: 14, critique: 7 } },
-  { n: 'du dragon', metal: 'adamant', mat: 7, col: ['#5fc48f', '#2c7d57'], s: { terre: 70, feu: 70, eau: 70, agilite: 70, vie: 125, rTerre: 8, rFeu: 8, rEau: 8, rAgilite: 8, precision: 15, critique: 8, butin: 4 } },
+  { n: 'du gobelin', metal: 'fer', mat: 1, col: ['#8fbf5a', '#5a8036'], s: { terre: 7.5, vie: 12, precision: 3 } },
+  { n: "de l'ossuaire", metal: 'acier', mat: 2, col: ['#efe6cf', '#b3a583'], s: { feu: 9, vie: 14, rEau: 5 } },
+  { n: 'gélatineuse', metal: 'acier', mat: 3, col: ['#7ff0c0', '#3e9c74'], s: { feu: 11, vie: 17, rEau: 6, critique: 3 } },
+  { n: 'de la meute', metal: 'acier', mat: 4, col: ['#8fd3e2', '#4f8ea6'], s: { eau: 13, vie: 20, precision: 7, rAgilite: 5 } },
+  { n: 'de soie', metal: 'acier', mat: 5, col: ['#a273b8', '#69447e'], s: { agilite: 19, vie: 29, precision: 11, rEau: 7 } },
+  { n: 'de la horde', metal: 'acier', mat: 6, col: ['#5e8f5a', '#3a5e3c'], s: { agilite: 23, vie: 36, precision: 12, rEau: 8, critique: 3 } },
+  { n: 'des spectres', metal: 'mithril', mat: 7, col: ['#a5f0dc', '#4fae9d'], s: { feu: 27, vie: 41, critique: 6, rTerre: 8 } },
+  { n: 'des marées', metal: 'mithril', mat: 8, col: ['#4f9fd8', '#2f659c'], s: { eau: 33, vie: 51, critique: 7, rTerre: 9 } },
+  { n: 'du titan', metal: 'mithril', mat: 9, col: ['#a99a94', '#6d5c58'], s: { eau: 39, vie: 62, rFeu: 9, precision: 9 } },
+  { n: 'nocturne', metal: 'mithril', mat: 10, col: ['#6b4a9c', '#40296b'], s: { eau: 47, vie: 71, rFeu: 9, precision: 11, butin: 4 } },
+  { n: 'de braise', metal: 'adamant', mat: 11, col: ['#ff8a48', '#c2432a'], s: { agilite: 56, vie: 80, rFeu: 10, precision: 14, critique: 7 } },
+  { n: 'des sables', metal: 'adamant', mat: 12, col: ['#f0d08a', '#b8904a'], s: { agilite: 66, vie: 98, rFeu: 10, precision: 15, critique: 7 } },
+  { n: 'du dragon', metal: 'adamant', mat: 13, col: ['#5fc48f', '#2c7d57'], s: { terre: 78, feu: 78, eau: 78, agilite: 78, vie: 130, rTerre: 8, rFeu: 8, rEau: 9, rAgilite: 8, precision: 15, critique: 8, butin: 4 } },
+  { n: 'du regard', metal: 'orichalque', mat: 14, col: ['#ff6a8a', '#a8304f'], s: { terre: 108, vie: 165, rAgilite: 10, precision: 18, critique: 8 } },
+  { n: 'du néant', metal: 'orichalque', mat: 15, col: ['#3b3750', '#1f1c30'], s: { terre: 125, feu: 125, eau: 125, agilite: 125, vie: 210, rTerre: 10, rFeu: 10, rEau: 10, rAgilite: 10, precision: 20, critique: 9, butin: 6 } },
 ];
+SETS.forEach((s, i) => { s.rang = i; s.slots = GRANDE; s.don = i - 1; });
+const GRANDES = SETS.length;
+/* Petites panoplies : 3 ou 4 pièces, une par donjon, laissées par les monstres. Elles seules ont une amulette et une ceinture,
+   donc on les mélange aux grandes. [nom, pièces en plus, statistiques, couleurs, matériaux communs] */
+[
+  ['du vagabond', ['bottes'], { vie: 9, butin: 3 }, ['#a98a5c', '#75603f'], [16, 17]],
+  ['du chapardeur', ['bottes'], { agilite: 6, butin: 4 }, ['#6f8a5c', '#4a5f3c'], [16, 17]],
+  ['du fossoyeur', ['anneau'], { terre: 7, vie: 10, critique: 3 }, ['#8a7f9c', '#5a5168'], [18, 17]],
+  ['visqueuse', ['bottes'], { vie: 14, rEau: 5, rTerre: 5 }, ['#4fd1a0', '#2f8a68'], [19, 17]],
+  ['du trappeur', ['heaume', 'bottes'], { feu: 10, terre: 10, precision: 6 }, ['#b5744a', '#7a4a2c'], [16, 19]],
+  ["de l'œil noir", ['anneau'], { precision: 11, critique: 6, eau: 11 }, ['#5a4a78', '#372c4c'], [18, 19]],
+  ['du brise-crâne', ['heaume', 'anneau'], { terre: 18, vie: 28, critique: 6 }, ['#8f4a3a', '#5e2c22'], [16, 18]],
+  ["de l'éther", ['armure'], { vie: 26, rTerre: 6, rFeu: 6, rEau: 6, rAgilite: 6 }, ['#c5e8f0', '#86aebc'], [18, 19]],
+  ['de corail', ['heaume', 'anneau'], { eau: 26, feu: 26, rTerre: 7 }, ['#ff8a80', '#c2524c'], [19, 18]],
+  ['de granit', ['armure', 'bottes'], { vie: 58, rTerre: 9, rAgilite: 9 }, ['#8d9098', '#5c5f68'], [17, 16]],
+  ['du sang', ['anneau'], { feu: 40, vie: 58, critique: 8 }, ['#c22f45', '#7d1a2c'], [18, 16]],
+  ['du phénix', ['heaume', 'armure'], { feu: 48, rFeu: 10, butin: 6 }, ['#ffb347', '#d9622a'], [17, 18]],
+  ['du scarabée', ['bottes', 'anneau'], { precision: 16, butin: 8, eau: 48, vie: 70 }, ['#3fa7a0', '#23706c'], [18, 19]],
+  ['du hurlement', ['heaume'], { terre: 60, feu: 60, eau: 60, agilite: 60, critique: 9 }, ['#d85a8a', '#94335a'], [16, 18]],
+  ['des étoiles', ['anneau', 'heaume'], { terre: 78, feu: 78, eau: 78, agilite: 78, precision: 19, critique: 9 }, ['#fff0a8', '#cbb45a'], [18, 19]],
+  ["de l'éternité", ['armure', 'bottes'], { vie: 215, rTerre: 11, rFeu: 11, rEau: 11, rAgilite: 11, precision: 14 }, ['#e6e0ff', '#a59ad0'], [18, 16]],
+].forEach(([n, plus, s, col, communs], d) => SETS.push({ n, col, s, communs, petite: true, don: d, rang: d + 1, metal: SETS[d + 1].metal, mat: d, slots: [...plus, 'amulette', 'ceinture'] }));
 const BONUS_SET = 0.5; /* par pièce au-delà de la première */
 
 /* Qualité tirée au sort à la fin de la forge. jets : fourchette des statistiques. poids : chance de départ.
@@ -63,23 +115,57 @@ const QUALITES = [
 const MAITRISE = { outils: 11, enclume: 4, foyer: 12 };
 const MAITRISE_MARCHAND = 45;
 
-const MATS = ['queues de rat', 'os anciens', 'fourrures de loup', 'soies noires', 'ectoplasmes', 'cœurs de pierre', 'braises vives', 'écailles de dragon'];
+const MATS = ['queues de rat', 'dents de gobelin', 'os anciens', 'gelées épaisses', 'fourrures de loup', 'soies noires', "défenses d'orc", 'ectoplasmes', 'perles troubles', 'cœurs de pierre', 'ailes de nuit', 'braises vives', 'bandelettes sacrées', 'écailles de dragon', 'larmes d\'abysse', 'éclats du néant',
+  'cuirs tannés', 'charbons ardents', 'étoffes', 'résines', 'gemmes brutes', 'poudres runiques', 'cristaux purs', "éclats d'étoile", 'cœurs anciens'];
+const M = { cuir: 'mat16', charbon: 'mat17', etoffe: 'mat18', resine: 'mat19', gemme: 'mat20', poudre: 'mat21', cristal: 'mat22', etoile: 'mat23', coeur: 'mat24' };
+/* Butin en plus du métal et du matériau propres au donjon : chance en % par monstre tué. */
+const EXTRAS = [
+  { [M.charbon]: 10, [M.cuir]: 6, acier: 0.5, [M.poudre]: 0.2 },
+  { [M.cuir]: 15, [M.charbon]: 12, acier: 1, [M.gemme]: 0.5, [M.poudre]: 0.2 },
+  { [M.etoffe]: 12, mat1: 5, [M.charbon]: 8, [M.gemme]: 1, [M.poudre]: 0.5 },
+  { [M.resine]: 15, [M.charbon]: 10, mat2: 5, [M.gemme]: 1.5, [M.poudre]: 1, mithril: 0.2 },
+  { [M.cuir]: 30, [M.resine]: 10, mat3: 5, [M.gemme]: 2, [M.poudre]: 2, mithril: 0.2, [M.cristal]: 0.2 },
+  { [M.etoffe]: 25, [M.resine]: 14, mat4: 5, [M.gemme]: 4, [M.poudre]: 3, mithril: 0.5, [M.cristal]: 0.2, [M.etoile]: 0.2 },
+  { [M.cuir]: 25, [M.etoffe]: 12, mat5: 5, [M.gemme]: 5, [M.poudre]: 4, mithril: 2, [M.cristal]: 0.5, [M.etoile]: 0.2 },
+  { [M.etoffe]: 20, [M.resine]: 10, mat6: 5, [M.gemme]: 6, [M.poudre]: 6, [M.cristal]: 0.8, [M.etoile]: 0.5 },
+  { [M.resine]: 25, [M.etoffe]: 14, mat7: 5, [M.gemme]: 7, [M.poudre]: 6, [M.cristal]: 1, [M.etoile]: 0.5, adamant: 0.2 },
+  { [M.charbon]: 25, [M.cuir]: 14, mat8: 5, [M.gemme]: 9, [M.poudre]: 8, [M.cristal]: 1.5, adamant: 0.5, [M.etoile]: 0.5 },
+  { [M.cuir]: 20, [M.etoffe]: 20, mat9: 5, [M.gemme]: 8, [M.poudre]: 8, [M.cristal]: 2, adamant: 2, [M.etoile]: 0.5 },
+  { [M.charbon]: 30, [M.etoffe]: 14, [M.gemme]: 9, [M.poudre]: 9, [M.cristal]: 2.5, [M.etoile]: 0.8, [M.coeur]: 0.2 },
+  { [M.etoffe]: 28, mat11: 5, [M.gemme]: 9, [M.poudre]: 9, [M.cristal]: 3, [M.etoile]: 1, orichalque: 0.5, [M.coeur]: 0.2 },
+  { [M.cuir]: 22, mat12: 5, [M.gemme]: 9, [M.poudre]: 9, [M.cristal]: 4, orichalque: 2, [M.etoile]: 1.2, [M.coeur]: 0.2 },
+  { [M.etoffe]: 22, [M.resine]: 20, [M.gemme]: 9, [M.poudre]: 9, [M.cristal]: 5, [M.etoile]: 1.5, [M.coeur]: 0.5 },
+  { [M.etoffe]: 22, [M.cuir]: 22, mat14: 5, [M.gemme]: 9, [M.poudre]: 9, [M.cristal]: 6, [M.etoile]: 2, [M.coeur]: 0.5 },
+];
+/* Sous ce seuil (en %), un butin est rare : la forge, la guilde et le niveau de l'équipe augmentent sa chance. */
+const RARE = 10, RARE_FORGE = 0.03, RARE_GUILDE = 0.02, RARE_NIVEAU = 0.005;
+const PART_PETITE = 0.4, EVEIL = 1.2;
 
 /* tues : monstres tués par victoire, pour le codex. */
 /* faibleBoss : élément que craint le boss, souvent différent de celui des monstres. */
 /* faible / resiste : éléments du monstre. att : son attaque. seuils : statistiques indispensables (moyenne de l'équipe). */
 const DONJONS = [
-  { n: 'La cave aux rats', mob: 'rat', tues: 5, nom: 'Rat', boss: 'le Roi des rats', dur: 30 * SEC, niv: 1, faible: 'feu', faibleBoss: 'feu', resiste: null, att: 'terre', seuils: {}, xp: 4, or: 5, metal: { fer: 4 }, mat: 3, plan: 0.22 },
-  { n: 'La crypte oubliée', mob: 'os', tues: 8, nom: 'Squelette', boss: "le Seigneur d'os", dur: 2 * MIN, niv: 5, faible: 'terre', faibleBoss: 'terre', resiste: 'eau', att: 'eau', seuils: { vie: 60 }, xp: 16, or: 24, metal: { fer: 5, acier: 4 }, mat: 3, plan: 0.17 },
-  { n: 'Le bois aux loups', mob: 'loup', tues: 12, nom: 'Loup des brumes', boss: 'la Mère de la meute', dur: 6 * MIN, niv: 10, faible: 'feu', faibleBoss: 'terre', resiste: 'eau', att: 'eau', seuils: { rEau: 24 }, xp: 60, or: 85, metal: { acier: 7 }, mat: 4, plan: 0.2 },
-  { n: 'Le nid de soie', mob: 'araignee', tues: 20, nom: 'Araignée', boss: 'la Tisseuse', dur: 18 * MIN, niv: 16, faible: 'eau', faibleBoss: 'feu', resiste: 'terre', att: 'agilite', seuils: { precision: 38, rAgilite: 24 }, xp: 210, or: 300, metal: { acier: 12 }, mat: 6, plan: 0.3 },
-  { n: 'La tour hantée', mob: 'spectre', tues: 35, nom: 'Spectre', boss: 'la Dame blanche', dur: 45 * MIN, niv: 23, faible: 'agilite', faibleBoss: 'feu', resiste: 'terre', att: 'eau', seuils: { precision: 60, rEau: 35 }, xp: 620, or: 850, metal: { acier: 14, mithril: 9 }, mat: 9, plan: 0.4 },
-  { n: 'La mine aux golems', mob: 'golem', tues: 60, nom: 'Golem', boss: 'le Titan de pierre', dur: 2 * HEURE, niv: 31, faible: 'feu', faibleBoss: 'eau', resiste: 'agilite', att: 'terre', seuils: { critique: 35, rTerre: 42 }, xp: 2000, or: 2700, metal: { mithril: 20 }, mat: 14, plan: 0.6 },
-  { n: 'La forge du volcan', mob: 'salamandre', tues: 90, nom: 'Salamandre', boss: 'la Reine de braise', dur: 4 * HEURE, niv: 40, faible: 'eau', faibleBoss: 'terre', resiste: 'feu', att: 'feu', seuils: { rFeu: 50, precision: 54 }, xp: 5200, or: 7000, metal: { mithril: 20, adamant: 16 }, mat: 20, plan: 0.75 },
-  { n: "L'antre de Cendregueule", mob: 'dragon', tues: 120, nom: 'Dragonnet', boss: 'Cendregueule', dur: 8 * HEURE, niv: 50, faible: 'agilite', faibleBoss: 'eau', resiste: 'feu', att: 'feu', seuils: { rFeu: 58, precision: 84, critique: 42 }, xp: 14000, or: 20000, metal: { adamant: 40 }, mat: 30, plan: 0.9 },
+  { n: 'La cave aux rats', mob: 'rat', nom: 'Rat', boss: 'le Roi des rats', dur: 30 * SEC, niv: 1, faible: 'feu', faibleBoss: 'feu', resiste: null, att: 'terre', seuils: {}, xp: 4, or: 5, metal: { fer: 4 }, mat: 3, plan: 0.22, tues: 5 },
+  { n: 'Le camp des gobelins', mob: 'gobelin', nom: 'Gobelin', boss: 'le Chef gobelin', dur: MIN, niv: 3, faible: 'terre', faibleBoss: 'feu', resiste: null, att: 'feu', seuils: {}, xp: 9, or: 12, metal: { fer: 6 }, mat: 3, plan: 0.2, tues: 6 },
+  { n: 'La crypte oubliée', mob: 'os', nom: 'Squelette', boss: "le Seigneur d'os", dur: 2 * MIN, niv: 5, faible: 'terre', faibleBoss: 'terre', resiste: 'eau', att: 'eau', seuils: { vie: 60 }, xp: 16, or: 24, metal: { fer: 5, acier: 4 }, mat: 3, plan: 0.2, tues: 8 },
+  { n: 'Les égouts gluants', mob: 'gelee', nom: 'Gelée', boss: 'la Gelée mère', dur: 4 * MIN, niv: 8, faible: 'feu', faibleBoss: 'feu', resiste: 'terre', att: 'eau', seuils: { rEau: 32 }, xp: 38, or: 52, metal: { fer: 4, acier: 5 }, mat: 4, plan: 0.2, tues: 10 },
+  { n: 'Le bois aux loups', mob: 'loup', nom: 'Loup des brumes', boss: 'la Mère de la meute', dur: 8 * MIN, niv: 11, faible: 'feu', faibleBoss: 'terre', resiste: 'eau', att: 'eau', seuils: { rEau: 39 }, xp: 75, or: 110, metal: { acier: 8 }, mat: 4, plan: 0.22, tues: 12 },
+  { n: 'Le nid de soie', mob: 'araignee', nom: 'Araignée', boss: 'la Tisseuse', dur: 18 * MIN, niv: 16, faible: 'eau', faibleBoss: 'feu', resiste: 'terre', att: 'agilite', seuils: { precision: 37, rAgilite: 24 }, xp: 210, or: 300, metal: { acier: 12 }, mat: 6, plan: 0.3, tues: 20 },
+  { n: 'La palissade des orcs', mob: 'orc', nom: 'Orc', boss: 'le Seigneur de guerre', dur: 30 * MIN, niv: 20, faible: 'agilite', faibleBoss: 'eau', resiste: 'feu', att: 'terre', seuils: { vie: 319, precision: 65 }, xp: 400, or: 560, metal: { acier: 16 }, mat: 7, plan: 0.35, tues: 26 },
+  { n: 'La tour hantée', mob: 'spectre', nom: 'Spectre', boss: 'la Dame blanche', dur: 45 * MIN, niv: 24, faible: 'agilite', faibleBoss: 'feu', resiste: 'terre', att: 'eau', seuils: { precision: 78, rEau: 39 }, xp: 640, or: 870, metal: { acier: 14, mithril: 9 }, mat: 9, plan: 0.4, tues: 35 },
+  { n: 'Le temple noyé', mob: 'triton', nom: 'Triton', boss: 'la Reine des marées', dur: 75 * MIN, niv: 28, faible: 'feu', faibleBoss: 'agilite', resiste: 'eau', att: 'terre', seuils: { critique: 41, rTerre: 39 }, xp: 1150, or: 1550, metal: { mithril: 14 }, mat: 11, plan: 0.5, tues: 45 },
+  { n: 'La mine aux golems', mob: 'golem', nom: 'Golem', boss: 'le Titan de pierre', dur: 2 * HEURE, niv: 32, faible: 'eau', faibleBoss: 'feu', resiste: 'agilite', att: 'terre', seuils: { critique: 38, rTerre: 55 }, xp: 2000, or: 2700, metal: { mithril: 20 }, mat: 14, plan: 0.6, tues: 60 },
+  { n: 'Le manoir du vampire', mob: 'chauvesouris', nom: 'Chauve-souris', boss: 'le Comte écarlate', dur: 3 * HEURE, niv: 37, faible: 'eau', faibleBoss: 'feu', resiste: 'agilite', att: 'feu', seuils: { rFeu: 49, precision: 52 }, xp: 3400, or: 4500, metal: { mithril: 28 }, mat: 17, plan: 0.7, tues: 75 },
+  { n: 'La forge du volcan', mob: 'salamandre', nom: 'Salamandre', boss: 'la Reine de braise', dur: 4 * HEURE, niv: 42, faible: 'eau', faibleBoss: 'terre', resiste: 'feu', att: 'feu', seuils: { rFeu: 49, precision: 63 }, xp: 5200, or: 7000, metal: { mithril: 20, adamant: 16 }, mat: 20, plan: 0.75, tues: 90 },
+  { n: 'Le tombeau des sables', mob: 'momie', nom: 'Momie', boss: 'le Pharaon', dur: 6 * HEURE, niv: 47, faible: 'agilite', faibleBoss: 'feu', resiste: 'terre', att: 'feu', seuils: { rFeu: 55, critique: 55 }, xp: 8600, or: 12500, metal: { adamant: 28 }, mat: 25, plan: 0.85, tues: 105 },
+  { n: "L'antre de Cendregueule", mob: 'dragon', nom: 'Dragonnet', boss: 'Cendregueule', dur: 8 * HEURE, niv: 53, faible: 'agilite', faibleBoss: 'eau', resiste: 'feu', att: 'feu', seuils: { rFeu: 58, precision: 89, critique: 43 }, xp: 14000, or: 20000, metal: { adamant: 40 }, mat: 30, plan: 0.9, tues: 120 },
+  { n: 'Les abysses', mob: 'oeil', nom: 'Œil des abysses', boss: "l'Observateur", dur: 10 * HEURE, niv: 60, faible: 'terre', faibleBoss: 'feu', resiste: 'agilite', att: 'eau', seuils: { rEau: 53, precision: 114, vie: 1350 }, xp: 22000, or: 32000, metal: { adamant: 30, orichalque: 20 }, mat: 34, plan: 0.95, tues: 140 },
+  { n: 'La citadelle du néant', mob: 'demon', nom: 'Démon', boss: 'le Seigneur du néant', dur: 12 * HEURE, niv: 68, faible: 'terre', faibleBoss: 'eau', resiste: 'feu', att: 'agilite', seuils: { rAgilite: 58, precision: 113, critique: 66 }, xp: 34000, or: 50000, metal: { orichalque: 42 }, mat: 40, plan: 1, tues: 160 },
 ];
+/* Avant la version 4 il n'y avait que 8 donjons : place de chacun dans la liste actuelle. */
+const ANCIENS_DONJONS = [0, 2, 4, 5, 7, 9, 11, 13];
 /* Points de vie et attaque des donjons, calculés par "node test/calibrer.js". */
-const FORCE = [{ pv: 24, att: 64 }, { pv: 113, att: 442 }, { pv: 368, att: 1086 }, { pv: 570, att: 1675 }, { pv: 792, att: 3067 }, { pv: 1722, att: 5172 }, { pv: 1835, att: 9467 }, { pv: 3571, att: 15697 }];
+const FORCE = [{ pv: 24, att: 60 }, { pv: 213, att: 370 }, { pv: 415, att: 600 }, { pv: 512, att: 1324 }, { pv: 697, att: 1947 }, { pv: 570, att: 1694 }, { pv: 727, att: 1395 }, { pv: 1180, att: 3519 }, { pv: 1683, att: 4457 }, { pv: 2048, att: 9247 }, { pv: 1984, att: 8100 }, { pv: 2132, att: 10494 }, { pv: 3874, att: 15322 }, { pv: 4248, att: 18678 }, { pv: 6472, att: 20524 }, { pv: 8648, att: 24977 }];
 
 const MENACE_MAX = 4;
 const EQUIPE_MAX = 3, FILE_MAX = 6, ENCHAINE_MAX = 12 * HEURE;
@@ -97,32 +183,50 @@ const PALIERS = [
 ];
 const CONNUS_DEPART = [0]; /* la guilde connaît déjà bien les rats */
 
+/* Apparence de chaque classe quand l'aventurier ne porte pas d'armure. */
+const HABITS = {
+  guerrier: ['#8d8f9c', '#5b5d6b'], archer: ['#4f9e5c', '#2f6b45'], lancier: ['#4d7fc4', '#30528c'], duelliste: ['#b83a4b', '#7c2338'],
+  mage: ['#5a4fc4', '#3b3290'], voleur: ['#4a5560', '#2f3740'], pretre: ['#e9dfc4', '#b8a77e'], berserker: ['#7a5038', '#543524'],
+};
+/* Aventuriers présents dès le départ, puis ceux que l'ancien dortoir faisait venir (utile aux anciennes parties). */
 const HEROS = [
-  { n: 'Brune', job: 'guerrière', classe: 'guerrier', el: 'terre', cheveux: '#8a2f1c', habit: ['#d8842c', '#a35a1c'], longs: 1 },
-  { n: 'Éloi', job: 'archer', classe: 'archer', el: 'feu', cheveux: '#e8c55a', habit: ['#4f9e5c', '#2f6b45'] },
-  { n: 'Odile', job: 'lancière', classe: 'lancier', el: 'eau', cheveux: '#dfe6ee', habit: ['#4d7fc4', '#30528c'], longs: 1 },
-  { n: 'Sacha', job: 'duelliste', classe: 'duelliste', el: 'agilite', cheveux: '#2c2238', habit: ['#b83a4b', '#7c2338'] },
-  { n: 'Tancrède', job: 'guerrier', classe: 'guerrier', el: 'feu', cheveux: '#5a3a22', habit: ['#8d8f9c', '#5b5d6b'], barbe: 1 },
-  { n: 'Maëlle', job: 'duelliste', classe: 'duelliste', el: 'agilite', cheveux: '#c2527e', habit: ['#7a5bb0', '#4c3780'], longs: 1 },
+  { n: 'Brune', f: 1, classe: 'guerrier', el: 'terre', cheveux: '#8a2f1c', habit: ['#d8842c', '#a35a1c'], longs: 1 },
+  { n: 'Éloi', classe: 'archer', el: 'feu', cheveux: '#e8c55a' },
+  { n: 'Odile', f: 1, classe: 'lancier', el: 'eau', cheveux: '#dfe6ee', longs: 1 },
+  { n: 'Sacha', classe: 'duelliste', el: 'agilite', cheveux: '#2c2238' },
+  { n: 'Tancrède', classe: 'guerrier', el: 'feu', cheveux: '#5a3a22', barbe: 1 },
+  { n: 'Maëlle', f: 1, classe: 'duelliste', el: 'agilite', cheveux: '#c2527e', habit: ['#7a5bb0', '#4c3780'], longs: 1 },
 ];
-HEROS.forEach((h) => { h.arme = CLASSES[h.classe].arme; });
+const PRENOMS = {
+  f: ['Aliénor', 'Mahaut', 'Isaure', 'Ysolde', 'Berthe', 'Clotilde', 'Hermine', 'Gersende', 'Sibylle', 'Perrine', 'Oriane', 'Flore', 'Blanche', 'Jehanne', 'Mélisande', 'Rosemonde'],
+  m: ['Gauvain', 'Thibaut', 'Enguerrand', 'Baudouin', 'Renaud', 'Aubin', 'Florimond', 'Perceval', 'Guillaume', 'Lancelin', 'Gontran', 'Anselme', 'Bertrand', 'Yvain', 'Foulques', 'Tristan'],
+};
+const CHEVEUX = ['#8a2f1c', '#e8c55a', '#dfe6ee', '#2c2238', '#5a3a22', '#c2527e', '#d96a2b', '#6b8f4a'];
+/* Recrutement : par niveau du bureau, nombre de candidats et chances de talent [aucun, courant, rare, héroïque]. */
+const BUREAU = [null, { nb: 3, talents: [70, 28, 2, 0] }, { nb: 4, talents: [45, 43, 11, 1] }, { nb: 5, talents: [20, 50, 24, 6] }];
+const CANDIDATS_DUREE = 4 * HEURE, HEROS_MIN = 2;
+const prixRecrue = (niv, rang) => Math.round(50 * niv ** 1.7 * [1, 1.6, 3, 6][rang]);
+
 const AFFINITE = 1.25, PART_BOSS = 0.4; /* part du combat passée contre le boss */
 
 /* ---------- Boutique ---------- */
 /* Prix d'achat à l'unité : volontairement bien plus cher que d'aller chercher le butin. */
-const PRIX = { fer: 6, acier: 35, mithril: 400, adamant: 1500, mat0: 8, mat1: 30, mat2: 90, mat3: 200, mat4: 400, mat5: 800, mat6: 1500, mat7: 3000 };
-const REVENTE = 0.1;
-/* Prix d'un arc par panoplie. Sert aussi de base à la revente des équipements. */
-const PRIX_ARC = [25, 120, 500, 1300, 4000, 10000, 28000, 70000, 120000];
-const REVENTE_OBJET = 0.08, ARRIVAGE = 4 * HEURE;
+const PRIX = { fer: 6, acier: 35, mithril: 400, adamant: 1500, orichalque: 5000 };
+[8, 15, 30, 55, 90, 200, 290, 400, 580, 800, 1100, 1500, 2200, 3000, 4500, 7000,
+  10, 6, 12, 14, 120, 300, 3000, 30000, 100000].forEach((p, i) => { PRIX['mat' + i] = p; });
+const REVENTE = 0.1, JAMAIS_VENDUS = ['mat23', 'mat24'];
+/* Prix d'une arme de la boutique (arc, bâton) par panoplie. Sert aussi de base à la revente des équipements. */
+const PRIX_ARME = [25, 60, 120, 500, 800, 1300, 4000, 6000, 10000, 17000, 28000, 45000, 70000, 95000, 120000, 220000, 350000];
+const REVENTE_OBJET = 0.07, ARRIVAGE = 4 * HEURE;
 
 const geo = (a, r) => (l) => ({ or: Math.round(a * r ** l) });
 const AMELIOS = {
-  foyer: { g: 'forge', n: 'Foyer', max: 3, fx: (l) => `Meilleur métal : ${MK[l]}. Maîtrise +${MAITRISE.foyer} par niveau au-dessus du métal forgé`, cout: (l) => [{ or: 200, fer: 60 }, { or: 5000, acier: 180 }, { or: 45000, mithril: 160 }][l] },
+  foyer: { g: 'forge', n: 'Foyer', max: 4, fx: (l) => `Meilleur métal : ${MK[l]}. Maîtrise +${MAITRISE.foyer} par niveau au-dessus du métal forgé`, cout: (l) => [{ or: 200, fer: 60 }, { or: 5000, acier: 180 }, { or: 45000, mithril: 160 }, { or: 250000, adamant: 120 }][l] },
   enclume: { g: 'forge', n: 'Enclume', max: 10, fx: (l) => `Temps de forge : ${Math.round(100 * 0.88 ** l)} %. Maîtrise +${MAITRISE.enclume * l}`, cout: geo(40, 2.1) },
   outils: { g: 'forge', n: 'Outils', max: 8, fx: (l) => `Maîtrise +${MAITRISE.outils * l}`, cout: geo(80, 2.3) },
-  dortoir: { g: 'guilde', n: 'Dortoir', max: 4, fx: (l) => `${2 + l} aventuriers`, cout: (l) => [{ or: 60 }, { or: 2500 }, { or: 14000 }, { or: 60000 }][l] },
-  cartes: { g: 'guilde', n: 'Salle des cartes', max: 1, fx: (l) => `Expéditions en même temps : ${1 + l}`, cout: () => ({ or: 1500, fer: 150 }) },
+  bureau: { g: 'guilde', n: 'Bureau de recrutement', max: 3, zero: 1, fx: (l) => (l ? `${BUREAU[l].nb} candidats, ${100 - BUREAU[l].talents[0]} % de chance d'avoir un talent` : 'Fermé'), cout: (l) => [{ or: 60 }, { or: 12000, mithril: 40 }, { or: 150000, adamant: 80 }][l] },
+  dortoir: { g: 'guilde', n: 'Dortoir', max: 7, fx: (l) => `${3 + l} lits`, cout: (l) => [{ or: 400 }, { or: 2500 }, { or: 9000 }, { or: 25000 }, { or: 60000 }, { or: 140000 }, { or: 300000 }][l] },
+  cartes: { g: 'guilde', n: 'Salle des cartes', max: 2, fx: (l) => `Expéditions en même temps : ${1 + l}`, cout: (l) => [{ or: 1500, fer: 150 }, { or: 60000, mithril: 200 }][l] },
   terrain: { g: 'guilde', n: "Terrain d'entraînement", max: 10, fx: (l) => `Expérience : +${10 * l} %`, cout: geo(60, 2.1) },
   comptoir: { g: 'guilde', n: 'Comptoir', max: 10, fx: (l) => `Or des donjons : +${10 * l} %`, cout: geo(70, 2.1) },
   biblio: { g: 'guilde', n: 'Bibliothèque', max: 8, fx: (l) => `Chance de trouver un plan : +${10 * l} %`, cout: geo(120, 2.3) },

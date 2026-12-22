@@ -23,6 +23,14 @@ const ARMES = {
   lance: ['..o..', '.owo.', '.oco.', 'occdo', '.odo.', '..b..', '..b..', '..b..', '..b..', '..b..', '..b..', '..b..', '..b..'],
   arc: ['.oo..', '..coo', '..wco', '..w.c', '..w.c', '..w.c', '..w.c', '..w.c', '..wco', '..coo', '.oo..'],
 };
+Object.assign(ARMES, {
+  hache: ['.ooo.', 'occco', 'owccb', 'owccb', 'occdb', '.oobo', '..bo.', '..bo.', '..bo.', '..bo.', '..bo.', '..oo.'],
+  dague: ['.....', '.....', '.....', '..o..', '.owo.', '.owo.', '.cwo.', '.cwo.', 'ooooo', '.obo.', '.obo.', '..o..'],
+  baton: ['.ooo.', 'occwo', 'occco', 'oddco', '.ooo.', '..b..', '..b..', '..b..', '..b..', '..b..', '..b..', '..b..', '..b..'],
+  masse: ['.o.o.', 'ocwco', '.occo', 'occdo', '.odo.', '..bo.', '..bo.', '..bo.', '..bo.', '..bo.', '..bo.', '..oo.'],
+});
+const CHAPEAU = miroir(['.......o', '......oc', '.....occ', '....occc', '...occcc', 'ooodddyy', 'occccccc', '.ooooooo']);
+const CAPUCHE = miroir(['....oooo', '...occcc', '..occccc', '..occ...', '..oc....', '..oc....', '..occ...', '...occcc']);
 const OBJETS = {
   arme: ['............oooo', '...........owwco', '..........owwcco', '.........owwcco.', '........owwcco..', '.......owwcco...', '......owwcco....', '.o...owwcco.....',
     'oyo.owwcco......', 'oyyowwcco.......', '.oyyocco........', '..oyyoo.........', '..obyyo.........', '.obboyyo........', 'obbo.ooo........', 'ooo.............'],
@@ -31,6 +39,8 @@ const OBJETS = {
   bottes: ['................', '..oooo...oooo...', '..occo...occo...', '..owco...owco...', '..occo...occo...', '..owco...owco...', '..occo...occo...', '..oydo...oydo...',
     '..occo...occo...', '..owccoo.owccoo.', '..occcccooccccco', '..odddddoodddddo', '..ooooooooooooo.'],
   anneau: miroir(['......oo', '.....oii', '....oiiw', '....oiii', '.....oii', '...ooyoo', '..oyyooo', '.oyyo...', '.oyo....', 'oyyo....', 'oyo.....', 'oyyo....', '.oyo....', '.oYYo...', '..oYYYoo', '...oooYY']),
+  amulette: miroir(['..oooooo', '.oyyyyyy', 'oyyooooo', 'oyo.....', 'oyo.....', 'oyyo....', '.oyyo...', '..oyyo..', '...oyyoo', '....oyyo', '.....ooc', '....oYcc', '....oYcw', '....oYcc', '.....oYY', '......oo']),
+  ceinture: ['................', '................', '................', '................', '.....oooooo.....', 'ooooooyyyyoooooo', 'occcooyddyocccco', 'ocwccoydwyoccwco', 'occcooyddyocccco', 'odddooyyyyoddddo', 'oooooooooooooooo', '................'],
 };
 const MONSTRES = {
   rat: ['.........oo.....', '..oo....onno....', '.onpo..onnno.oo.', '.onnooonnnnoonpo', '..onnnnnnnnnnppo', '.onnnnnnnnnnnnoo', '.onnnnnnnnnryno.', 'oNnnnnnnnnnnnnno',
@@ -47,6 +57,16 @@ const MONSTRES = {
     '.oRRrrrrrRRottttttttwowo', '.oRroorrrRRotttoooooooo.', 'oRo..oorrRoottto........', 'oo.....oooottttyo.......', '.o....ottttttttyyo......', 'oto..otttttttttyyo......', 'otto.otttttttttyyo......',
     '.ottottttTttttyyyo......', '..oTttttTTtttyyyo.......', '...oooTTTottooooo.......', '.....otto.ottto.........', '.....owoo.owowo.........', '.....ooo..ooooo.........'],
 };
+Object.assign(MONSTRES, {
+  gobelin: miroir(['........', '........', '....oooo', '...otttt', 'oo.otttt', 'ottotyet', '.otttyet', '..oottTt', '...ottww', '....oTTT', '...obbbb', '..otobbb', '..ottobb', '...ooBBB', '...otto.', '...oooo.']),
+  gelee: miroir(['........', '........', '........', '.....ooo', '...ooiii', '..oiiwwi', '.oiiwwii', '.oiiiiii', 'oiiieeii', 'oiiieeii', 'oiiiiiii', 'oitiiiee', 'otttiiii', 'ottttttt', '.ooTTTTT', '...ooooo']),
+  orc: miroir(['....oooo', '...oTTTT', '...oTttt', '..ootret', '..oTttTt', '..oTwttt', '...owTTT', '.oooTTTT', 'oggooGGG', 'oGgoGgGG', 'ottoGGgG', 'ottobbby', '.owoBBBB', '..ooBBBB', '...oTTo.', '...oooo.']),
+  triton: miroir(['.......o', '......oY', '....ooYY', '..o.oAAA', '.oYoAaaa', '.oYoAwea', '..ooAwea', '...oAaaa', '....oaRR', '..ooAAaa', '.oAAoaaw', 'oAAoAaww', 'ooo.oAaw', '....oAAa', '..ooAAoo', '..oYYo..']),
+  chauvesouris: miroir(['........', '..o...o.', '.ovo.ovo', '.ovvoovv', 'ovvVovvv', 'ovVVovry', 'ovVVvvvv', 'oVVVvvvw', 'oVoVVvvo', 'oo.oVVvv', 'o...oVVV', '.....oVV', '......oV', '.....owo', '......o.', '........']),
+  momie: miroir(['....oooo', '...owwww', '...oWWWW', '...owoyo', '...oWooo', '...owwww', '....oWWW', '..oowwww', '.owwWWWW', '.oWowwww', 'owwoWWWW', 'oWo.owww', 'owo.oWWW', '.o..owwo', '...oWWo.', '...oooo.']),
+  oeil: miroir(['..o...oo', '.ovo.ovv', '.ovoovvv', '..ovvvww', '..ovwwww', '.ovwwwff', '.ovwwfff', '.ovwwffe', '.ovwwffe', '.ovwwwff', '..ovwwww', '..oVvvww', '.oVoVVvv', '.oVo.oVV', 'oVo..oVo', 'oo...oVo']),
+  demon: miroir(['.oo.....', '.oyo.ooo', '.oyyorrr', '..oyrrrr', '...orrrr', 'o..orwyr', 'oo.orrrr', 'oRo.orww', 'oRRoorrr', 'oRRRrrrr', 'oRoorrYY', 'oo.orrYY', '...oorrY', '...oRRRR', '...oRRo.', '...oooo.']),
+});
 const COURONNE = ['y..y..y', 'yy.y.yy', 'yyryryy', 'YYYYYYY'];
 const FORGERON = miroir(['....oooo', '...oSsss', '..oSssss', '..ohhsss', '..ohsses', '..ohsses', '..ohhhhs', '..ohhhhh', '.owohhhh', 'owwbohhh', 'owwbbohh', 'osobbbbb', 'osobbbbb', '.oobBBBB', '...olllo', '...oooo.']);
 
@@ -71,6 +91,7 @@ function heros(def, pieces = {}) {
   if (pieces.bottes) t.l = pieces.bottes[0];
   x.drawImage(sprite(HERO, t), 0, 2);
   if (def.barbe) x.drawImage(sprite(BARBE, t), 0, 2);
+  if (!pieces.heaume && def.coiffe) x.drawImage(sprite(def.coiffe === 'chapeau' ? CHAPEAU : CAPUCHE, { c: def.habit[0], d: def.habit[1] }), 0, def.coiffe === 'chapeau' ? -1 : 2);
   if (pieces.heaume) x.drawImage(sprite(CASQUE, { c: pieces.heaume[0], d: pieces.heaume[1] }), 0, 2);
   if (def.longs) x.drawImage(sprite(LONGS, t), 0, 2);
   if (def.sansArme) return (cache[cle] = cv);
