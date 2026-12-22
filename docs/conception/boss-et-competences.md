@@ -17,7 +17,7 @@ Avant chaque départ, le joueur se demande : « Que fait ce boss, et qu'est-ce q
 | `renforts` | À un seuil de vie du boss, une bande arrive. L'équipe doit la battre avant de toucher le boss | Élément que craignent les monstres | Embrasement, Coup d'épaule |
 | `rage` | Dès le tour `des`, coups × `1 + pas × (n - des + 1)`, 2,5 au plus | Élément que craint le boss ; vitalité, résistance à l'attaque | Compétences contre le boss |
 | `fauche` | Tous les `tous` tours, un coup spécial remplace la riposte | Vitalité du plus fragile ; façon massive ; résistance à l'attaque | Muraille, Ombre |
-| `soif` | Le boss se soigne de `force × (vie perdue par la cible / vie de départ de la cible)`, en part de sa vie totale | Vitalité et résistance de celui qui encaisse | Rempart, dégâts contre le boss |
+| `soif` | Le boss se soigne de `force × (vie perdue par la cible / vie de départ de la cible)`, en part de sa vie totale | Vitalité et résistance de qui encaisse | Rempart, dégâts contre le boss |
 
 **Parade `q`**, de 0 à 1, par aventurier et par mécanique : `min(1, statistique / cible)`, plus les bonus de compétence, 1 au plus. La cible monte avec la menace et garde les plafonds de `seuilsDe`. Sans cible (`renforts`, `rage`, `fauche`, `soif`), `q` ne vient que des compétences, 0 sinon.
 
@@ -46,7 +46,7 @@ Valeurs réglées par la mesure (`js/data.js` fait foi). « Réussir » se lit :
 | --- | --- | --- | --- |
 | 0 Rats | Toute la famille | `renforts` à 50 %, taille 0,07, aide 0 | Aucune : le feu règle tout |
 | 1 Gobelins | Colère | `rage` dès 8, pas 0,10 | Ai-je une vraie arme ? |
-| 2 Crypte | Le maillon faible | `fauche` fragile tous les 4, force 1,5 | Qui est le plus fragile ? |
+| 2 Crypte | La chasse au chétif | `fauche` fragile tous les 4, force 1,5 | Qui est le plus fragile ? |
 | 3 Égouts | Acide | `venin` eau, force 0,3, cible 45 | Plus de résistance eau que le minimum ? |
 | 4 Loups | Appel de la meute | `renforts` à 70 et 35 %, taille 0,15, aide 0,25 | Feu pour la meute, terre pour la mère : quel mélange ? |
 | 5 Soie | Venin lent | `venin` eau, force 0,13, monte 0,045, cible 35 | Résister, ou finir avant qu'il monte ? |
@@ -56,7 +56,7 @@ Valeurs réglées par la mesure (`js/data.js` fait foi). « Réussir » se lit :
 | 9 Golems | Bloc de pierre | `garde` critique, force 0,48, jusqu'à 6, cible 75 ; `fauche` fragile tous les 5, force 1,5 | Percer tôt, ou tenir jusqu'à la fissure ? |
 | 10 Vampire | Soif de sang | `soif` force 0,15 | Qui prend les coups, et est-il solide ? |
 | 11 Volcan | Tout brûle | `venin` feu, force 0,42, sous 0,5, cible 70 | Résister au feu, ou finir vite la seconde moitié ? |
-| 12 Sables | Garde du tombeau | `renforts` à 60 %, taille 0,20, aide 0,20 ; `fauche` fragile tous les 4, force 1,3 | Battre la garde sans perdre le plus fragile ? |
+| 12 Sables | Gardes du tombeau | `renforts` à 60 %, taille 0,20, aide 0,20 ; `fauche` fragile tous les 4, force 1,3 | Battre la garde sans perdre le plus fragile ? |
 | 13 Dragon | Souffle et fureur | `fauche` tous, tous les 5, force 2 ; `rage` dès 10, pas 0,08 | Encaisser pour durer, ou frapper pour abréger ? |
 | 14 Abysses | Il voit tout | `garde` précision, force 0,22, cible 240 ; `fauche` fragile tous les 3, force 1,4 | Précision, sans sacrifier la vie du plus fragile ? |
 | 15 Citadelle | Forge affamée | `garde` critique, force 0,24, cycle [3, 5], cible 90 ; `soif` force 0,12 | Percer l'armure et nourrir le moins possible Ferrand ? |
@@ -83,7 +83,7 @@ La plus forte, si elle atteint 0,15, est nommée au journal et dans « Dernier r
 | Renforts | l'élément que craignent les monstres (nommé seulement si le codex le sait) |
 | Rage | des dégâts contre le boss |
 | Fauche | de la vitalité pour le plus fragile, ou pour toute l'équipe |
-| Soif | de la vitalité pour celui qui encaisse |
+| Soif | de la vitalité pour qui encaisse |
 
 ## 4. Compétences
 

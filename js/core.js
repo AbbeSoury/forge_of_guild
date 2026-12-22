@@ -565,13 +565,13 @@ function mecaConnues(d, equipe = [], m = 0) {
 }
 /* Ce qui aide contre une mécanique, sans trahir ce que le codex cache. */
 const aideContre = (d, x) => ({ garde: () => (x.st ? STATS[x.st].n.toLowerCase() : 'critique ou précision'), venin: () => (x.st ? STATS[x.st].n.toLowerCase() : 'des résistances'), renforts: () => (palier(d, 'faible') ? `${STATS[DONJONS[d].faible].n.toLowerCase()} contre les monstres` : "l'élément que craignent les monstres"),
-  rage: () => 'des dégâts contre le boss', fauche: () => (x.qui === 'tous' ? "de la vitalité pour toute l'équipe" : 'de la vitalité pour le plus fragile'), soif: () => 'de la vitalité pour celui qui encaisse' })[x.t]();
+  rage: () => 'des dégâts contre le boss', fauche: () => (x.qui === 'tous' ? "de la vitalité pour toute l'équipe" : 'de la vitalité pour le plus fragile'), soif: () => 'de la vitalité pour qui encaisse' })[x.t]();
 /* Pourquoi une équipe est tombée face au boss : la mécanique qui a le plus pesé, null si aucune n'explique la défaite. part : de 0 à 1. */
 function causeDefaite(e) {
   const c = combatDe(e); if (c.gagne || c.salles.length < SALLES || !c.effets || !c.effets.length) return null;
   const part = Math.max(...c.effets), x = e.combat.plus.meca[c.effets.indexOf(part)]; if (part < CAUSE_MIN) return null;
   const info = { ...(MECA[e.d].l.find((y) => y.t === x.t) || {}), ...x }, aide = aideContre(e.d, info), dit = (info.dit || FAMILLES[x.t].dit).replace('{p}', Math.round(part * 100));
-  return { t: x.t, part, aide, texte: `Vaincue face ${`à ${DONJONS[e.d].boss}`.replace(/^à le /, 'au ')}. ${dit} Ce qui aide : ${aide}.` };
+  return { t: x.t, part, aide, texte: `Vaincue face ${`à ${DONJONS[e.d].boss}`.replace(/^à le /, 'au ')}. ${dit} Ce qui aide\u00a0: ${aide}.` };
 }
 /* Boss dont la faiblesse a changé, parmi ceux que le codex connaissait : le reste ne se dit pas. */
 const bossChanges = () => Object.keys(BOSS_AVANT).map(Number).filter((d) => palier(d, 'boss')).map((d) => ({ d, avant: BOSS_AVANT[d], apres: DONJONS[d].faibleBoss }));
