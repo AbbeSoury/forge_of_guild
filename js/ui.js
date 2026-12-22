@@ -1,20 +1,31 @@
 /* Affichage, clics et boucle de temps. Les règles sont dans core.js. */
 const $ = (i) => document.getElementById(i), dlg = $('dlg');
 const CLE = 'forge-guilde-v2';
-const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) { /* stockage indisponible */ } };
-const charger = () => { try { const s = JSON.parse(localStorage.getItem(CLE)); return s && s.v >= 2 && s.v <= 4 ? migrer(s) : null; } catch (e) { return null; } };
+/* vu : dernier texte lu ou écrit ici. S'il a changé, un autre onglet joue la même partie. gele : plus rien ne s'enregistre ni n'avance. */
+let vu = null, gele = '', repare = 0, copie = false;
+const sauver = () => {
+  if (gele) return;
+  try { const la = localStorage.getItem(CLE); if (la !== null && la !== vu) { pause(); return; } const x = JSON.stringify(S); localStorage.setItem(CLE, x); vu = x; } catch (e) { /* stockage indisponible */ }
+};
+const mettreDeCote = () => { try { if (Object.keys(localStorage).some((k) => k.startsWith(CLE + '-copie-') && localStorage.getItem(k) === vu)) return true; localStorage.setItem(`${CLE}-copie-${Date.now()}`, vu); return true; } catch (e) { return false; } };
+/* Une partie qu'on ne sait pas lire n'est jamais écrasée sans copie ni question. */
+const charger = () => {
+  try { vu = localStorage.getItem(CLE); } catch (e) { return null; }
+  if (vu === null) return null;
+  try { const l = lirePartie(vu); repare = l.repare; if (repare) copie = mettreDeCote(); return l.s; } catch (e) { gele = 'illisible'; copie = mettreDeCote(); return null; }
+};
 const nb = (n) => Math.round(n).toLocaleString('fr-FR');
 const pct = (x) => Math.round(x * 100) + ' %';
 const pl = (n, m) => `${nb(n)} ${m}${n > 1 ? 's' : ''}`;
 const min1 = (t) => t.replace(/^L/, 'l');
-const de = (n) => (/^[AEIOUYÉ]/.test(n) ? "d'" : 'de ') + n;
+const de = (n) => (/^[AEIOUYÉH]/.test(n) ? "d'" : 'de ') + n;
 function duree(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000)); if (s < 60) return s + ' s';
   const m = Math.floor(s / 60); if (m < 60) return m + ' min' + (s % 60 ? ' ' + String(s % 60).padStart(2, '0') : '');
   return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : '');
 }
-const coutTxt = (c) => Object.entries(c).map(([k, v]) => `${nb(v)} ${nomRes(k)}`).join(', ');
-const coutDetail = (c) => Object.entries(c).map(([k, v]) => `<span class="${stock(k) >= v ? 'ok' : 'no'}">${nb(v)} ${nomRes(k)}</span> (tu as ${nb(stock(k))})`).join(', ');
+const coutTxt = (c) => Object.entries(c).map(([k, v]) => `${nb(v)} ${nomRes(k, v)}`).join(', ');
+const coutDetail = (c) => Object.entries(c).map(([k, v]) => `<span class="${stock(k) >= v ? 'ok' : 'no'}">${nb(v)} ${nomRes(k, v)}</span> (tu as ${nb(stock(k))})`).join(', ');
 const bt = (a, t, o = {}) => `<button data-a="${a}" ${o.id ? `id="${o.id}"` : ''} class="${o.c || ''}" ${o.on === undefined ? '' : `aria-pressed="${!!o.on}"`} ${o.off ? 'disabled' : ''}>${t}</button>`;
 const stTxt = (st, v) => `<span style="color:${STATS[st].c}">${nb(v)}${STATS[st].u || ''} ${STATS[st].n.toLowerCase()}</span>`;
 
@@ -62,7 +73,7 @@ const ECRANS = {
     <section class="box"><h2>Équipements</h2><p>${pl(nLibres, 'pièce')} disponible${nLibres > 1 ? 's' : ''}, ${Object.keys(S.objets).length - nLibres} portée${Object.keys(S.objets).length - nLibres > 1 ? 's' : ''}</p>
       <div class="g3">${[['tout', 'Tout'], ...Object.entries(SLOTS).map(([k, v]) => [k, v.n])].map(([k, n]) => bt('filtre:' + k, n, { on: filtre === k })).join('')}</div>
       ${r ? `<div class="row li"><p class="x">Dernière vente : ${nomObjet(r.o)}</p>${bt('racheter', `Annuler la vente<small>${nb(r.prix)} or</small>`, { off: S.or < r.prix })}</div>` : ''}
-      ${L.map(({ o, h }) => `<div class="li obj">${icone(o.slot, o.set, 2.5, o.type)}<div><b>${nomObjet(o)}</b>${lignesObjet(o)}<small>Qualité ${qualite(o)}${h >= 0 ? `, porté par ${def(h).n}` : ''}</small></div>${h >= 0 ? bt(`gear:${h}:${o.slot}`, 'Voir') : `<div class="duo">${bt('vendreobj:' + o.id, `Vendre<small>+${nb(prixObjet(o))} or</small>`)}${bt('fondre:' + o.id, `Fondre<small>${coutTxt(Object.fromEntries(Object.entries(gainFonte(o)).filter(([, v]) => v)))}</small>`)}</div>`}</div>`).join('') || '<p>Rien ici. Forge une pièce pour commencer.</p>'}</section></div>`;
+      ${L.map(({ o, h }) => `<div class="li obj">${icone(o.slot, o.set, 2.5, o.type)}<div><b>${nomObjet(o)}</b>${lignesObjet(o)}<small>Qualité ${qualite(o)}${h >= 0 ? `, sur ${def(h).n}` : ''}</small></div>${h >= 0 ? bt(`gear:${h}:${o.slot}`, 'Voir') : `<div class="duo">${bt('vendreobj:' + o.id, `Vendre<small>+${nb(prixObjet(o))} or</small>`)}${bt('fondre:' + o.id, `Fondre<small>${coutTxt(Object.fromEntries(Object.entries(gainFonte(o)).filter(([, v]) => v)))}</small>`)}</div>`}</div>`).join('') || '<p>Rien ici. Forge une pièce pour commencer.</p>'}</section></div>`;
   },
   boutique() {
     const sets = SETS.slice(0, GRANDES).map((_, i) => i).filter(armeDebloquee).reverse(), porte = (k) => S.heros.some((_, h) => def(h).arme === k), types = [...TYPES_VENDUS].sort((a, b) => porte(b) - porte(a));
@@ -90,7 +101,7 @@ const ECRANS = {
       <details id="butin" ${butinOuvert ? 'open' : ''}><summary>Butin : ${nb(D.or * k * (1 + 0.1 * am('comptoir')))} or et ${table.length} matériaux possibles</summary>
         <p class="soft">Chance par monstre tué, ${D.tues} monstres par victoire. Les butins rares, en jaune, montent avec la forge, la guilde et le niveau de l'équipe : ×${bonusRare(niveauMoyen(S.equipe)).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} en ce moment.</p>
         ${table.map((x) => `<div class="drop">${pastille(x.k)}<span>${maj(nomRes(x.k))}</span><b class="${x.base < RARE ? 'or' : ''}">${chance(x.p)}</b></div>`).join('')}</details>
-      <p>${maj(D.boss)} : ${manque.length ? `il reste ${pl(manque.length, 'plan')} de la panoplie ${SETS[d + 1].n} (${pct(chancePlan(d, f.butin))} de chance par victoire)` : `panoplie ${SETS[d + 1].n} complète`}${S.plansPlus[d] ? '' : ", et un plan d'amélioration"}.<br>Les monstres : ${petits.length ? `il reste ${pl(petits.length, 'plan')} de la petite panoplie ${SETS[GRANDES + d].n} (${pct(chancePlan(d, f.butin) * PART_PETITE)} par victoire)` : `petite panoplie ${SETS[GRANDES + d].n} complète`}.</p>
+      <p>${maj(D.boss)} : ${manque.length ? `il reste ${pl(manque.length, 'plan')} de la panoplie ${SETS[d + 1].n} (${pct(chancePlan(d, f.butin))} de chance par victoire)` : `panoplie ${SETS[d + 1].n} complète`}${S.plansPlus[d] ? '' : `${manque.length ? ', et' : ', il reste'} un plan d'amélioration`}.<br>Les monstres : ${petits.length ? `il reste ${pl(petits.length, 'plan')} de la petite panoplie ${SETS[GRANDES + d].n} (${pct(chancePlan(d, f.butin) * PART_PETITE)} par victoire)` : `petite panoplie ${SETS[GRANDES + d].n} complète`}.</p>
       ${pourquoi ? `<p class="no">${pourquoi}</p>` : ''}<div class="row">${bt('partir:1', 'Envoyer et enchaîner', { c: 'go x', off: pourquoi })}${bt('partir:0', 'Envoyer une fois', { c: 'x', off: pourquoi })}</div></section></div>`;
   },
   heros() {
@@ -109,7 +120,7 @@ const ECRANS = {
     return `<p>Plus tes aventuriers tuent un monstre, mieux la guilde le connaît. Un échec compte aussi, mais pour moins.</p><div class="two">${DONJONS.map((D, d) => {
       if (d >= S.ouvert) return `<section class="box"><div class="face">${img(sprite(MONSTRES[D.mob], OMBRE), 4)}<div><h2>???</h2><p class="soft">Monstre jamais rencontré</p></div></div></section>`;
       const n = S.codex[d], suite = PALIERS.find((p) => n < p.n && !(p.id && palier(d, p.id))), sv = Object.entries(D.seuils);
-      return `<section class="box"><div class="face">${img(sprite(MONSTRES[D.mob]), 4)}<div><h2>${D.nom}</h2><p><b class="or">${nb(n)}</b> tués</p></div></div>
+      return `<section class="box"><div class="face">${img(sprite(MONSTRES[D.mob]), 4)}<div><h2>${D.nom}</h2><p><b class="or">${nb(n)}</b> tué${n > 1 ? 's' : ''}</p></div></div>
         ${suite ? `<div><p>Prochain palier : ${nb(suite.n)}</p><div class="bar"><i style="width:${n / suite.n * 100}%"></i></div></div>` : '<p class="ok">Tout est connu sur ce monstre.</p>'}
         <p>${infosMonstre(d)}</p>
         <div>${PALIERS.map((p) => { const ok = p.id ? palier(d, p.id) : n >= p.n; return `<div class="pal ${ok ? 'ok' : 'soft'}"><span>${p.t}</span><span>${ok ? 'acquis' : nb(p.n)}</span></div>`; }).join('')}</div>
@@ -127,7 +138,7 @@ const ECRANS = {
 const inconnu = (n) => `<span class="soft">inconnu (${nb(n)} à tuer)</span>`;
 const infosMonstre = (d) => {
   const D = DONJONS[d], f = palier(d, 'faible'), b = palier(d, 'boss'), reste = (id) => PALIERS.find((p) => p.id === id).n - S.codex[d];
-  return `Les monstres craignent : ${f ? stEl(D.faible) : inconnu(reste('faible'))}<br>${maj(D.boss)} craint : ${b ? stEl(D.faibleBoss) : inconnu(reste('boss'))}<br>Tous résistent : ${b ? (D.resiste ? stEl(D.resiste) : 'à rien') : inconnu(reste('boss'))}<br>Attaque reçue : ${stEl(D.att)}`;
+  return `Les monstres craignent : ${f ? stEl(D.faible) : inconnu(reste('faible'))}<br>${maj(D.boss)} craint : ${b ? stEl(D.faibleBoss) : inconnu(reste('boss'))}<br>Résistance : ${b ? (D.resiste ? stEl(D.resiste) : 'aucune') : inconnu(reste('boss'))}<br>Attaque reçue : ${stEl(D.att)}`;
 };
 const OMBRE = Object.fromEntries(Object.keys(PAL).map((k) => [k, '#0c2a2e']));
 const MARCHAND = { cheveux: '#8b8f9c', habit: ['#7b4a8c', '#4f2d63'], barbe: 1, sansArme: 1 };
@@ -250,10 +261,17 @@ function fenetreObjet(h, slot) {
 let fenetre = null;
 function rapport(R, ms) {
   if (!R.nb && !R.faits.length) return;
-  ouvrir(`<h2>Pendant ton absence</h2><p>${duree(ms)} ont passé.</p>${R.nb ? `<p>${pl(R.nb, 'expédition')}, dont ${R.victoires} réussie${R.victoires > 1 ? 's' : ''}.</p><p>Butin : <b class="or">${coutTxt(R.gains) || 'rien'}</b></p>` : ''}${R.plans.length ? `<p class="ok">Plans trouvés : ${R.plans.join(', ')}.</p>` : ''}${R.faits.length ? `<p>Pièces terminées : ${R.faits.join(', ')}.</p>` : ''}${bt('fermer', 'Reprendre le marteau', { c: 'go' })}`);
+  ouvrir(`<h2>Pendant ton absence</h2><p>Durée : ${duree(ms)}.</p>${R.nb ? `<p>${pl(R.nb, 'expédition')}, dont ${R.victoires} réussie${R.victoires > 1 ? 's' : ''}.</p><p>Butin : <b class="or">${coutTxt(R.gains) || 'rien'}</b></p>` : ''}${R.plans.length ? `<p class="ok">Plans trouvés : ${R.plans.join(', ')}.</p>` : ''}${R.faits.length ? `<p>Pièces terminées : ${R.faits.join(', ')}.</p>` : ''}${bt('fermer', 'Reprendre le marteau', { c: 'go' })}`);
 }
 const HERO_INTRO = (i) => ({ habit: HABITS[HEROS[i].classe], ...HEROS[i], arme: CLASSES[HEROS[i].classe].arme });
 const intro = () => ouvrir(`<h2>Bienvenue à la guilde</h2><div class="row">${img(sprite(FORGERON), 4)}${img(heros(HERO_INTRO(0)), 4)}${img(heros(HERO_INTRO(1)), 4)}</div><p>Tu es le nouveau forgeron. Brune et Éloi descendent dans les donjons avec ce que tu leur forges.</p><p><b>Lis le donjon.</b> Les monstres et leur boss craignent chacun un élément, attaquent avec un autre, et exigent parfois une statistique précise.</p><p><b>Remplis le codex.</b> Tuer des monstres révèle leurs faiblesses, puis donne des bonus contre eux.</p><p><b>Trouve les plans.</b> Les boss laissent tomber les plans des panoplies. Meilleure est ta forge, meilleures sont tes chances de sortir une belle qualité.</p><p><b>Respecte les classes.</b> Chaque aventurier ne porte que l'arme de sa classe. Éloi est archer : son arc s'achète à la boutique.</p><p><b>Laisse tourner.</b> Les expéditions et la forge continuent quand la page est fermée.</p>${bt('fermer', 'Allumer la forge', { c: 'go' })}`);
+
+/* La partie est ouverte ailleurs : cet onglet s'arrête pour ne pas écraser l'autre. */
+function pause() {
+  gele = 'onglet'; fenetre = null;
+  ouvrir(`<h2>Ta partie est ouverte ailleurs</h2><p>Un autre onglet joue cette partie. Celui-ci s'est arrêté pour ne rien effacer.</p>${bt('recharger', 'Reprendre ici', { c: 'go' })}`);
+}
+const illisible = () => { ouvrir(`<h2>Ta partie n'a pas pu être lue</h2><p>${copie ? "Rien n'est effacé : une copie est gardée dans ce navigateur." : "La copie de secours n'a pas pu être enregistrée : garde le texte ci-dessous avant de continuer."} Tu peux aussi copier ce texte et le mettre à l'abri.</p><textarea id="texte" readonly rows="5" aria-label="Texte de ta partie"></textarea><div class="row">${bt('recharger', 'Réessayer', { c: 'go x' })}${bt('neuve', 'Commencer une nouvelle partie', { c: 'x' })}</div>`); $('texte').value = vu; };
 
 /* ---------- Clics ---------- */
 const ACTIONS = {
@@ -276,7 +294,7 @@ const ACTIONS = {
   pas: () => { pas = pas === 1 ? 5 : pas === 5 ? 25 : 1; },
   pt: (k) => { const H = S.heros[fiche], n = Math.min(pas, H.pts); H.pts -= n; H.alloc[k] = (H.alloc[k] || 0) + n; },
   redis: () => { const c = coutReset(fiche), H = S.heros[fiche]; if (!peutPayer(c)) return; payer(c); H.pts += Object.values(H.alloc).reduce((a, b) => a + b, 0); H.alloc = {}; },
-  test: () => { S.t -= HEURE; S.exp.forEach((e) => { e.debut -= HEURE; e.fin -= HEURE; }); const R = avancer(Date.now()); afficher(); rapport(R, HEURE); return 1; },
+  recharger: () => { location.reload(); return 1; }, neuve: () => { gele = ''; S.intro = 1; afficher(); intro(); return 1; },
   reset: () => { ouvrir(`<h2>Tout recommencer ?</h2><p>Ta partie en cours sera effacée.</p><div class="row">${bt('oui', 'Effacer', { c: 'x' })}${bt('fermer', 'Garder ma partie', { c: 'go x' })}</div>`); return 1; },
   oui: () => { S = nouvellePartie(); S.intro = 1; onglet = 'forge'; choix = { set: 0, slot: 'arme', type: 'marteau' }; fiche = 0; avancer(Date.now()); afficher(); intro(); return 1; },
   aller: (k) => { onglet = k; dlg.close(); }, lot: (n) => { lot = n === 'tout' ? 'tout' : +n; }, filtre: (k) => { filtre = k; },
@@ -289,8 +307,17 @@ const ACTIONS = {
   mettre: (h, id) => { if (porteur(+id) < 0 && peutPorter(+h, S.objets[id])) S.heros[h].gear[S.objets[id].slot] = +id; return 2; },
   retirer: (h, s) => { delete S.heros[h].gear[s]; return 2; },
 };
+/* Double clic : ces gestes dépensent ou détruisent, et la liste bouge sous le doigt. Le second clic ne compte pas.
+   Vendre des matériaux peut se répéter, mais pas glisser sur la ligne voisine. */
+const UNE_FOIS = ['am', 'recruter', 'fondre', 'vendreobj', 'racheter', 'sublimer', 'eveiller', 'retremper', 'plus'], DOUBLE = 500;
+let dernier = { a: '', t: -DOUBLE };
+function enTrop(a, t) {
+  const quoi = a.split(':')[0], unique = UNE_FOIS.includes(quoi); if (!unique && quoi !== 'vendre') return false;
+  if (t - dernier.t < DOUBLE && (unique || a !== dernier.a)) return true;
+  dernier = { a, t }; return false;
+}
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-a]'); if (!b || b.disabled || !b.dataset.a) return;
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled || !b.dataset.a || enTrop(b.dataset.a, e.timeStamp)) return;
   const [a, ...args] = b.dataset.a.split(':'), r = ACTIONS[a](...args); if (r !== 3) message = ''; if (r === 1) return;
   afficher(); if (r === 2 && fenetre) { const y = dlg.scrollTop; fenetreObjet(...fenetre); dlg.scrollTop = y; const n = dlg.querySelector(`[data-a="${b.dataset.a}"]`); if (n) n.focus({ preventScroll: true }); }
 });
@@ -298,14 +325,20 @@ document.addEventListener('change', (e) => { if (e.target.id === 'pour') { S.sel
 
 /* ---------- Démarrage ---------- */
 S = charger() || nouvellePartie();
-{ const parti = Date.now() - S.t, R = avancer(Date.now()), premier = !S.intro; S.intro = 1; afficher(); if (premier) intro(); else if (parti > MIN) rapport(R, parti); }
+{ const parti = Date.now() - S.t, R = avancer(Date.now()), premier = !S.intro; S.intro = 1; if (repare) noter(`Ta partie était abîmée : elle a été réparée${copie ? ', et une copie est gardée' : ''}.`); afficher(); if (gele === 'illisible') illisible(); else if (gele) { /* déjà en pause */ } else if (premier) intro(); else if (parti > MIN) rapport(R, parti); }
 /* Ne pas redessiner sous une liste déroulante ouverte. */
 const choixOuvert = () => !!document.activeElement && document.activeElement.tagName === 'SELECT';
 document.addEventListener('toggle', (e) => { if (e.target.id === 'butin') butinOuvert = e.target.open; }, true);
 let tics = 0, afficherPlusTard = false;
 setInterval(() => {
+  if (gele) return;
   const avant = S.t, R = avancer(Date.now()), absent = Date.now() - avant;
   if (R.change && !choixOuvert()) afficher(); else { if (R.change) afficherPlusTard = true; else if (afficherPlusTard && !choixOuvert()) { afficherPlusTard = false; afficher(); } vivant(); if (++tics % 30 === 0) sauver(); }
   if (absent > 5 * MIN && !dlg.open) rapport(R, absent);
 }, 150);
 addEventListener('pagehide', sauver);
+addEventListener('storage', (e) => { if (e.key === CLE && e.newValue !== null && e.newValue !== vu && !gele) pause(); });
+addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+/* Une fenêtre qui protège la partie ne se ferme pas avec Échap. */
+dlg.addEventListener('cancel', (e) => { if (gele) e.preventDefault(); });
+dlg.addEventListener('close', () => { if (gele) dlg.showModal(); });

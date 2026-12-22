@@ -19,7 +19,7 @@ const ajouter = (k, v) => { if (k === 'or') S.or += v; else if (k === 'essence')
 const peutPayer = (c) => Object.entries(c).every(([k, v]) => stock(k) >= v);
 const payer = (c) => Object.entries(c).forEach(([k, v]) => ajouter(k, -v));
 const maj = (t) => t[0].toUpperCase() + t.slice(1);
-const nomRes = (k) => (k.startsWith('mat') ? MATS[+k.slice(3)] : k);
+const nomRes = (k, n = 2) => (k.startsWith('mat') ? (n < 2 ? MATS_UN : MATS)[+k.slice(3)] : k);
 
 /* ---------- Objets ---------- */
 /* Valeur maximale d'une ligne de statistique, avant renforcement. */
@@ -164,6 +164,38 @@ function migrer(s) {
   return s;
 }
 
+/* Remet d'aplomb une partie à laquelle il manque des morceaux. Renvoie le nombre de réparations. */
+function reparer(s) {
+  const neuve = nouvellePartie(s.t), objet = (x) => !!x && typeof x === 'object' && !Array.isArray(x), nombre = Number.isFinite; let n = 0;
+  const refaire = (o, k, v) => { o[k] = v; n++; }, garder = (k, ok) => { const l = s[k].filter(ok); if (l.length !== s[k].length) refaire(s, k, l); };
+  for (const k in neuve) { const a = neuve[k], b = s[k]; if (Array.isArray(a) ? !Array.isArray(b) : objet(a) ? !objet(b) : typeof a === 'number' ? !nombre(b) : b === undefined) refaire(s, k, a); }
+  MK.forEach((k) => { if (!nombre(s.metal[k])) refaire(s.metal, k, 0); });
+  ['mats', 'menace', 'codex'].forEach((k) => neuve[k].forEach((_, i) => { if (!nombre(s[k][i])) refaire(s[k], i, 0); }));
+  if (!nombre(s.boutique.fin) || !TYPES_VENDUS.every((k) => objet((s.boutique.armes || {})[k]))) refaire(s, 'boutique', neuve.boutique);
+  if (!nombre(s.recrues.fin) || !Array.isArray(s.recrues.liste)) refaire(s, 'recrues', neuve.recrues);
+  const piece = (o) => objet(o) && !!SETS[o.set] && !!SLOTS[o.slot] && (o.slot !== 'arme' || !!ARMES_TYPES[o.type]);
+  for (const id in s.objets) { const o = s.objets[id]; if (!piece(o) || !objet(o.jets) || !QUALITES[o.q]) { delete s.objets[id]; n++; } else { if (o.id !== +id) refaire(o, 'id', +id); if (!nombre(o.plus)) refaire(o, 'plus', 0); } }
+  const suivant = Math.max(0, ...Object.keys(s.objets).map(Number)) + 1; if (s.nid < suivant) refaire(s, 'nid', suivant);
+  s.heros.forEach((h) => {
+    ['gear', 'alloc'].forEach((k) => { if (!objet(h[k])) refaire(h, k, {}); }); [['niv', 1], ['xp', 0], ['pts', 0]].forEach(([k, v]) => { if (!nombre(h[k])) refaire(h, k, v); });
+    for (const slot in h.gear) if (!s.objets[h.gear[slot]]) { delete h.gear[slot]; n++; }
+  });
+  const la = (h) => !!s.heros[h];
+  garder('file', (f) => piece(f) && nombre(f.besoin) && nombre(f.fait)); garder('equipe', la);
+  garder('exp', (e) => objet(e) && !!DONJONS[e.d] && nombre(e.debut) && nombre(e.fin) && Array.isArray(e.equipe) && e.equipe.every(la));
+  if (s.rachat && !piece(s.rachat.o)) refaire(s, 'rachat', null);
+  if (!DONJONS[s.ouvert - 1]) refaire(s, 'ouvert', Math.max(1, Math.min(DONJONS.length, Math.floor(s.ouvert)))); if (!DONJONS[s.sel]) refaire(s, 'sel', 0);
+  return n;
+}
+/* Lit une partie enregistrée. Lève une erreur si elle est illisible, plus récente que le jeu, ou sans aventuriers. */
+function lirePartie(texte) {
+  const s = JSON.parse(texte);
+  if (!s || !(s.v >= 2 && s.v <= 4) || !Array.isArray(s.heros) || !s.heros.length) throw new Error('partie illisible');
+  if (!Number.isFinite(s.t)) s.t = Date.now();
+  migrer(s); if (!s.heros.every((h) => h && h.def && CLASSES[h.def.classe])) throw new Error('partie illisible');
+  return { s, repare: reparer(s) };
+}
+
 /* ---------- Statistiques et force d'une équipe ---------- */
 function bonusSet(gear) {
   const n = {}, b = {};
@@ -288,15 +320,18 @@ function resoudre(e, R) {
 const rapportVide = () => ({ nb: 0, victoires: 0, gains: {}, faits: [], plans: [], change: false });
 /* Fait passer le temps jusqu'à "t", page ouverte ou fermée. */
 function avancer(t) {
-  const R = rapportVide(), depuis = S.t; let dt = Math.max(0, t - S.t); S.t = t;
-  while (dt > 0 && S.file.length) { const f = S.file[0], reste = f.besoin - f.fait; if (dt < reste) { f.fait += dt; break; } dt -= Math.max(0, reste); S.file.shift(); finirForge(f, R); }
+  /* L'horloge de l'appareil a reculé : on décale les échéances d'autant, sinon tout resterait bloqué. */
+  if (t < S.t) { const recul = S.t - t; S.exp.forEach((e) => { e.debut -= recul; e.fin -= recul; }); S.boutique.fin -= recul; S.recrues.fin -= recul; }
+  const R = rapportVide(), depuis = Math.min(S.t, t); let la = depuis; S.t = t;
+  /* Forge et expéditions avancent dans l'ordre des dates : une pièce ne sert qu'une fois finie. */
+  const forgerJusqua = (x) => { while (S.file.length) { const f = S.file[0], reste = Math.max(0, f.besoin - f.fait); if (la + reste > x) { f.fait += x - la; break; } la += reste; S.file.shift(); finirForge(f, R); } la = x; };
   for (let garde = 0; garde < 20000; garde++) {
     const e = S.exp.filter((x) => x.fin <= t).sort((a, b) => a.fin - b.fin)[0]; if (!e) break;
-    S.exp.splice(S.exp.indexOf(e), 1); resoudre(e, R);
+    forgerJusqua(Math.max(la, e.fin)); S.exp.splice(S.exp.indexOf(e), 1); resoudre(e, R);
     if (e.boucle && e.fin < depuis + ENCHAINE_MAX) partir(e.d, e.m, e.equipe, true, e.fin);
     else { if (e.boucle) noter(`${DONJONS[e.d].n} : l'équipe se repose après ${ENCHAINE_MAX / HEURE} h sans nouvelles de toi.`); if (!S.equipe.some((h) => !enRoute(h))) S.equipe = [...e.equipe]; }
   }
-  if (t >= S.boutique.fin) R.change = true;
+  forgerJusqua(t); if (t >= S.boutique.fin) R.change = true;
   garnirBoutique(t); if (garnirBureau(t)) R.change = true;
   return R;
 }

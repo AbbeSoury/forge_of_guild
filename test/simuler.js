@@ -28,12 +28,12 @@ require('./charger')(`
     for (let n = 0; n < 12; n++) for (const h of eq) for (const id of Object.values(S.heros[h].gear)) { const o = S.objets[id]; if (rang(o) >= cible - 1 && o.plus === n && o.plus < plusMax() && peutPayer(coutPlus(o))) { payer(coutPlus(o)); o.plus++; } }
     /* éclats et cœurs sur les pièces récentes */
     for (const h of eq) for (const id of Object.values(S.heros[h].gear)) { const o = S.objets[id]; if (rang(o) >= cible - 1) { eveiller(o); while (sublimer(o)); } }
-    S.exp = S.exp.filter((e) => !e.boucle);
-    if (!S.exp.length) {
+    /* Comme dans le jeu, une équipe en route ne se rappelle pas : au mieux, elle n'enchaîne plus. */
+    {
       let d = cible; const manque = d > 0 && (plansManquants(d - 1).length > 1 || eq.some((h) => Object.values(S.heros[h].gear).filter((id) => rang(S.objets[id]) >= d).length < 3));
       if (force(eq, d).chance < .5 || (manque && force(eq, d).chance < .7)) { if (d) d--; equiper(d); while (d > 0 && force(eq, d).chance < .6) { d--; equiper(d); } }
       let m = S.menace[d]; while (m > 0 && force(eq, d, m).chance < .85) m--;
-      partir(d, m, eq, true, t);
+      S.exp.forEach((e) => { e.boucle = e.d === d && e.m === m; }); if (!S.exp.length) partir(d, m, eq, true, t);
     }
   };
   let ouvert = 1;
@@ -41,7 +41,7 @@ require('./charger')(`
     jouer();
     const suite = Math.min(...S.exp.map((e) => e.fin), S.file.length ? t + S.file[0].besoin - S.file[0].fait : 1 / 0), j = t % (24 * HEURE);
     if (t < HEURE || (VIS >= 5 && j > 11.9 * HEURE && j < 13 * HEURE)) t = Math.max(t + 20000, suite + 1); /* sessions actives */
-    else { const pts = VIS >= 5 ? [0, 4, 9.5, 12, 13.5] : [0, 12].slice(0, VIS), n = pts.map((x) => x * HEURE).find((x) => x > j + 1000); t += n === undefined ? 24 * HEURE - j : n - j; }
+    else { const pts = VIS === 5 ? [0, 4, 9.5, 12, 13.5] : Array.from({ length: VIS }, (_, i) => (VIS < 5 ? 24 : 16) * i / VIS), n = pts.map((x) => x * HEURE).find((x) => x > j + 1000); t += n === undefined ? 24 * HEURE - j : n - j; }
     avancer(t);
     if (S.ouvert > ouvert || S.victoires[FIN]) { ouvert = S.ouvert; jalons.push((S.victoires[FIN] ? 'FIN' : S.ouvert) + ': ' + txt(t) + ' niv ' + actifs().map((h) => S.heros[h].niv).join('/') + ' +' + plusMax()); }
   }

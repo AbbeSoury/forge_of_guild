@@ -48,5 +48,6 @@ summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}.obj.large
 .duo{display:grid;gap:6px}
 footer{background:var(--deep);padding-block:18px 40px}footer ul{list-style:none;margin:8px 0 14px;padding:0;color:var(--soft)}
 dialog{border:3px solid var(--feu);border-radius:6px;background:var(--bg);color:var(--ink);padding:0;width:min(640px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto}
+textarea{width:100%;font:14px/1.4 monospace;background:var(--deep);color:var(--ink);border:2px solid var(--line);border-radius:4px;padding:8px}
 dialog::backdrop{background:#041518d0}.in{padding:20px;display:grid;gap:14px}
 @media(max-width:480px){nav .w{grid-template-columns:repeat(4,1fr);gap:2px;padding-inline:4px}nav button{font-size:14px;padding:2px 0}.box{padding:14px 12px}.g5 button{font-size:14px}.g5 .px{width:32px!important;height:32px!important;object-fit:contain}.obj{grid-template-columns:36px 1fr}.obj.large{grid-template-columns:54px 1fr}.obj>button,.obj>.duo{grid-column:1/-1}.duo{grid-template-columns:1fr 1fr}.mat{gap:6px 8px;grid-template-columns:36px 1fr auto 104px}.mat button{padding:6px 4px}.up{grid-template-columns:1fr}}

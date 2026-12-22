@@ -65,14 +65,14 @@ const SETS = [
   { n: 'du rongeur', metal: 'fer', mat: 0, col: ['#b09a8c', '#77645a'], s: { terre: 6, vie: 10, butin: 2 } },
   { n: 'du gobelin', metal: 'fer', mat: 1, col: ['#8fbf5a', '#5a8036'], s: { terre: 7.5, vie: 12, precision: 3 } },
   { n: "de l'ossuaire", metal: 'acier', mat: 2, col: ['#efe6cf', '#b3a583'], s: { feu: 9, vie: 14, rEau: 5 } },
-  { n: 'gélatineuse', metal: 'acier', mat: 3, col: ['#7ff0c0', '#3e9c74'], s: { feu: 11, vie: 17, rEau: 6, critique: 3 } },
+  { n: 'de gelée', metal: 'acier', mat: 3, col: ['#7ff0c0', '#3e9c74'], s: { feu: 11, vie: 17, rEau: 6, critique: 3 } },
   { n: 'de la meute', metal: 'acier', mat: 4, col: ['#8fd3e2', '#4f8ea6'], s: { eau: 13, vie: 20, precision: 7, rAgilite: 5 } },
   { n: 'de soie', metal: 'acier', mat: 5, col: ['#a273b8', '#69447e'], s: { agilite: 19, vie: 29, precision: 11, rEau: 7 } },
   { n: 'de la horde', metal: 'acier', mat: 6, col: ['#5e8f5a', '#3a5e3c'], s: { agilite: 23, vie: 36, precision: 12, rEau: 8, critique: 3 } },
   { n: 'des spectres', metal: 'mithril', mat: 7, col: ['#a5f0dc', '#4fae9d'], s: { feu: 27, vie: 41, critique: 6, rTerre: 8 } },
   { n: 'des marées', metal: 'mithril', mat: 8, col: ['#4f9fd8', '#2f659c'], s: { eau: 33, vie: 51, critique: 7, rTerre: 9 } },
   { n: 'du titan', metal: 'mithril', mat: 9, col: ['#a99a94', '#6d5c58'], s: { eau: 39, vie: 62, rFeu: 9, precision: 9 } },
-  { n: 'nocturne', metal: 'mithril', mat: 10, col: ['#6b4a9c', '#40296b'], s: { eau: 47, vie: 71, rFeu: 9, precision: 11, butin: 4 } },
+  { n: 'de la nuit', metal: 'mithril', mat: 10, col: ['#6b4a9c', '#40296b'], s: { eau: 47, vie: 71, rFeu: 9, precision: 11, butin: 4 } },
   { n: 'de braise', metal: 'adamant', mat: 11, col: ['#ff8a48', '#c2432a'], s: { agilite: 56, vie: 80, rFeu: 10, precision: 14, critique: 7 } },
   { n: 'des sables', metal: 'adamant', mat: 12, col: ['#f0d08a', '#b8904a'], s: { agilite: 66, vie: 98, rFeu: 10, precision: 15, critique: 7 } },
   { n: 'du dragon', metal: 'adamant', mat: 13, col: ['#5fc48f', '#2c7d57'], s: { terre: 78, feu: 78, eau: 78, agilite: 78, vie: 130, rTerre: 8, rFeu: 8, rEau: 9, rAgilite: 8, precision: 15, critique: 8, butin: 4 } },
@@ -87,7 +87,7 @@ const GRANDES = SETS.length;
   ['du vagabond', ['bottes'], { vie: 9, butin: 3 }, ['#a98a5c', '#75603f'], [16, 17]],
   ['du chapardeur', ['bottes'], { agilite: 6, butin: 4 }, ['#6f8a5c', '#4a5f3c'], [16, 17]],
   ['du fossoyeur', ['anneau'], { terre: 7, vie: 10, critique: 3 }, ['#8a7f9c', '#5a5168'], [18, 17]],
-  ['visqueuse', ['bottes'], { vie: 14, rEau: 5, rTerre: 5 }, ['#4fd1a0', '#2f8a68'], [19, 17]],
+  ['de vase', ['bottes'], { vie: 14, rEau: 5, rTerre: 5 }, ['#4fd1a0', '#2f8a68'], [19, 17]],
   ['du trappeur', ['heaume', 'bottes'], { feu: 10, terre: 10, precision: 6 }, ['#b5744a', '#7a4a2c'], [16, 19]],
   ["de l'œil noir", ['anneau'], { precision: 11, critique: 6, eau: 11 }, ['#5a4a78', '#372c4c'], [18, 19]],
   ['du brise-crâne', ['heaume', 'anneau'], { terre: 18, vie: 28, critique: 6 }, ['#8f4a3a', '#5e2c22'], [16, 18]],
@@ -117,6 +117,9 @@ const MAITRISE_MARCHAND = 45;
 
 const MATS = ['queues de rat', 'dents de gobelin', 'os anciens', 'gelées épaisses', 'fourrures de loup', 'soies noires', "défenses d'orc", 'ectoplasmes', 'perles troubles', 'cœurs de pierre', 'ailes de nuit', 'braises vives', 'bandelettes sacrées', 'écailles de dragon', 'larmes d\'abysse', 'éclats du néant',
   'cuirs tannés', 'charbons ardents', 'étoffes', 'résines', 'gemmes brutes', 'poudres runiques', 'cristaux purs', "éclats d'étoile", 'cœurs anciens'];
+/* Les mêmes au singulier, pour « 1 gemme brute ». */
+const MATS_UN = ['queue de rat', 'dent de gobelin', 'os ancien', 'gelée épaisse', 'fourrure de loup', 'soie noire', "défense d'orc", 'ectoplasme', 'perle trouble', 'cœur de pierre', 'aile de nuit', 'braise vive', 'bandelette sacrée', 'écaille de dragon', "larme d'abysse", 'éclat du néant',
+  'cuir tanné', 'charbon ardent', 'étoffe', 'résine', 'gemme brute', 'poudre runique', 'cristal pur', "éclat d'étoile", 'cœur ancien'];
 const M = { cuir: 'mat16', charbon: 'mat17', etoffe: 'mat18', resine: 'mat19', gemme: 'mat20', poudre: 'mat21', cristal: 'mat22', etoile: 'mat23', coeur: 'mat24' };
 /* Butin en plus du métal et du matériau propres au donjon : chance en % par monstre tué. */
 const EXTRAS = [
