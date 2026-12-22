@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Forge of the Guild</title>
+<meta name="claude:search" content="Jeu idle en français, en pixel art, où l'on est le forgeron d'une guilde d'aventuriers. On trouve des plans sur les boss, on forge des panoplies à statistiques variables, on répartit les points des héros et on envoie des équipes dans huit donjons de 30 secondes à 8 heures, même page fermée. Décor bleu-vert et feu orange. Incremental game, blacksmith idle RPG.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Pixelify+Sans:wght@600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header><div class="w"><h1>Forge of the Guild</h1><div id="res"></div></div></header>
+<div id="top"><canvas id="scene" width="216" height="64" role="img" aria-label="Ta forge : le foyer, ton forgeron à l'enclume et les aventuriers présents à la guilde"></canvas></div>
+<nav aria-label="Sections"><div class="w" id="tabs"></div></nav>
+<p id="hint" class="w"></p>
+<main id="view" class="w"></main>
+<footer><div class="w"><h2>Journal</h2><ul id="jl" aria-live="polite"></ul>
+<div class="row"><button data-a="test">Test : avancer d'une heure</button><button data-a="reset">Recommencer</button></div></div></footer>
+<dialog id="dlg"></dialog>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/ui.js"></script>
+</body></html>
