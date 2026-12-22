@@ -3,7 +3,7 @@
 const res = require('./charger')(`
 (() => {
   /* [renforcement, taille d'équipe, marge] ; la panoplie attendue est celle du boss précédent */
-  const REF = [[0, 2, .62], [0, 3, .8], [1, 3, 1], [1, 3, 1], [1, 3, 1], [2, 3, 1.02], [2, 3, 1.02], [3, 3, 1.03], [3, 3, 1.04], [4, 3, 1.05], [5, 3, 1.06], [5, 3, 1.08], [6, 3, 1.09], [7, 3, 1.1], [8, 3, 1.1], [9, 3, .95]];
+  const REF = [[0, 2, .75], [0, 3, .8], [1, 3, 1], [1, 3, 1], [1, 3, 1], [2, 3, 1.02], [2, 3, 1.02], [3, 3, 1.03], [3, 3, 1.04], [4, 3, 1.05], [5, 3, 1.06], [5, 3, 1.08], [6, 3, 1.09], [7, 3, 1.1], [8, 3, 1.1], [9, 3, .95]];
   const PART = { rTerre: .77, rFeu: .77, rEau: .77, rAgilite: .77, precision: .76, critique: .79, vie: .7 };
   /* L'équipe de référence n'a aucun passif de classe : toute composition reste jouable. */
   Object.values(CLASSES).forEach((c) => { c.fx = () => {}; c.degats = 1; c.equipe = 0; });

@@ -23,17 +23,27 @@ const SLOTS = {
   ceinture: { n: 'Ceinture', metal: 4, mat: 4, p: { elem: 0.6, vie: 1.3, res: 1.2, precision: 0.8, critique: 0.6, butin: 1.6 } },
 };
 const GRANDE = ['arme', 'heaume', 'armure', 'bottes', 'anneau']; /* pièces d'une grande panoplie */
-/* Une classe ne porte qu'un type d'arme. forge: false = la forge ne sait pas le faire, il faut l'acheter. */
+/* Une classe ne porte qu'un type d'arme. forge: false = la forge ne sait pas le faire, il faut l'acheter. p : s'ajoute au poids de l'emplacement. */
 const ARMES_TYPES = {
-  epee: { n: 'Épée', pluriel: 'des épées', forge: true }, marteau: { n: 'Marteau', pluriel: 'des marteaux', forge: true },
-  lance: { n: 'Lance', pluriel: 'des lances', forge: true }, hache: { n: 'Hache', pluriel: 'des haches', forge: true },
-  dague: { n: 'Dague', pluriel: 'des dagues', forge: true }, masse: { n: 'Masse', pluriel: 'des masses', forge: true },
-  arc: { n: 'Arc', pluriel: 'des arcs', forge: false }, baton: { n: 'Bâton', pluriel: 'des bâtons', forge: false },
+  epee: { n: 'Épée', pluriel: 'des épées', forge: true, p: { elem: 0.1, critique: 0.5 } }, marteau: { n: 'Marteau', pluriel: 'des marteaux', forge: true, p: { vie: 0.5 } },
+  lance: { n: 'Lance', pluriel: 'des lances', forge: true, p: { vie: 0.25, precision: 0.5 } }, hache: { n: 'Hache', pluriel: 'des haches', forge: true, p: { elem: 0.3 } },
+  dague: { n: 'Dague', pluriel: 'des dagues', forge: true, p: { elem: 0.1, critique: 0.25, precision: 0.25 } }, masse: { n: 'Masse', pluriel: 'des masses', forge: true, p: { vie: 0.3, elem: 0.1 } },
+  arc: { n: 'Arc', pluriel: 'des arcs', forge: false, p: { elem: 0.2, precision: 0.4 } }, baton: { n: 'Bâton', pluriel: 'des bâtons', forge: false, p: { elem: 0.2, critique: 0.2 } },
 };
+/* Façon choisie à l'enclume. p : s'ajoute au poids de l'emplacement, en plus ou en moins, sans jamais créer de ligne. */
+const FACONS = {
+  equilibree: { n: 'équilibrée', p: {} },
+  tranchante: { n: 'tranchante', p: { elem: 0.25, vie: -0.25 } },
+  massive: { n: 'massive', p: { vie: 0.25, elem: -0.25 } },
+  gardienne: { n: 'gardienne', p: { res: 0.15, elem: -0.25 } },
+  precise: { n: 'précise', p: { precision: 0.35, critique: 0.35, vie: -0.25 } },
+  fureteuse: { n: 'fureteuse', p: { butin: 0.6, vie: -0.25 } },
+};
+const FACONS_DES = 3, FACON_MARCHAND = 0.5; /* donjons ouverts pour choisir une façon ; chance qu'une arme de la boutique en ait une */
 /* n : [masculin, féminin]. fx : passif sur les statistiques. degats : multiplicateur. equipe : bonus de vitalité donné à toute l'équipe. */
 const CLASSES = {
   guerrier: { n: ['guerrier', 'guerrière'], arme: 'marteau', passif: '+15 % de vitalité', fx: (t) => { t.vie *= 1.15; } },
-  archer: { n: ['archer', 'archère'], arme: 'arc', passif: '+10 en précision', fx: (t) => { t.precision += 10; } },
+  archer: { n: ['archer', 'archère'], arme: 'arc', passif: '+10 en précision, puis +1 % de critique par tranche de 12 en précision', fx: (t) => { t.precision += 10; t.critique += Math.floor(Math.round(t.precision) / 12); } },
   lancier: { n: ['lancier', 'lancière'], arme: 'lance', passif: '+5 % à toutes les résistances', fx: (t) => { Object.values(RES).forEach((r) => { t[r] += 5; }); } },
   duelliste: { n: ['duelliste', 'duelliste'], arme: 'epee', passif: '+8 % de critique', fx: (t) => { t.critique += 8; } },
   mage: { n: ['mage', 'mage'], arme: 'baton', coiffe: 'chapeau', passif: '+15 % dans les quatre éléments', fx: (t) => { Object.keys(ELEMENTS).forEach((e) => { t[e] *= 1.15; }); } },
@@ -45,7 +55,7 @@ const CLASSES = {
 const TALENTS = {
   aucun: { n: 'Sans talent particulier', rang: 0 },
   robuste: { n: 'Robuste : +8 % de vitalité', rang: 1, fx: (t) => { t.vie *= 1.08; } },
-  oeil: { n: 'Œil vif : +8 en précision', rang: 1, fx: (t) => { t.precision += 8; } },
+  oeil: { n: 'Œil vif : +8 en précision et +3 % de critique', rang: 1, fx: (t) => { t.precision += 8; t.critique += 3; } },
   chance: { n: 'Chance : +12 % de butin', rang: 1, fx: (t) => { t.butin += 12; } },
   sang: { n: 'Sang chaud : +5 % de critique', rang: 1, fx: (t) => { t.critique += 5; } },
   studieux: { n: "Esprit studieux : +20 % d'expérience", rang: 1, xp: 0.2 },
@@ -101,7 +111,8 @@ const GRANDES = SETS.length;
   ['des étoiles', ['anneau', 'heaume'], { terre: 78, feu: 78, eau: 78, agilite: 78, precision: 19, critique: 9 }, ['#3f58c8', '#26357f', '#ffe98a'], [18, 19]],
   ["de l'éternité", ['armure', 'bottes'], { vie: 215, rTerre: 11, rFeu: 11, rEau: 11, rAgilite: 11, precision: 14 }, ['#e6e0ff', '#a59ad0'], [18, 16]],
 ].forEach(([n, plus, s, col, communs], d) => SETS.push({ n, col, s, communs, petite: true, don: d, rang: d + 1, metal: SETS[d + 1].metal, mat: d, slots: [...plus, 'amulette', 'ceinture'] }));
-const BONUS_SET = 0.5; /* par pièce au-delà de la première */
+/* Bonus de panoplie selon le nombre de pièces portées, en part du budget d'une pièce. */
+const BONUS_GRANDE = [0, 0, 0.7, 1.3, 1.7, 2], BONUS_PETITE = [0, 0, 0.7, 1.4, 2.1];
 
 /* Qualité tirée au sort à la fin de la forge. jets : fourchette des statistiques. poids : chance de départ.
    La maîtrise de la forge déplace les chances vers le bas du tableau. */
@@ -143,35 +154,75 @@ const EXTRAS = [
 /* Sous ce seuil (en %), un butin est rare : la forge, la guilde et le niveau de l'équipe augmentent sa chance. */
 const RARE = 10, RARE_FORGE = 0.03, RARE_GUILDE = 0.02, RARE_NIVEAU = 0.005;
 const PART_PETITE = 0.4, EVEIL = 1.2;
+const SUBLIME = [1, 1, 2, 4]; /* éclats pour quitter chaque qualité, avant l'effet du rang */
 
-/* tues : monstres tués par victoire, pour le codex. */
+/* tues : monstres tués par victoire, pour le codex. nomBoss (facultatif) : nom propre du boss, montré au codex et dans les récits. */
 /* faibleBoss : élément que craint le boss, souvent différent de celui des monstres. */
 /* faible / resiste : éléments du monstre. att : son attaque. seuils : statistiques indispensables (moyenne de l'équipe). */
 const DONJONS = [
   { n: 'La cave aux rats', mob: 'rat', nom: 'Rat', boss: 'le Roi des rats', dur: 30 * SEC, niv: 1, faible: 'feu', faibleBoss: 'feu', resiste: null, att: 'terre', seuils: {}, xp: 4, or: 5, metal: { fer: 4 }, mat: 3, plan: 0.22, tues: 5 },
   { n: 'Le camp des gobelins', mob: 'gobelin', nom: 'Gobelin', boss: 'le Chef gobelin', dur: MIN, niv: 3, faible: 'terre', faibleBoss: 'feu', resiste: null, att: 'feu', seuils: {}, xp: 9, or: 12, metal: { fer: 6 }, mat: 3, plan: 0.2, tues: 6 },
   { n: 'La crypte oubliée', mob: 'os', nom: 'Squelette', boss: "le Seigneur d'os", dur: 2 * MIN, niv: 5, faible: 'terre', faibleBoss: 'terre', resiste: 'eau', att: 'eau', seuils: { vie: 60 }, xp: 16, or: 24, metal: { fer: 5, acier: 4 }, mat: 3, plan: 0.2, tues: 8 },
-  { n: 'Les égouts gluants', mob: 'gelee', nom: 'Gelée', boss: 'la Gelée mère', dur: 4 * MIN, niv: 8, faible: 'feu', faibleBoss: 'feu', resiste: 'terre', att: 'eau', seuils: { rEau: 32 }, xp: 38, or: 52, metal: { fer: 4, acier: 5 }, mat: 4, plan: 0.2, tues: 10 },
-  { n: 'Le bois aux loups', mob: 'loup', nom: 'Loup des brumes', boss: 'la Mère de la meute', dur: 8 * MIN, niv: 11, faible: 'feu', faibleBoss: 'terre', resiste: 'eau', att: 'eau', seuils: { rEau: 39 }, xp: 75, or: 110, metal: { acier: 8 }, mat: 4, plan: 0.22, tues: 12 },
+  { n: 'Les égouts gluants', mob: 'gelee', nom: 'Gelée', boss: 'la Gelée mère', dur: 4 * MIN, niv: 8, faible: 'feu', faibleBoss: 'feu', resiste: 'terre', att: 'eau', seuils: { rEau: 28 }, xp: 38, or: 52, metal: { fer: 4, acier: 5 }, mat: 4, plan: 0.2, tues: 10 },
+  { n: 'Le bois aux loups', mob: 'loup', nom: 'Loup des brumes', boss: 'la Mère de la meute', dur: 8 * MIN, niv: 11, faible: 'feu', faibleBoss: 'terre', resiste: 'eau', att: 'eau', seuils: { rEau: 35 }, xp: 75, or: 110, metal: { acier: 8 }, mat: 4, plan: 0.22, tues: 12 },
   { n: 'Le nid de soie', mob: 'araignee', nom: 'Araignée', boss: 'la Tisseuse', dur: 18 * MIN, niv: 16, faible: 'eau', faibleBoss: 'feu', resiste: 'terre', att: 'agilite', seuils: { precision: 37, rAgilite: 24 }, xp: 210, or: 300, metal: { acier: 12 }, mat: 6, plan: 0.3, tues: 20 },
   { n: 'La palissade des orcs', mob: 'orc', nom: 'Orc', boss: 'le Seigneur de guerre', dur: 30 * MIN, niv: 20, faible: 'agilite', faibleBoss: 'eau', resiste: 'feu', att: 'terre', seuils: { vie: 319, precision: 65 }, xp: 400, or: 560, metal: { acier: 16 }, mat: 7, plan: 0.35, tues: 26 },
-  { n: 'La tour hantée', mob: 'spectre', nom: 'Spectre', boss: 'la Dame blanche', dur: 45 * MIN, niv: 24, faible: 'agilite', faibleBoss: 'feu', resiste: 'terre', att: 'eau', seuils: { precision: 78, rEau: 39 }, xp: 640, or: 870, metal: { acier: 14, mithril: 9 }, mat: 9, plan: 0.4, tues: 35 },
-  { n: 'Le temple noyé', mob: 'triton', nom: 'Triton', boss: 'la Reine des marées', dur: 75 * MIN, niv: 28, faible: 'feu', faibleBoss: 'agilite', resiste: 'eau', att: 'terre', seuils: { critique: 41, rTerre: 39 }, xp: 1150, or: 1550, metal: { mithril: 14 }, mat: 11, plan: 0.5, tues: 45 },
-  { n: 'La mine aux golems', mob: 'golem', nom: 'Golem', boss: 'le Titan de pierre', dur: 2 * HEURE, niv: 32, faible: 'eau', faibleBoss: 'feu', resiste: 'agilite', att: 'terre', seuils: { critique: 38, rTerre: 55 }, xp: 2000, or: 2700, metal: { mithril: 20 }, mat: 14, plan: 0.6, tues: 60 },
+  { n: 'La tour hantée', mob: 'spectre', nom: 'Spectre', boss: 'la Dame blanche', dur: 45 * MIN, niv: 24, faible: 'agilite', faibleBoss: 'feu', resiste: 'terre', att: 'eau', seuils: { precision: 80, rEau: 39 }, xp: 640, or: 870, metal: { acier: 14, mithril: 9 }, mat: 9, plan: 0.4, tues: 35 },
+  { n: 'Le temple noyé', mob: 'triton', nom: 'Triton', boss: 'la Reine des marées', dur: 75 * MIN, niv: 28, faible: 'feu', faibleBoss: 'agilite', resiste: 'eau', att: 'terre', seuils: { critique: 42, rTerre: 39 }, xp: 1150, or: 1550, metal: { mithril: 14 }, mat: 11, plan: 0.5, tues: 45 },
+  { n: 'La mine aux golems', mob: 'golem', nom: 'Golem', boss: 'le Titan de pierre', dur: 2 * HEURE, niv: 32, faible: 'eau', faibleBoss: 'feu', resiste: 'agilite', att: 'terre', seuils: { critique: 38, rTerre: 56 }, xp: 2000, or: 2700, metal: { mithril: 20 }, mat: 14, plan: 0.6, tues: 60 },
   { n: 'Le manoir du vampire', mob: 'chauvesouris', nom: 'Chauve-souris', boss: 'le Comte écarlate', dur: 3 * HEURE, niv: 37, faible: 'eau', faibleBoss: 'feu', resiste: 'agilite', att: 'feu', seuils: { rFeu: 49, precision: 52 }, xp: 3400, or: 4500, metal: { mithril: 28 }, mat: 17, plan: 0.7, tues: 75 },
   { n: 'La forge du volcan', mob: 'salamandre', nom: 'Salamandre', boss: 'la Reine de braise', dur: 4 * HEURE, niv: 42, faible: 'eau', faibleBoss: 'terre', resiste: 'feu', att: 'feu', seuils: { rFeu: 49, precision: 63 }, xp: 5200, or: 7000, metal: { mithril: 20, adamant: 16 }, mat: 20, plan: 0.75, tues: 90 },
-  { n: 'Le tombeau des sables', mob: 'momie', nom: 'Momie', boss: 'le Pharaon', dur: 6 * HEURE, niv: 47, faible: 'agilite', faibleBoss: 'feu', resiste: 'terre', att: 'feu', seuils: { rFeu: 55, critique: 55 }, xp: 8600, or: 12500, metal: { adamant: 28 }, mat: 25, plan: 0.85, tues: 105 },
+  { n: 'Le tombeau des sables', mob: 'momie', nom: 'Momie', boss: 'le Pharaon', dur: 6 * HEURE, niv: 47, faible: 'agilite', faibleBoss: 'feu', resiste: 'terre', att: 'feu', seuils: { rFeu: 55, critique: 57 }, xp: 8600, or: 12500, metal: { adamant: 28 }, mat: 25, plan: 0.85, tues: 105 },
   { n: "L'antre de Cendregueule", mob: 'dragon', nom: 'Dragonnet', boss: 'Cendregueule', dur: 8 * HEURE, niv: 53, faible: 'agilite', faibleBoss: 'eau', resiste: 'feu', att: 'feu', seuils: { rFeu: 58, precision: 89, critique: 43 }, xp: 14000, or: 20000, metal: { adamant: 40 }, mat: 30, plan: 0.9, tues: 120 },
-  { n: 'Les abysses', mob: 'oeil', nom: 'Œil des abysses', boss: "l'Observateur", dur: 10 * HEURE, niv: 60, faible: 'terre', faibleBoss: 'feu', resiste: 'agilite', att: 'eau', seuils: { rEau: 53, precision: 114, vie: 1350 }, xp: 22000, or: 32000, metal: { adamant: 30, orichalque: 20 }, mat: 34, plan: 0.95, tues: 140 },
-  { n: 'La citadelle du néant', mob: 'demon', nom: 'Démon', boss: 'le Seigneur du néant', dur: 12 * HEURE, niv: 68, faible: 'terre', faibleBoss: 'eau', resiste: 'feu', att: 'agilite', seuils: { rAgilite: 58, precision: 113, critique: 66 }, xp: 34000, or: 50000, metal: { orichalque: 42 }, mat: 40, plan: 1, tues: 160 },
+  { n: 'Les abysses', mob: 'oeil', nom: 'Œil des abysses', boss: "l'Observateur", dur: 10 * HEURE, niv: 60, faible: 'terre', faibleBoss: 'feu', resiste: 'agilite', att: 'eau', seuils: { rEau: 53, precision: 116, vie: 1359 }, xp: 22000, or: 32000, metal: { adamant: 30, orichalque: 20 }, mat: 34, plan: 0.95, tues: 140 },
+  { n: 'La citadelle du néant', mob: 'demon', nom: 'Démon', boss: 'le Seigneur du néant', dur: 12 * HEURE, niv: 68, faible: 'terre', faibleBoss: 'eau', resiste: 'feu', att: 'agilite', seuils: { rAgilite: 58, precision: 113, critique: 67 }, xp: 34000, or: 50000, metal: { orichalque: 42 }, mat: 40, plan: 1, tues: 160 },
 ];
+/* Histoire de chaque donjon, dans l'ordre de DONJONS : { decouverte, victoire }, 140 caractères au plus. Une entrée absente est ignorée. */
+const RECITS = [
+  { decouverte: "Des rats grimpent par le nouvel escalier sous la cave. Depuis, ta forge tiédit. Commence par eux.",
+    victoire: "Dans le nid de Croûton Ier, une vieille boucle au poinçon du premier forgeron de la guilde. Que fait-elle là ?" },
+  { decouverte: "Au camp des gobelins, on vend des pièces au même poinçon. Ils les remontent d'en bas par brouettes.",
+    victoire: "Le Chef gobelin avoue : « On ne les vole pas. Quelqu'un les jette, elles ne lui plaisent pas. »" },
+  { decouverte: "Plus bas, la crypte. Les anciens de la guilde y reposaient en paix. Le froid les a remis debout.",
+    victoire: "Les os se recouchent. Sur une dalle : « Notre premier forgeron est descendu seul chercher un feu plus chaud. »" },
+  { decouverte: "Les égouts s'enfoncent sous la crypte. La chaleur de ta forge file vers le bas avec l'eau.",
+    victoire: "La Gelée mère fondue, l'eau se calme. La chaleur, elle, coule toujours. En bas, quelque chose l'aspire." },
+  { decouverte: "Un bois sous la terre, et des loups qui remontent. Ils ne chassent pas : ils fuient.",
+    victoire: "La meute te laisse passer. Elle fuyait un froid qui monte des profondeurs, un peu plus chaque nuit." },
+  { decouverte: "Des fils de soie pendent dans le noir. Tous filent vers le bas, tendus comme des cordes à linge.",
+    victoire: "La Tisseuse coupe ses fils. Elle livrait de quoi emballer des armures. Des centaines d'armures." },
+  { decouverte: "Derrière la palissade, une armée d'orcs. Chaque casque est neuf, chaque lame porte le poinçon.",
+    victoire: "Mâchefer lâche son arme : « Le Seigneur du néant nous équipe. Il ne dit jamais pourquoi. »" },
+  { decouverte: "Dans la tour hantée, la Dame blanche pleure. Toujours le même nom : celui du premier forgeron.",
+    victoire: "Aubeline sèche ses larmes : « Le Seigneur du néant, c'est lui. Mon forgeron. Le froid l'a pris tout entier. »" },
+  { decouverte: "Au temple noyé, les tritons montent la garde. Leur Reine a fait une promesse et compte la tenir.",
+    victoire: "La Reine des marées cède : « Il m'a demandé de barrer la route, pour que personne ne le voie ainsi. »" },
+  { decouverte: "Des golems creusent jour et nuit. Aucun ne se repose, aucun ne garde le métal. Pour qui, tout ça ?",
+    victoire: "Moellon s'arrête enfin. Ses chariots de minerai filaient tous au même endroit : la forge du maître." },
+  { decouverte: "Un manoir, des chauves-souris, un Comte très poli. Il dit avoir bien connu le premier forgeron.",
+    victoire: "Vermeil soupire : « Il voulait un feu qui ne meure jamais. Pour le nourrir, il prend tous les autres. »" },
+  { decouverte: "Au cœur du volcan, une forge rallumée. Sur l'enclume encore chaude, le même poinçon.",
+    victoire: "La Reine de braise reprend son feu : « Ici, c'était son essai. Sa vraie forge est plus bas, et elle a faim. »" },
+  { decouverte: "Sous les sables veille un Pharaon en armure neuve. Il l'a payée fort cher : tout son royaume.",
+    victoire: "Le Pharaon te prévient : « Le maître forge bien. Mais il prend toujours plus que le prix convenu. »" },
+  { decouverte: "Cendregueule grogne et grelotte. Un dragon qui a froid, ça ne s'était jamais vu.",
+    victoire: "Cendregueule ouvre une gueule éteinte : on lui a volé son feu. Tu sais qui, et il reste à descendre." },
+  { decouverte: "Les abysses. Noir complet, puis un œil qui s'ouvre. L'Observateur t'attendait.",
+    victoire: "L'Observateur cligne : « Le maître sait qu'un forgeron arrive. Il a laissé son enclume chaude. »" },
+  { decouverte: "La citadelle du néant. Ferrand, le premier forgeron, martèle sans lever les yeux. À toi de l'arrêter.",
+    victoire: "Le marteau de Ferrand se tait. La chaleur remonte, ta forge ronfle. La guilde a retrouvé son feu." },
+];
+/* Nom propre du boss, montré à côté de son titre. */
+{ const noms = ['Croûton Ier', '', '', '', '', '', 'Mâchefer', 'Aubeline', '', 'Moellon', 'Vermeil', '', '', '', '', 'Ferrand']; DONJONS.forEach((d, i) => { if (noms[i]) d.nomBoss = noms[i]; }); }
 /* Avant la version 4 il n'y avait que 8 donjons : place de chacun dans la liste actuelle. */
 const ANCIENS_DONJONS = [0, 2, 4, 5, 7, 9, 11, 13];
 /* Points de vie et attaque des donjons, calculés par "node test/calibrer.js". */
-const FORCE = [{ pv: 24, att: 60 }, { pv: 213, att: 370 }, { pv: 415, att: 600 }, { pv: 512, att: 1324 }, { pv: 697, att: 1947 }, { pv: 570, att: 1694 }, { pv: 727, att: 1395 }, { pv: 1180, att: 3519 }, { pv: 1683, att: 4457 }, { pv: 2048, att: 9247 }, { pv: 1984, att: 8100 }, { pv: 2132, att: 10494 }, { pv: 3874, att: 15322 }, { pv: 4248, att: 18678 }, { pv: 6472, att: 20524 }, { pv: 8648, att: 24977 }];
+const FORCE = [{ pv: 29, att: 72 }, { pv: 192, att: 346 }, { pv: 374, att: 564 }, { pv: 466, att: 1152 }, { pv: 621, att: 1642 }, { pv: 570, att: 1707 }, { pv: 727, att: 1395 }, { pv: 1189, att: 3519 }, { pv: 1694, att: 4495 }, { pv: 2048, att: 9648 }, { pv: 2008, att: 8100 }, { pv: 2132, att: 10602 }, { pv: 3919, att: 15462 }, { pv: 4248, att: 18678 }, { pv: 6472, att: 20673 }, { pv: 8784, att: 24977 }];
 
 const MENACE_MAX = 4;
-const EQUIPE_MAX = 3, FILE_MAX = 6, ENCHAINE_MAX = 12 * HEURE;
+const EQUIPE_MAX = 3, ENCHAINE_MAX = 12 * HEURE;
+const FILE_BASE = 6, FILE_ETABLI = 3, LENT_DUREE = 8, LENT_MAITRISE = 40; /* file de forge, et forge lente */
+const POINCON_MAITRISE = 2, POINCON_LIGNES = 0.01; /* bonus permanents de chaque poinçon */
 const PTS_NIVEAU = 3, PLUS_BASE = 2, PLUS_EFFET = 0.07;
 /* Ce que donne un point de caractéristique. */
 const POINT = { vie: 4, terre: 1, feu: 1, eau: 1, agilite: 1, precision: 0.5, critique: 0.25 };
@@ -218,15 +269,20 @@ const PRIX = { fer: 6, acier: 35, mithril: 400, adamant: 1500, orichalque: 5000 
 [8, 15, 30, 55, 90, 200, 290, 400, 580, 800, 1100, 1500, 2200, 3000, 4500, 7000,
   10, 6, 12, 14, 120, 300, 3000, 30000, 100000].forEach((p, i) => { PRIX['mat' + i] = p; });
 const REVENTE = 0.1, JAMAIS_VENDUS = ['mat23', 'mat24'];
-/* Prix d'une arme de la boutique (arc, bâton) par panoplie. Sert aussi de base à la revente des équipements. */
-const PRIX_ARME = [25, 60, 120, 500, 800, 1300, 4000, 6000, 10000, 17000, 28000, 45000, 70000, 95000, 120000, 220000, 350000];
+/* Prix d'une arme de la boutique (arc, bâton) par panoplie, et base de la revente des équipements. */
+const PRIX_ARME = [25, 60, 120, 500, 800, 1300, 4000, 6000, 10000, 17000, 28000, 45000, 50000, 55000, 65000, 90000, 120000];
+const VALEUR_ARME = [25, 60, 120, 500, 800, 1300, 4000, 6000, 10000, 17000, 28000, 45000, 70000, 95000, 120000, 220000, 350000];
 const REVENTE_OBJET = 0.07, ARRIVAGE = 4 * HEURE;
+/* Commandes de la guilde. chance : part des forges qui doit atteindre la qualité demandée. ecart : rangs sous la meilleure pièce. */
+const COMMANDES = { des: 4, nb: 3, duree: 4 * HEURE, forgeMax: HEURE, ecart: 3, chance: 0.35, plus: 3, partPrix: 0.8, tempsOr: 20 * MIN, essence: 3, metal: 1.5 };
 
 const geo = (a, r) => (l) => ({ or: Math.round(a * r ** l) });
+/* zero : le niveau 0 s'affiche tel quel. sansRare : ne compte pas dans la chance des butins rares. icone : nom de l'icône s'il diffère. */
 const AMELIOS = {
   foyer: { g: 'forge', n: 'Foyer', max: 4, fx: (l) => `Meilleur métal : ${MK[l]}. Maîtrise +${MAITRISE.foyer} par niveau au-dessus du métal forgé`, cout: (l) => [{ or: 200, fer: 60 }, { or: 5000, acier: 180 }, { or: 45000, mithril: 160 }, { or: 250000, adamant: 120 }][l] },
   enclume: { g: 'forge', n: 'Enclume', max: 10, fx: (l) => `Temps de forge : ${Math.round(100 * 0.88 ** l)} %. Maîtrise +${MAITRISE.enclume * l}`, cout: geo(40, 2.1) },
   outils: { g: 'forge', n: 'Outils', max: 8, fx: (l) => `Maîtrise +${MAITRISE.outils * l}`, cout: geo(80, 2.3) },
+  etabli: { g: 'forge', n: 'Établi', max: 4, zero: 1, sansRare: 1, icone: 'etagere', fx: (l) => `File de ${FILE_BASE + FILE_ETABLI * l} pièces${l ? `. Forge lente : ${LENT_DUREE} fois plus long, maîtrise +${LENT_MAITRISE}` : ''}`, cout: (l) => [{ or: 3000, acier: 60 }, { or: 20000, mithril: 60 }, { or: 90000, mithril: 250 }, { or: 250000, adamant: 120 }][l] },
   bureau: { g: 'guilde', n: 'Bureau de recrutement', max: 3, zero: 1, fx: (l) => (l ? `${BUREAU[l].nb} candidats, ${100 - BUREAU[l].talents[0]} % de chance d'avoir un talent` : 'Fermé'), cout: (l) => [{ or: 60 }, { or: 12000, mithril: 40 }, { or: 150000, adamant: 80 }][l] },
   dortoir: { g: 'guilde', n: 'Dortoir', max: 7, fx: (l) => `${3 + l} lits`, cout: (l) => [{ or: 400 }, { or: 2500 }, { or: 9000 }, { or: 25000 }, { or: 60000 }, { or: 140000 }, { or: 300000 }][l] },
   cartes: { g: 'guilde', n: 'Salle des cartes', max: 2, fx: (l) => `Expéditions en même temps : ${1 + l}`, cout: (l) => [{ or: 1500, fer: 150 }, { or: 60000, mithril: 200 }][l] },

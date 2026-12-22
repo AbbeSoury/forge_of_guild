@@ -12,7 +12,7 @@ require('./charger')(`
   const jouer = () => {
     const cible = S.ouvert - 1, eq = actifs();
     S.equipe = eq;
-    for (const k of ['bureau', 'cartes', 'foyer', 'enclume', 'biblio', 'terrain', 'comptoir', 'outils']) while (am(k) < AMELIOS[k].max && !(k === 'bureau' && am(k)) && k !== 'cartes' && peutPayer(AMELIOS[k].cout(am(k)))) { payer(AMELIOS[k].cout(am(k))); S.am[k] = am(k) + 1; garnirBureau(t); }
+    for (const k of ['bureau', 'cartes', 'foyer', 'enclume', 'biblio', 'terrain', 'comptoir', 'outils', 'etabli']) while (am(k) < AMELIOS[k].max && !(k === 'bureau' && am(k)) && k !== 'cartes' && peutPayer(AMELIOS[k].cout(am(k)))) { payer(AMELIOS[k].cout(am(k))); S.am[k] = am(k) + 1; garnirBureau(t); }
     if (S.heros.length < 3) { const i = S.recrues.liste.findIndex((c) => S.or >= prixCandidat(c)); if (i >= 0) recruter(i); }
     if (cible !== ciblePts) { ciblePts = cible; eq.forEach((h) => { const H = S.heros[h], c = coutReset(h); if (peutPayer(c)) { payer(c); H.pts = (H.niv - 1) * PTS_NIVEAU; H.alloc = {}; } }); }
     eq.forEach((h) => { const H = S.heros[h], el = DONJONS[cible].faible; while (H.pts > 0) { const s = H.pts % 2 ? 'vie' : el; H.alloc[s] = (H.alloc[s] || 0) + 1; H.pts--; } });
@@ -23,7 +23,7 @@ require('./charger')(`
     /* forger la meilleure panoplie connue, les petites pour l'amulette et la ceinture, puis renforcer */
     for (const set of [cible, cible - 1, GRANDES + cible - 1, GRANDES + cible - 2]) if (SETS[set] && SETS[set].rang >= 0 && (set < GRANDES ? set >= 0 : set >= GRANDES)) for (const slot of set < GRANDES ? GRANDE : ['amulette', 'ceinture']) for (const type of slot === 'arme' ? Object.keys(ARMES_TYPES) : [undefined]) if (forgeable(set, slot)) {
       let besoin = eq.filter((h) => (!type || def(h).arme === type) && veut(h, slot, set)).length - S.file.filter((f) => f.slot === slot && f.type === type && rang(f) >= SETS[set].rang).length - libres(slot).filter((o) => o.type === type && rang(o) >= SETS[set].rang).length;
-      while (besoin-- > 0 && S.file.length < 6 && lancerForge(set, slot, type));
+      while (besoin-- > 0 && S.file.length < fileMax() && lancerForge(set, slot, type));
     }
     for (let n = 0; n < 12; n++) for (const h of eq) for (const id of Object.values(S.heros[h].gear)) { const o = S.objets[id]; if (rang(o) >= cible - 1 && o.plus === n && o.plus < plusMax() && peutPayer(coutPlus(o))) { payer(coutPlus(o)); o.plus++; } }
     /* éclats et cœurs sur les pièces récentes */
@@ -31,8 +31,8 @@ require('./charger')(`
     /* Comme dans le jeu, une équipe en route ne se rappelle pas : au mieux, elle n'enchaîne plus. */
     {
       let d = cible; const manque = d > 0 && (plansManquants(d - 1).length > 1 || eq.some((h) => Object.values(S.heros[h].gear).filter((id) => rang(S.objets[id]) >= d).length < 3));
-      if (force(eq, d).chance < .5 || (manque && force(eq, d).chance < .7)) { if (d) d--; equiper(d); while (d > 0 && force(eq, d).chance < .6) { d--; equiper(d); } }
-      let m = S.menace[d]; while (m > 0 && force(eq, d, m).chance < .85) m--;
+      if (estimer(eq, d).chance < .5 || (manque && estimer(eq, d).chance < .7)) { if (d) d--; equiper(d); while (d > 0 && estimer(eq, d).chance < .6) { d--; equiper(d); } }
+      let m = S.menace[d]; while (m > 0 && estimer(eq, d, m).chance < .85) m--;
       S.exp.forEach((e) => { e.boucle = e.d === d && e.m === m; }); if (!S.exp.length) partir(d, m, eq, true, t);
     }
   };
@@ -45,5 +45,5 @@ require('./charger')(`
     avancer(t);
     if (S.ouvert > ouvert || S.victoires[FIN]) { ouvert = S.ouvert; jalons.push((S.victoires[FIN] ? 'FIN' : S.ouvert) + ': ' + txt(t) + ' niv ' + actifs().map((h) => S.heros[h].niv).join('/') + ' +' + plusMax()); }
   }
-  console.log(VIS + ' visites, ' + actifs().map((h) => def(h).job).join(', ') + ' | ' + jalons.join(' | ') + (S.victoires[FIN] ? '' : ' ... pas fini à ' + txt(t) + ' ' + JSON.stringify([S.or, S.metal, S.mats, S.am, S.heros.map((h) => h.niv), force(actifs(), S.ouvert - 1)])));
+  console.log(VIS + ' visites, ' + actifs().map((h) => def(h).job).join(', ') + ' | ' + jalons.join(' | ') + (S.victoires[FIN] ? '' : ' ... pas fini à ' + txt(t) + ' ' + JSON.stringify([S.or, S.metal, S.mats, S.am, S.heros.map((h) => h.niv), estimer(actifs(), S.ouvert - 1)])));
 })()`);
