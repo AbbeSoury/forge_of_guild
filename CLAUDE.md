@@ -11,6 +11,7 @@ Ces choix viennent du propriétaire du jeu. On ne les change pas sans le lui dem
 - La profondeur vient de l'optimisation, dans l'esprit de Dofus : terre, feu, eau et agilité, des statistiques indispensables pour certains donjons, des panoplies que l'on mélange.
 - La progression est lente : facile au début, puis de plus en plus dure.
 - La forge produit tout ce qui se forge. Les arcs ne se forgent pas, ils s'achètent. Un aventurier ne porte que l'arme de sa classe.
+- Les expéditions sont de vrais combats : chaque aventurier a sa vie, et l'équipe perd quand tous sont à terre. Le combat est fixé au départ par une graine, l'écran le rejoue.
 - La boutique vend nettement plus cher que ce que coûte le butin en temps de jeu.
 - La qualité d'une pièce est une chance qui dépend de la forge. Pas de mini-jeu d'adresse à l'enclume.
 - Les graphismes sont des sprites en pixel art. Pas de rendu ASCII.
@@ -23,7 +24,7 @@ Ces choix viennent du propriétaire du jeu. On ne les change pas sans le lui dem
 - `js/core.js` ne touche jamais au DOM : les tests le chargent dans Node.
 - Les noms et les commentaires du code sont en français, dans le style compact des fichiers existants.
 - Une partie enregistrée doit toujours se rouvrir. Tout changement de la forme de `S`, ou de l'ordre de `DONJONS`, `SETS` ou `MATS` (les parties les désignent par leur numéro), demande une étape dans `migrer()` et son test.
-- `FORCE` et les `seuils` de `js/data.js` sont calculés par `test/calibrer.js` : on ne les écrit pas à la main.
+- `FORCE`, `COURBE` et les `seuils` de `js/data.js` sont calculés par `test/calibrer.js` : on ne les écrit pas à la main.
 
 ## Vérifier
 

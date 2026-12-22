@@ -217,7 +217,7 @@ const RECITS = [
 /* Avant la version 4 il n'y avait que 8 donjons : place de chacun dans la liste actuelle. */
 const ANCIENS_DONJONS = [0, 2, 4, 5, 7, 9, 11, 13];
 /* Points de vie et attaque des donjons, calculés par "node test/calibrer.js". */
-const FORCE = [{ pv: 29, att: 72 }, { pv: 190, att: 413 }, { pv: 374, att: 662 }, { pv: 519, att: 1181 }, { pv: 694, att: 1758 }, { pv: 570, att: 1707 }, { pv: 727, att: 1395 }, { pv: 1189, att: 3519 }, { pv: 1694, att: 4495 }, { pv: 2048, att: 9648 }, { pv: 2008, att: 8100 }, { pv: 2132, att: 10602 }, { pv: 3919, att: 15462 }, { pv: 4055, att: 17829 }, { pv: 6236, att: 19921 }, { pv: 8137, att: 23137 }];
+const FORCE = [{ pv: 29, att: 72 }, { pv: 182, att: 413 }, { pv: 374, att: 662 }, { pv: 519, att: 1181 }, { pv: 668, att: 1758 }, { pv: 548, att: 1707 }, { pv: 699, att: 1395 }, { pv: 1143, att: 3519 }, { pv: 1629, att: 4495 }, { pv: 1970, att: 9648 }, { pv: 1931, att: 8100 }, { pv: 2050, att: 10602 }, { pv: 3768, att: 15462 }, { pv: 3899, att: 17829 }, { pv: 6214, att: 19921 }, { pv: 7824, att: 23137 }];
 
 const MENACE_MAX = 4, MENACE_DUR = [1, 1.7, 2.4, 3.1, 3.8]; /* difficulté multipliée à chaque menace */
 const EQUIPE_MAX = 3, ENCHAINE_MAX = 12 * HEURE;
@@ -262,6 +262,11 @@ const CANDIDATS_DUREE = 4 * HEURE, HEROS_MIN = 2;
 const prixRecrue = (niv, rang) => Math.round(50 * niv ** 1.7 * [1, 1.6, 3, 6][rang]);
 
 const AFFINITE = 1.25, PART_BOSS = 0.4; /* part du combat passée contre le boss */
+/* Combat : quatre salles puis le boss. tours : durée d'une salle pour une équipe de force 1 ; degats : ce que les monstres infligent à cette équipe
+   dans tout le donjon, en part de sa vie ; ecart : variation d'un coup ; critique et violent : [chance, multiplicateur], sans changer la moyenne. */
+const SALLES = 5, COMBAT = { tours: 4, degats: 0.76, ecart: [0.2, 0.3], critique: [0.1, 2], violent: [0.12, 3] };
+/* Réussite selon la force, tous les 0,05 à partir de 0,7 : mesurée sur de vrais combats par test/calibrer.js. */
+const COURBE = [0, 0.02, 0.14, 0.41, 0.7, 0.89, 0.97, 0.99, 1];
 
 /* ---------- Boutique ---------- */
 /* Prix d'achat à l'unité : volontairement bien plus cher que d'aller chercher le butin. */

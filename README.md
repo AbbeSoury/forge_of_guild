@@ -10,12 +10,14 @@ Ouvre `index.html` dans un navigateur. Il n'y a rien à installer ni à compiler
 
 - **Statistiques** : quatre éléments (terre, feu, eau et agilité), vitalité, précision, critique, quatre résistances et butin.
 - **Donjons** : seize, de 30 secondes à 12 heures. Les monstres et leur boss craignent chacun un élément, attaquent avec un autre, et le donjon exige des statistiques précises à partir du troisième.
+- **Combats** : quatre salles puis le boss, tour par tour. Les coups varient, un aventurier à zéro tombe et ne frappe plus, et l'équipe perd quand tous sont à terre. Elle rentre alors plus tôt, avec un butin réduit. La réussite affichée est mesurée sur 20 000 combats.
 - **Panoplies** : trente-trois. Dix-sept grandes de cinq pièces, dont les plans tombent sur les boss, et seize petites de trois ou quatre pièces, laissées par les monstres. Les petites ont seules une amulette et une ceinture : on les mélange aux grandes. Porter plusieurs pièces d'une même panoplie donne un bonus.
 - **Équiper vite** : un bouton met à un aventurier la meilleure tenue du stock pour le donjon choisi.
 - **Classes** : guerrier, archer, lancier, duelliste, mage, voleur, prêtre et berserker. Chacun ne porte que l'arme de sa classe. La forge produit tout sauf les arcs et les bâtons, qui s'achètent.
 - **Recrutement** : le bureau de recrutement, une amélioration de la guilde, fait venir des candidats toutes les 4 heures. Certains ont un talent.
 - **Butin** : 5 à 10 matériaux par donjon, de 0,2 % à 100 % de chance par monstre. Les butins rares montent avec la forge, la guilde et le niveau de l'équipe. Les plus rares servent à sublimer ou à éveiller une pièce, de plus en plus cher avec son rang.
-- **Stock et boutique** : tu vends matériaux et équipements contre de l'or, et tu achètes les matériaux au prix fort.
+- **Stock et boutique** : tu vends matériaux et équipements contre de l'or, depuis le stock ou la boutique, toujours moins cher qu'à l'achat.
+- **Plans** : la fiche d'un donjon montre chaque plan qu'il peut donner, trouvé ou non.
 - **Jets** : chaque pièce forgée a une qualité tirée au sort, de grossière à chef-d'œuvre. Le foyer, l'enclume et les outils améliorent les chances. On peut retremper une ligne.
 - **Codex** : tuer des monstres révèle leurs faiblesses (100 et 250), puis donne des bonus permanents contre eux (500, 2 000 et 5 000).
 - **Menace** : chaque donjon vaincu peut être refait en plus dur, pour plus de butin et d'expérience.
@@ -33,7 +35,7 @@ Ouvre `index.html` dans un navigateur. Il n'y a rien à installer ni à compiler
 | `js/sprites.js` | Les sprites en pixel art, écrits en texte |
 | `js/ui.js` | L'affichage, les clics et la boucle de temps |
 | `test/regles.js` | Vérifie les règles |
-| `test/calibrer.js` | Recalcule la difficulté des donjons (`FORCE` dans `data.js`) |
+| `test/calibrer.js` | Recalcule la difficulté des donjons (`FORCE` et `COURBE` dans `data.js`) |
 | `test/simuler.js` | Simule un joueur jusqu'au dernier donjon pour vérifier la progression |
 
 Les tests se lancent avec Node, par exemple `node test/simuler.js 5 1 60` (visites par jour, graine, jours au maximum, puis jours joués après la citadelle).

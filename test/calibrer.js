@@ -1,7 +1,9 @@
-/* Calcule FORCE et les statistiques indispensables : chaque donjon est réglé sur l'équipe qu'on est censé avoir en y arrivant.
+/* Calcule COURBE, FORCE et les statistiques indispensables : chaque donjon est réglé sur l'équipe qu'on est censé avoir en y arrivant.
    "node test/calibrer.js ecrire" met js/data.js à jour. */
 const res = require('./charger')(`
 (() => {
+  /* Réussite selon la force, sur 20 000 combats par point ; la composition de l'équipe la change peu (voir test/regles.js). */
+  COURBE.length = 0; for (let r = 0.7; COURBE[COURBE.length - 1] !== 1; r += 0.05) { let n = 0; for (let g = 0; g < 20000; g++) if (combattre([1, 2, 3].map(() => [r / 3, r / 3, r / 3]), g * 7919).gagne) n++; COURBE.push(COURBE.length ? n >= 19980 ? 1 : Math.round(n / 200) / 100 : 0); }
   /* [renforcement, taille d'équipe, marge, part des statistiques indispensables si ce n'est pas PART] ; la tenue attendue : les cinq
      pièces du boss précédent, plus l'amulette et la ceinture d'une petite panoplie un peu plus ancienne */
   const REF = [[0, 2, .75], [0, 3, .93], [1, 3, 1.18], [1, 3, 1.3, .95], [1, 3, 1.3, .95], [2, 3, 1.02], [2, 3, 1.02], [3, 3, 1.03], [3, 3, 1.04], [4, 3, 1.05], [5, 3, 1.06], [5, 3, 1.08], [6, 3, 1.09], [7, 3, 1.05], [8, 3, 1.06], [9, 3, .88]];
@@ -16,14 +18,15 @@ const res = require('./charger')(`
     seuils[d] = Object.fromEntries(Object.keys(DONJONS[d].seuils).map((s) => [s, Math.round((part || PART[s]) * eq.reduce((a, h) => a + rempl[h][s], 0) / n)]));
     if (d === 2) seuils[d].vie = 60;
     const f = force(eq, d, 0, rempl);
-    return { pv: Math.round(f.detail.reduce((a, x) => a + x.v, 0) * marge), att: Math.round(f.detail.reduce((a, x) => a + x.pv, 0) * marge) };
+    return { pv: Math.round(f.frappe * marge), att: Math.round(f.detail.reduce((a, x) => a + x.pv, 0) * marge) };
   });
-  return { seuils, force: force_ };
+  return { seuils, force: force_, courbe: COURBE };
 })()`);
 const lit = (o) => '{' + Object.entries(o).map(([k, v]) => ` ${k}: ${v}`).join(',') + (Object.keys(o).length ? ' }' : '}');
 const fs = require('fs'), F = require('path').join(__dirname, '..', 'js', 'data.js'), avant = fs.readFileSync(F, 'utf8');
 let i = 0;
-const apres = avant.replace(/seuils: \{[^}]*\}/g, () => 'seuils: ' + lit(res.seuils[i++])).replace(/^const FORCE = .*$/m, 'const FORCE = [' + res.force.map(lit).join(', ') + '];');
+const apres = avant.replace(/seuils: \{[^}]*\}/g, () => 'seuils: ' + lit(res.seuils[i++])).replace(/^const FORCE = .*$/m, 'const FORCE = [' + res.force.map(lit).join(', ') + '];').replace(/^const COURBE = .*$/m, 'const COURBE = [' + res.courbe.join(', ') + '];');
 if (process.argv[2] === 'ecrire') fs.writeFileSync(F, apres);
 console.log(avant === apres ? 'js/data.js est à jour' : process.argv[2] === 'ecrire' ? 'js/data.js mis à jour' : 'js/data.js doit être recalculé : node test/calibrer.js ecrire');
 res.seuils.forEach((s, d) => console.log(d, JSON.stringify(s), JSON.stringify(res.force[d])));
+console.log('réussite', res.courbe.join(' '));
