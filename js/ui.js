@@ -494,6 +494,12 @@ const illisible = () => { ouvrir(`<h2>Ta partie n'a pas pu être lue</h2><p>${co
 let importee = null;
 const exporter = () => { sauver(); if (gele) return; ouvrir(`<h2>Exporter ma partie</h2><p>Copie ce texte et garde-le à l'abri. Il te servira à reprendre ta partie ici ou sur un autre appareil.</p><textarea id="texte" readonly rows="6" aria-label="Texte de ta partie"></textarea><div class="row">${bt('copier', 'Copier le texte', { c: 'go x' })}${bt('fermer', 'Fermer', { c: 'x' })}</div><p id="copie" role="status"></p>`); $('texte').value = JSON.stringify(S); };
 const importer = (texte = '', erreur = '') => { ouvrir(`<h2>Importer une partie</h2><p>Colle ici le texte d'une partie exportée. Rien n'est remplacé avant ta confirmation.</p><textarea id="texte" rows="6" aria-label="Texte à importer" ${erreur ? 'aria-invalid="true" aria-describedby="erreur"' : ''}></textarea>${erreur ? `<p class="no" id="erreur" role="alert">${erreur}</p>` : ''}<div class="row">${bt('verifier', 'Vérifier ce texte', { c: 'go x' })}${bt('fermer', 'Annuler', { c: 'x' })}</div>`); $('texte').value = texte; if (erreur) $('texte').focus(); };
+/* L'avis part sans service extérieur : une discussion sur le dépôt, ou un texte à envoyer soi-même. Tout ce qui part est visible dans la zone de texte. */
+const DEPOT = 'https://github.com/AbbeSoury/forge_of_guild', AVIS_MAX = 1800;
+const avis = () => {
+  ouvrir(`<h2>Donner mon avis</h2><p>Complète ce texte. Les dernières lignes décrivent ta partie et ton navigateur : elles aident à corriger, mais tu peux les effacer.</p><textarea id="texte" rows="9" maxlength="${AVIS_MAX}" aria-label="Ton avis"></textarea><p>Avec un compte GitHub, publie-le : il sera visible par tous. Sinon, copie-le et envoie-le à la personne qui t'a fait découvrir le jeu.</p><div class="row">${bt('copier', 'Copier le texte', { c: 'go x' })}${bt('publier', 'Publier sur GitHub', { c: 'x' })}${bt('fermer', 'Fermer', { c: 'x' })}</div><p id="copie" role="status"></p>`);
+  $('texte').value = `Ce qui m'a plu :\n\nCe qui m'a gêné ou bloqué :\n\nCe que j'aimerais voir :\n\n---\nPartie : ${pl(S.ouvert, 'donjon')} découvert${S.ouvert > 1 ? 's' : ''}, ${S.heros.map((h) => `${CLASSES[h.def.classe].n[+!!h.def.f]} niveau ${h.niv}`).join(', ')}\nÉcran : ${innerWidth} x ${innerHeight}\nNavigateur : ${navigator.userAgent}`;
+};
 /* Une partie collée doit se lire, puis s'afficher en entier, avant qu'on propose de la prendre. */
 function lireTexte(texte) {
   const garde = S, f = fiche;
@@ -575,6 +581,7 @@ const ACTIONS = {
   reset: () => { confirmer('Tout recommencer ?', "<p>Ta partie en cours sera effacée. Tu peux d'abord l'exporter en texte.</p>", 'oui', 'Effacer', 'Garder ma partie'); return 1; },
   oui: () => { S = nouvellePartie(); S.intro = 1; auDebut(); avancer(Date.now()); afficher(); intro(); return 1; },
   exporter: () => { exporter(); return 1; }, importer: () => { importer(); return 1; },
+  avis: () => { avis(); return 1; }, publier: () => { open(`${DEPOT}/issues/new?${new URLSearchParams({ title: 'Avis de joueur', body: $('texte').value })}`, '_blank', 'noopener'); return 1; },
   copier: () => {
     const t = $('texte'), fini = (ok) => { if ($('copie')) $('copie').textContent = ok ? 'Texte copié.' : 'La copie automatique est bloquée : le texte est sélectionné, copie-le à la main.'; };
     t.focus(); t.select(); t.setSelectionRange(0, t.value.length); const main = () => { let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* refusé */ } fini(ok); };
