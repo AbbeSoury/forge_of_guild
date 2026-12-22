@@ -841,6 +841,10 @@ const ICONES = {
   etagere: grille('.oooooooooooo. oddddddddddddo oBBBBBBBBBBBBo oBBmmBoyooBtBo oBmMMooyyoBtBo oBmMGoBoyoBTBo obbbbbbbbbbbbo oBBBBBBBBBBBBo oBBBBBBBBBBBBo oBrrRBggBByYBo oBrRRBgGGByYBo oBrRRBgGBBYYBo obbbbbbbbbbbbo .oooooooooooo.'),
   poincon: grille('.....oooo..... ....ommmmo.... ....omMGGo.... ....omMGGo.... ....omGGGo.... ....omGGGo.... ....omGGo..... .....oGGo..... .y....oo....y. ...oooooooo... ..owwwwowwYo.. .owwYYoooYYo.. .owYYYYoYYYYo. ..oooooooooo..'),
   commande: grille('.ooooooooooo.. owwwwwwwwwwqo. owqqqqqqqqqqo. .ooooooooooo.. ..owwwwwwWWo.. ..owwnnnnWWo.. ..owwwwwwoWo.. ..owwnnnoRoo.. ..owwwworrRo.. ..owwworrpRRo. ..ooooooRRRo.. ..owwwwwoRoqo. .owwqqqqqoqqqo ..ooooooooooo.'),
+  /* Le menu et l'écrou des paramètres. */
+  reglages: grille('.....oooo..... ..oo.ommo.oo.. .ommoommoomgo. .ommmmmmmmggo. ..ommmmmmmgo.. oommmooooggGoo ommmo....oggGo ommmo....oggGo oommmooooggGoo ..ommmmggggo.. .ommmmggggGGo. .omgooggooGGo. ..oo.oggo.oo.. .....oooo.....'),
+  donjon: grille('..oooooooooo.. .ommmmggggGGo. ommooooooooGGo omokkkkkkkkoGo omokkkkkkkkoGo ogokyykkyykoGo ogokyokkoykoGo ogokkkkkkkkoGo ogokkkkkkkkoGo ogokmkmkmkmoGo ogokmkmkmkmoGo ogokmkmkmkmoGo oGokmkmkmkmoGo oooooooooooooo'),
+  banniere: grille('oooooooooooooo oydydydydydydo .oooooooooooo. ..orrrrrrrRo.. ..orrryyrrRo.. ..orryyyyrRo.. ..oryyyyyyRo.. ..orrryyrrRo.. ..orrryyrrRo.. ..orrrrrrrRo.. ..orrrRRrrRo.. ..orrRooRrRo.. ..orRo..oRRo.. ..ooo....ooo..'),
   /* Le contour en pointillé d'un poinçon : l'emplacement attend. Puis une icône par façon de FACONS. */
   poinconVide: grille('.MM.MMMMMM.MM. M............M M...MM.MMM...M ....M....M.... M...M........M M........M...M M...M....M...M M...M........M M....M..M....M ......MM...... M............M M..MM.MM.MM..M M............M .MM.MMMMMM.MM.'),
   'facon-equilibree': grille('......oo...... .....oyYo..... .oooooyYooooo. oyyyyyyYYYYYYo .oyoooyYoooYo. .oyo.oyYo.oYo. oyoyooyYooYoYo oyooyoyYoYooYo owwwwoyYowwwWo .oWWooyYooWWo. ..oo.oyYo.oo.. ....ooyYoo.... ...oyyyYYYo... ...oooooooo...'),
@@ -849,6 +853,18 @@ const ICONES = {
   'facon-gardienne': grille('.oooooooooooo. omwwwwwmmmmMMo omuuuuuUUUUUMo omuauuyYUUUUMo omuauuyYUUUUMo omuuyyyYYYUUMo omuuyyyYYYUUMo omuuuuyYUUUUMo omuuuuyYUUUUMo .omuuuyYUUUMo. .omuuuuUUUUMo. ..ommuuUUMMo.. ...oommMMoo... .....oooo.....'),
   'facon-precise': grille('..........oooo ...oooooo.oydo .oorrrrrrooyyo .orrwwwwroBooo orrwwwwooBowo. orwwrrroBorwRo orwwrwoBorwwRo orwwrwooprwwRo orwwrrppprwwRo orwwwrrrrwwwRo .orwwwwwwwwRo. .oRRwwwwwwRRo. ..ooRRRRRRoo.. ....oooooo....'),
   'facon-fureteuse': grille('...oo.oo.oo... ..odqoqdoddo.. ...odqddddo... ....oyyYYo.... ...ooooooooo.. ..oqdddddddBo. .oqdddyyyddbBo oqdddyywYYdbBo oqdddywyYYdbBo oqdddyyyYYdbBo oddddddYYddbBo oddddddddbbBBo .obbbbbbbBBBo. ..oooooooooo..'),
+};
+/* Une icône de 9 x 9 par statistique. Une résistance montre un bouclier, puis son élément. */
+const ICONES_STATS = {
+  terre: grille('...ooo... ..oyyco.. .oyyccdo. .oyccccdo oyyccccdo oycccccdo occccdddo .ooooooo.'),
+  feu: grille('....o.... ...ofo... ..offo.o. ..offfofo .offYfffo .ofYyYfo. .ofyyyfo. ..ofyfo.. ...ooo...'),
+  eau: grille('....o.... ...oao... ...oaAo.. ..oaAAo.. .oaAAAuo. .oaAAAuo. .oAAAuuo. ..oAuuo.. ...ooo...'),
+  agilite: grille('.....ooo. ....oyyo. ...oyyo.. ..oyyooo. .oyyyyYo. ..oooyYo. ...oYYo.. ..oYYo... ..ooo....'),
+  vie: grille('.oo...oo. orro.orRo orprorrRo orrrrrrRo orrrrrrRo .orrrrRo. ..orrRo.. ...oRo... ....o....'),
+  precision: grille('....j.... ..jjjjj.. .jj.j.jj. .j.....j. jjj.w.jjj .j.....j. .jj.j.jj. ..jjjjj.. ....j....'),
+  critique: grille('....x.... .x..x..x. ..x.P.x.. ...xPx... xxPPwPPxx ...xPx... ..x.P.x.. .x..x..x. ....x....'),
+  butin: grille('...ooo... ..oydyo.. ...odo... ..ocddo.. .occydBo. .ocyydBo. .occydBo. .occddBo. ..ooooo..'),
+  bouclier: grille('.ooooooo. omwmmmMMo omuuuUUMo omuuuUUMo omuuuUUMo .omuuUMo. .omuuUMo. ..omUMo.. ...ooo...'),
 };
 /* Canvas 14 x 14 d'une petite icône. */
 const spriteIcone = (k) => sprite(ICONES[k]);
