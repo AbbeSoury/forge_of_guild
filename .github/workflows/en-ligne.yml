@@ -15,6 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: node test/regles.js
+      - run: node test/nuage.js
   publier:
     name: Publier le jeu
     needs: regles
