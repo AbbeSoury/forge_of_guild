@@ -313,7 +313,9 @@ const toast = $('toast'); let finToast = 0, dit = false;
 /* Une fenêtre ouverte cache le reste de la page : le message s'y installe. */
 const placerToast = () => { const ou = dlg.open ? dlg : document.body; if (toast.parentNode !== ou) ou.append(toast); };
 const effacerToast = () => { toast.classList.remove('la'); $('defaire').hidden = true; $('dire').textContent = ''; };
-function cacherToast() { if (toast.contains(document.activeElement) || toast.matches(':hover')) { finToast = setTimeout(cacherToast, 1500); return; } effacerToast(); }
+/* Au doigt, le survol et le focus restent sur le dernier bouton touché : seuls une souris ou un focus au clavier retiennent le message. */
+const survol = matchMedia('(hover:hover)');
+function cacherToast() { if (toast.querySelector(':focus-visible') || (survol.matches && toast.matches(':hover'))) { finToast = setTimeout(cacherToast, 1500); return; } effacerToast(); }
 function dire(t, annuler = false) { placerToast(); $('dire').textContent = t; $('defaire').hidden = !annuler; toast.classList.add('la'); dit = true; clearTimeout(finToast); finToast = setTimeout(cacherToast, 4000 + t.length * 40); }
 let lu = [];
 /* N'ajoute que les nouvelles lignes, pour qu'un lecteur d'écran ne relise pas tout. Muet si le message bref vient de le dire. */
@@ -576,7 +578,7 @@ const ACTIONS = {
   exporter: () => { exporter(); return 1; }, importer: () => { importer(); return 1; },
   copier: () => {
     const t = $('texte'), fini = (ok) => { if ($('copie')) $('copie').textContent = ok ? 'Texte copié.' : 'La copie automatique est bloquée : le texte est sélectionné, copie-le à la main.'; };
-    t.select(); const main = () => { let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* refusé */ } fini(ok); };
+    t.focus(); t.select(); t.setSelectionRange(0, t.value.length); const main = () => { let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* refusé */ } fini(ok); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t.value).then(() => fini(true), main); else main(); return 1;
   },
   verifier: () => {
@@ -607,7 +609,7 @@ const UNE_FOIS = ['livrer', 'garder', 'annulerForge', 'arme', 'redis', 'am', 're
 let dernier = { a: '', t: -DOUBLE };
 function enTrop(a, t) {
   const quoi = a.split(':')[0], unique = UNE_FOIS.includes(quoi); if (!unique && quoi !== 'vendre') return false;
-  if (t - dernier.t < DOUBLE && (unique || a !== dernier.a)) return true;
+  if (Math.abs(t - dernier.t) < DOUBLE && (unique || a !== dernier.a)) return true;
   dernier = { a, t }; return false;
 }
 /* Ce que le joueur a fait de sa partie, sans le temps qui passe ni le donjon affiché. */
@@ -622,16 +624,17 @@ const LISTES = {
   pour: (v) => { pour = +v; message = ''; }, set: (v) => { choix.set = +v; if (!SETS[choix.set].slots.includes(choix.slot)) choix.slot = SETS[choix.set].slots[0]; },
   filtre: (v) => { filtre = v; vus = TRANCHE; }, tri: (v) => { tri = v; vus = TRANCHE; }, lotq: (v) => { lotQ = +v; },
 };
-document.addEventListener('change', (e) => { listeLa = false; if (LISTES[e.target.id]) { LISTES[e.target.id](e.target.value); afficher(); } });
-/* Ne rien redessiner entre l'appui et le relâchement, sinon le clic se perd, ni sous une liste déroulante ouverte. */
-let appui = 0, listeLa = false;
-const APPUI_MAX = 8000, occupe = () => listeLa || performance.now() < appui, relacher = () => { if (appui) appui = performance.now() + 250; };
-document.addEventListener('pointerdown', (e) => { appui = performance.now() + APPUI_MAX; if (e.target.tagName === 'SELECT') listeLa = true; }, true);
-document.addEventListener('pointerup', relacher, true); document.addEventListener('pointercancel', () => { appui = 0; }, true);
+document.addEventListener('change', (e) => { listeLa = 0; if (LISTES[e.target.id]) { LISTES[e.target.id](e.target.value); afficher(); } });
+/* Ne rien redessiner entre l'appui et le relâchement, sinon le clic se perd, ni sous une liste déroulante ouverte.
+   Rien ne dit qu'une liste s'est fermée sans choix : on l'oublie au geste suivant, ou après LISTE_MAX. */
+let appui = 0, listeLa = 0;
+const APPUI_MAX = 8000, LISTE_MAX = 60000, ouvreListe = () => performance.now() + LISTE_MAX, occupe = () => performance.now() < Math.max(listeLa, appui), relacher = () => { if (appui) appui = performance.now() + 250; };
+document.addEventListener('pointerdown', (e) => { appui = performance.now() + APPUI_MAX; listeLa = e.target.tagName === 'SELECT' ? ouvreListe() : 0; }, true);
+document.addEventListener('pointerup', relacher, true); document.addEventListener('pointercancel', () => { appui = listeLa = 0; }, true); /* le doigt fait défiler la page */
 document.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons && appui > performance.now() + 250) relacher(); }, { passive: true });
-document.addEventListener('keydown', (e) => { const liste = e.target.tagName === 'SELECT'; if (e.key === ' ' && !liste) appui = performance.now() + APPUI_MAX; if (liste && ([' ', 'Enter', 'F4'].includes(e.key) || e.altKey)) listeLa = true; if (e.key === 'Escape') listeLa = false; }, true);
+document.addEventListener('keydown', (e) => { const liste = e.target.tagName === 'SELECT'; if (e.key === ' ' && !liste) appui = performance.now() + APPUI_MAX; if (liste && ([' ', 'Enter', 'F4'].includes(e.key) || e.altKey)) listeLa = ouvreListe(); if (e.key === 'Escape') listeLa = 0; }, true);
 document.addEventListener('keyup', (e) => { if (e.key === ' ') relacher(); }, true);
-document.addEventListener('focusout', (e) => { if (e.target.tagName === 'SELECT') listeLa = false; });
+document.addEventListener('focusout', (e) => { if (e.target.tagName === 'SELECT') listeLa = 0; });
 
 /* ---------- Démarrage ---------- */
 S = charger() || nouvellePartie();
@@ -649,6 +652,8 @@ setInterval(() => {
   if ((bilanAVoir() || maitreAVoir) && !dlg.open && !occupe() && !gele) victoire();
 }, 150);
 addEventListener('pagehide', sauver);
+/* Un téléphone peut fermer une page en arrière-plan sans prévenir. */
+document.addEventListener('visibilitychange', () => { if (document.hidden) sauver(); });
 addEventListener('storage', (e) => { if (e.key === CLE && e.newValue !== null && e.newValue !== vu && !gele) pause(); });
 addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
 /* Une fenêtre qui protège la partie ne se ferme pas avec Échap. */
