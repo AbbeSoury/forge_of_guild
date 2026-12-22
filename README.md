@@ -11,14 +11,18 @@ Ouvre `index.html` dans un navigateur. Il n'y a rien à installer ni à compiler
 - **Statistiques** : quatre éléments (terre, feu, eau et agilité), vitalité, précision, critique, quatre résistances et butin.
 - **Donjons** : seize, de 30 secondes à 12 heures. Les monstres et leur boss craignent chacun un élément, attaquent avec un autre, et le donjon exige des statistiques précises à partir du troisième.
 - **Panoplies** : trente-trois. Dix-sept grandes de cinq pièces, dont les plans tombent sur les boss, et seize petites de trois ou quatre pièces, laissées par les monstres. Les petites ont seules une amulette et une ceinture : on les mélange aux grandes. Porter plusieurs pièces d'une même panoplie donne un bonus.
-- **Équipement rapide** : un bouton met à un aventurier la meilleure tenue du stock pour le donjon choisi.
+- **Équiper vite** : un bouton met à un aventurier la meilleure tenue du stock pour le donjon choisi.
 - **Classes** : guerrier, archer, lancier, duelliste, mage, voleur, prêtre et berserker. Chacun ne porte que l'arme de sa classe. La forge produit tout sauf les arcs et les bâtons, qui s'achètent.
 - **Recrutement** : le bureau de recrutement, une amélioration de la guilde, fait venir des candidats toutes les 4 heures. Certains ont un talent.
-- **Butin** : 5 à 10 matériaux par donjon, de 0,2 % à 100 % de chance par monstre. Les butins rares montent avec la forge, la guilde et le niveau de l'équipe. Les plus rares servent à sublimer ou à éveiller une pièce.
+- **Butin** : 5 à 10 matériaux par donjon, de 0,2 % à 100 % de chance par monstre. Les butins rares montent avec la forge, la guilde et le niveau de l'équipe. Les plus rares servent à sublimer ou à éveiller une pièce, de plus en plus cher avec son rang.
 - **Stock et boutique** : tu vends matériaux et équipements contre de l'or, et tu achètes les matériaux au prix fort.
 - **Jets** : chaque pièce forgée a une qualité tirée au sort, de grossière à chef-d'œuvre. Le foyer, l'enclume et les outils améliorent les chances. On peut retremper une ligne.
 - **Codex** : tuer des monstres révèle leurs faiblesses (100 et 250), puis donne des bonus permanents contre eux (500, 2 000 et 5 000).
 - **Menace** : chaque donjon vaincu peut être refait en plus dur, pour plus de butin et d'expérience.
+- **Façons** : à l'enclume, tu choisis ce que la pièce gagne et ce qu'elle perd. La forge lente donne de meilleures chances de qualité.
+- **Commandes** : la guilde demande trois pièces toutes les 4 heures, contre une récompense.
+- **Poinçons** : vaincre un donjon en menace 4 y pose ta marque, avec un petit bonus permanent. Il y en a seize, après le dernier boss compris.
+- **Une pièce, une équipe** : une pièce retirée à un aventurier en route n'est disponible qu'à son retour.
 
 ## Le code
 
@@ -32,7 +36,7 @@ Ouvre `index.html` dans un navigateur. Il n'y a rien à installer ni à compiler
 | `test/calibrer.js` | Recalcule la difficulté des donjons (`FORCE` dans `data.js`) |
 | `test/simuler.js` | Simule un joueur jusqu'au dernier donjon pour vérifier la progression |
 
-Les tests se lancent avec Node, par exemple `node test/simuler.js 5 1 60` (visites par jour, graine, jours au maximum).
+Les tests se lancent avec Node, par exemple `node test/simuler.js 5 1 60` (visites par jour, graine, jours au maximum, puis jours joués après la citadelle).
 
 ## Le studio
 

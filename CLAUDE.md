@@ -31,4 +31,4 @@ Ces choix viennent du propriétaire du jeu. On ne les change pas sans le lui dem
 | --- | --- |
 | `node test/regles.js` | après tout changement de règle ou de donnée (aucune ligne `ÉCHEC`) |
 | `node test/calibrer.js` | après un changement de donnée ; ajouter `ecrire` pour mettre `js/data.js` à jour |
-| `node test/simuler.js 5 1 60` | après un changement d'équilibrage (environ 15 secondes) |
+| `node test/simuler.js 5 1 60` | après un changement d'équilibrage (environ 15 secondes ; un quatrième nombre ajoute des jours après la citadelle) |
