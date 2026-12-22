@@ -18,6 +18,8 @@ const stock = (k) => (k === 'or' ? S.or : k === 'essence' ? S.essence : k.starts
 const ajouter = (k, v) => { if (k === 'or') S.or += v; else if (k === 'essence') S.essence += v; else if (k.startsWith('mat')) S.mats[+k.slice(3)] += v; else S.metal[k] += v; };
 const peutPayer = (c) => Object.entries(c).every(([k, v]) => stock(k) >= v);
 const payer = (c) => Object.entries(c).forEach(([k, v]) => ajouter(k, -v));
+/* Ce qu'il manque pour payer un coût : vide si on peut payer. */
+const manqueCout = (c) => Object.fromEntries(Object.entries(c).filter(([k, v]) => stock(k) < v).map(([k, v]) => [k, v - stock(k)]));
 const maj = (t) => t[0].toUpperCase() + t.slice(1);
 const nomRes = (k, n = 2) => (k.startsWith('mat') ? (n < 2 ? MATS_UN : MATS)[+k.slice(3)] : k);
 
@@ -79,7 +81,7 @@ function ranger(o) {
 function finirForge(f, R) {
   const q = tirerQualite(maitrise(f.set)), jets = tirerJets(f.set, f.slot, q);
   const o = { set: f.set, slot: f.slot, ...(f.type ? { type: f.type } : {}), plus: 0, q, jets }, h = ranger(o);
-  noter(`${nomObjet(o)}, qualité ${QUALITES[q].n}${h >= 0 ? `, ${def(h).n} s'en équipe` : ', au stock'}.`);
+  const t = `${nomObjet(o)}, qualité ${QUALITES[q].n}${h >= 0 ? `, ${def(h).n} s'en équipe` : ', au stock'}.`; noter(t); R.dit.push(t);
   R.faits.push(`${nomObjet(o)} (${QUALITES[q].n})`); R.change = true;
   return o;
 }
@@ -91,12 +93,24 @@ const enVente = (k) => !JAMAIS_VENDUS.includes(k) && (k === 'fer' || DONJONS.som
 const prixVente = (k) => Math.max(1, Math.floor(PRIX[k] * REVENTE));
 const prixObjet = (o) => Math.max(1, Math.round(PRIX_ARME[SETS[o.set].rang] * REVENTE_OBJET * (0.5 + jetMoyen(o)) * (1 + 0.25 * o.plus)));
 function acheter(k, n) { const c = PRIX[k] * n; if (!(n > 0) || !enVente(k) || S.or < c) return false; S.or -= c; ajouter(k, n); return true; }
-function vendre(k, n) { n = Math.min(n, stock(k)); if (!(n > 0)) return 0; ajouter(k, -n); S.or += n * prixVente(k); return n * prixVente(k); }
-function vendreObjet(id) {
-  const o = S.objets[id]; if (!o || porteur(o.id) >= 0) return false;
-  const prix = prixObjet(o); S.or += prix; delete S.objets[id]; S.rachat = { o, prix }; return true;
+function vendre(k, n) { n = Math.min(n, stock(k)); if (!(n > 0)) return 0; const or = n * prixVente(k); ajouter(k, -n); S.or += or; S.rachat = { fonte: 0, objets: [], mats: { [k]: n }, gain: { or } }; return or; }
+/* Vendre ou fondre des pièces libres. S.rachat garde la dernière opération : l'annuler rend exactement ce qu'elle a rapporté. */
+const cessible = (o) => !!o && !o.verrou && porteur(o.id) < 0;
+const precieuse = (o) => o.q >= 3 || o.plus > 0 || !!o.eveil;
+const matRare = (k) => k.startsWith('mat') && +k.slice(3) >= DONJONS.length && !EXTRAS.some((e) => e[k] >= RARE);
+const gainCession = (l, fonte) => l.reduce((a, o) => { Object.entries(fonte ? gainFonte(o) : { or: prixObjet(o) }).forEach(([k, v]) => { if (v) a[k] = (a[k] || 0) + v; }); return a; }, {});
+/* Pièces d'un lot : libres, jusqu'à une qualité. Le travail déjà investi (renforcement, éveil) n'y passe jamais. */
+const piecesLot = (q, slot) => libres(slot).filter((o) => cessible(o) && o.q <= q && !o.plus && !o.eveil);
+function ceder(ids, fonte) {
+  const l = [...new Set(ids)].map((id) => S.objets[id]).filter(cessible); if (!l.length) return null;
+  const gain = gainCession(l, fonte); l.forEach((o) => { delete S.objets[o.id]; }); Object.entries(gain).forEach(([k, v]) => ajouter(k, v));
+  return (S.rachat = { fonte: fonte ? 1 : 0, objets: l, mats: {}, gain });
 }
-function racheter() { const r = S.rachat; if (!r || S.or < r.prix) return false; S.or -= r.prix; S.objets[r.o.id] = r.o; S.rachat = null; return true; }
+const vendreObjet = (id) => !!ceder([id], false);
+function racheter() {
+  const r = S.rachat; if (!r || !peutPayer(r.gain)) return false;
+  payer(r.gain); r.objets.forEach((o) => { if (S.objets[o.id]) o.id = S.nid++; S.objets[o.id] = o; }); Object.entries(r.mats).forEach(([k, v]) => ajouter(k, v)); S.rachat = null; return true;
+}
 /* Le marchand propose les armes que la forge ne fait pas, une par panoplie dont le donjon a été vaincu. Ses jets sont visibles avant l'achat. */
 const TYPES_VENDUS = Object.keys(ARMES_TYPES).filter((k) => !ARMES_TYPES[k].forge);
 const armeDebloquee = (set) => set === 0 || !!S.victoires[set - 1];
@@ -161,29 +175,43 @@ function migrer(s) {
     if (s.heros.length > 2) s.am.bureau = 1;
     s.am.dortoir = Math.max(0, s.heros.length - 3); s.boutique = boutiqueVide(s.t); s.recrues = { fin: 0, niveau: 0, liste: [] }; s.v = 4;
   }
+  /* Avant la version 4.2, on n'annulait que la vente d'une pièce : { o, prix }. */
+  if (s.rachat && s.rachat.o) s.rachat = { fonte: 0, objets: [s.rachat.o], mats: {}, gain: { or: s.rachat.prix } };
   return s;
 }
 
 /* Remet d'aplomb une partie à laquelle il manque des morceaux. Renvoie le nombre de réparations. */
 function reparer(s) {
-  const neuve = nouvellePartie(s.t), objet = (x) => !!x && typeof x === 'object' && !Array.isArray(x), nombre = Number.isFinite; let n = 0;
+  const neuve = nouvellePartie(s.t), objet = (x) => !!x && typeof x === 'object' && !Array.isArray(x), nombre = Number.isFinite, a = (o, k) => Object.hasOwn(o, k); let n = 0;
   const refaire = (o, k, v) => { o[k] = v; n++; }, garder = (k, ok) => { const l = s[k].filter(ok); if (l.length !== s[k].length) refaire(s, k, l); };
-  for (const k in neuve) { const a = neuve[k], b = s[k]; if (Array.isArray(a) ? !Array.isArray(b) : objet(a) ? !objet(b) : typeof a === 'number' ? !nombre(b) : b === undefined) refaire(s, k, a); }
+  for (const k in neuve) { const x = neuve[k], y = s[k]; if (Array.isArray(x) ? !Array.isArray(y) : objet(x) ? !objet(y) : typeof x === 'number' ? !nombre(y) : y === undefined) refaire(s, k, x); }
   MK.forEach((k) => { if (!nombre(s.metal[k])) refaire(s.metal, k, 0); });
   ['mats', 'menace', 'codex'].forEach((k) => neuve[k].forEach((_, i) => { if (!nombre(s[k][i])) refaire(s[k], i, 0); }));
   if (!nombre(s.boutique.fin) || !TYPES_VENDUS.every((k) => objet((s.boutique.armes || {})[k]))) refaire(s, 'boutique', neuve.boutique);
   if (!nombre(s.recrues.fin) || !Array.isArray(s.recrues.liste)) refaire(s, 'recrues', neuve.recrues);
-  const piece = (o) => objet(o) && !!SETS[o.set] && !!SLOTS[o.slot] && (o.slot !== 'arme' || !!ARMES_TYPES[o.type]);
-  for (const id in s.objets) { const o = s.objets[id]; if (!piece(o) || !objet(o.jets) || !QUALITES[o.q]) { delete s.objets[id]; n++; } else { if (o.id !== +id) refaire(o, 'id', +id); if (!nombre(o.plus)) refaire(o, 'plus', 0); } }
+  const piece = (o) => objet(o) && !!SETS[o.set] && a(SLOTS, o.slot) && (o.slot !== 'arme' || a(ARMES_TYPES, o.type)), jets = (j) => objet(j) && Object.keys(j).length > 0 && Object.entries(j).every(([st, v]) => a(STATS, st) && nombre(v));
+  const entiere = (o) => piece(o) && jets(o.jets) && !!QUALITES[o.q];
+  /* Une partie peut venir d'un texte collé : ce qui s'affiche tel quel (noms, niveaux) est vérifié aussi. */
+  for (const k in s.am) if (!a(AMELIOS, k) || !Number.isInteger(s.am[k]) || s.am[k] < 0 || s.am[k] > AMELIOS[k].max) { delete s.am[k]; n++; }
+  for (const k in s.victoires) if (!nombre(s.victoires[k])) { delete s.victoires[k]; n++; }
+  const nettoyer = (d) => { const nom = String(d.n).replace(/[<>&"']/g, '').slice(0, 24); if (d.n !== nom) refaire(d, 'n', nom); if (!a(ELEMENTS, d.el)) refaire(d, 'el', 'terre'); if (d.talent !== undefined && !a(TALENTS, d.talent)) refaire(d, 'talent', 'aucun'); };
+  s.heros.forEach((h) => nettoyer(h.def));
+  for (const id in s.objets) { const o = s.objets[id]; if (!entiere(o)) { delete s.objets[id]; n++; } else { if (o.id !== +id) refaire(o, 'id', +id); if (!nombre(o.plus)) refaire(o, 'plus', 0); if (o.retrempes !== undefined && !nombre(o.retrempes)) refaire(o, 'retrempes', 0); } }
   const suivant = Math.max(0, ...Object.keys(s.objets).map(Number)) + 1; if (s.nid < suivant) refaire(s, 'nid', suivant);
   s.heros.forEach((h) => {
     ['gear', 'alloc'].forEach((k) => { if (!objet(h[k])) refaire(h, k, {}); }); [['niv', 1], ['xp', 0], ['pts', 0]].forEach(([k, v]) => { if (!nombre(h[k])) refaire(h, k, v); });
-    for (const slot in h.gear) if (!s.objets[h.gear[slot]]) { delete h.gear[slot]; n++; }
+    for (const st in h.alloc) if (!a(POINT, st) || !nombre(h.alloc[st])) { delete h.alloc[st]; n++; }
+    for (const slot in h.gear) if (!a(SLOTS, slot) || !s.objets[h.gear[slot]]) { delete h.gear[slot]; n++; }
   });
-  const la = (h) => !!s.heros[h];
+  const la = (h) => Number.isInteger(h) && !!s.heros[h];
+  s.exp.filter(objet).forEach((e) => ['m', 'chance', 'butin'].forEach((k) => { if (e[k] === undefined) refaire(e, k, 0); }));
   garder('file', (f) => piece(f) && nombre(f.besoin) && nombre(f.fait)); garder('equipe', la);
-  garder('exp', (e) => objet(e) && !!DONJONS[e.d] && nombre(e.debut) && nombre(e.fin) && Array.isArray(e.equipe) && e.equipe.every(la));
-  if (s.rachat && !piece(s.rachat.o)) refaire(s, 'rachat', null);
+  garder('exp', (e) => objet(e) && !!DONJONS[e.d] && nombre(e.debut) && nombre(e.fin) && Array.isArray(e.equipe) && e.equipe.every(la) && nombre(e.m) && nombre(e.chance) && nombre(e.butin));
+  s.recrues.liste.filter((c) => objet(c) && objet(c.def)).forEach((c) => nettoyer(c.def));
+  { const l = s.recrues.liste.filter((c) => objet(c) && objet(c.def) && a(CLASSES, c.def.classe) && a(TALENTS, c.def.talent) && nombre(c.niv)); if (l.length !== s.recrues.liste.length) refaire(s.recrues, 'liste', l); }
+  for (const k of TYPES_VENDUS) for (const set in s.boutique.armes[k]) { const x = s.boutique.armes[k][set]; if (x && !(objet(x) && jets(x.jets) && QUALITES[x.q])) { delete s.boutique.armes[k][set]; n++; } }
+  const cout = (c) => objet(c) && Object.entries(c).every(([k, v]) => (['or', 'essence', ...MK].includes(k) || MATS.some((_, i) => k === 'mat' + i)) && nombre(v) && v > 0);
+  if (s.rachat) { const r = s.rachat; if (!objet(r) || !Array.isArray(r.objets) || !r.objets.every((o) => entiere(o) && nombre(o.plus) && nombre(o.id)) || !cout(r.mats) || !cout(r.gain) || !Object.keys(r.gain).length) refaire(s, 'rachat', null); }
   if (!DONJONS[s.ouvert - 1]) refaire(s, 'ouvert', Math.max(1, Math.min(DONJONS.length, Math.floor(s.ouvert)))); if (!DONJONS[s.sel]) refaire(s, 'sel', 0);
   return n;
 }
@@ -192,7 +220,7 @@ function lirePartie(texte) {
   const s = JSON.parse(texte);
   if (!s || !(s.v >= 2 && s.v <= 4) || !Array.isArray(s.heros) || !s.heros.length) throw new Error('partie illisible');
   if (!Number.isFinite(s.t)) s.t = Date.now();
-  migrer(s); if (!s.heros.every((h) => h && h.def && CLASSES[h.def.classe])) throw new Error('partie illisible');
+  migrer(s); if (!s.heros.every((h) => h && h.def && Object.hasOwn(CLASSES, h.def.classe))) throw new Error('partie illisible');
   return { s, repare: reparer(s) };
 }
 
@@ -244,6 +272,25 @@ function force(equipe, d, m = 0, remplace = {}) {
   /* Un seuil manqué écrase la force de l'équipe : ces statistiques sont indispensables. */
   const seuils = Object.entries(seuilsDe(d, m)).map(([s, v]) => { const a = moy(s), ok = Math.round(a) >= v; if (!ok) r *= Math.max(0, a / v) ** 1.5; return { s, v, a: Math.round(a), ok }; });
   return { r, brute, chance: Math.max(0, Math.min(1, (r - 0.65) / 0.4)), dur: Math.round(D.dur * Math.max(0.6, Math.min(1, 1.05 / Math.max(0.01, r)))), seuils, butin: moy('butin'), detail };
+}
+
+/* Ce qui freine le plus une équipe : la statistique indispensable la plus loin du compte, sinon les dégâts ou l'encaisse. null si tout va bien. */
+function diagnostic(f, d) {
+  const s = f.seuils.filter((x) => !x.ok).sort((a, b) => a.a / a.v - b.a / b.v)[0];
+  if (s) return { quoi: 'seuil', s: s.s, a: s.a, v: s.v, manque: s.v - s.a };
+  if (!f.detail.length || f.chance >= 1) return null;
+  return { quoi: f.detail.reduce((a, x) => a + x.v, 0) / FORCE[d].pv < f.detail.reduce((a, x) => a + x.pv, 0) / FORCE[d].att ? 'degats' : 'encaisse' };
+}
+const tenue = (h) => Object.fromEntries(Object.entries(S.heros[h].gear).map(([s, id]) => [s, S.objets[id]]));
+/* L'équipe avec laquelle un héros part, ou est parti. Seul s'il n'est dans aucune. */
+const equipeDe = (h) => (S.equipe.includes(h) ? S.equipe : (S.exp.find((e) => e.equipe.includes(h)) || { equipe: [h] }).equipe);
+/* Ce que change une pièce portée à la place de l'actuelle (o absent : on retire) : statistiques, panoplies, force et réussite. */
+function comparer(h, slot, o, d, m = 0) {
+  const g0 = tenue(h), g1 = { ...g0 }; if (o) g1[slot] = o; else delete g1[slot];
+  const a = statsHeros(h, g0), b = statsHeros(h, g1), n0 = bonusSet(g0).n, n1 = bonusSet(g1).n, eq = equipeDe(h);
+  return { ecarts: Object.keys(STATS).filter((st) => a[st] !== b[st]).map((st) => ({ st, v: b[st] - a[st] })),
+    panoplies: [...new Set([...Object.keys(n0), ...Object.keys(n1)])].map((set) => ({ set: +set, avant: n0[set] || 0, apres: n1[set] || 0 })).filter((x) => x.avant !== x.apres && Math.max(x.avant, x.apres) > 1),
+    f0: force(eq, d, m), f1: force(eq, d, m, { [h]: b }) };
 }
 
 /* ---------- Équipement rapide ---------- */
@@ -300,7 +347,8 @@ function tirage(n, p) { const sur = Math.floor(p), reste = p - sur; let t = n * 
 const niveauMoyen = (equipe) => (equipe.length ? equipe.reduce((a, h) => a + S.heros[h].niv, 0) / equipe.length : 1);
 function resoudre(e, R) {
   const D = DONJONS[e.d], gagne = hasard() < e.chance, k = (gagne ? 1 : 0.2) * (1 + 0.6 * e.m), b = k * (1 + e.butin / 100) * (1 + bonusCodex(e.d, 'butin'));
-  const gain = (c, n) => { if (n > 0) { ajouter(c, n); R.gains[c] = (R.gains[c] || 0) + n; } };
+  const gains = {}; R.retour = { d: e.d, gagne, boucle: e.boucle, gains };
+  const gain = (c, n) => { if (n > 0) { ajouter(c, n); R.gains[c] = (R.gains[c] || 0) + n; gains[c] = (gains[c] || 0) + n; } };
   R.nb++; R.change = true; gain('or', Math.floor(D.or * b * (1 + 0.1 * am('comptoir')) + hasard()));
   tableButin(e.d, e.m, e.butin, niveauMoyen(e.equipe)).forEach((x) => gain(x.k, tirage(D.tues, x.p / 100 * (gagne ? 1 : 0.2))));
   tuer(e.d, Math.ceil(D.tues * (gagne ? 1 : 0.4)));
@@ -313,11 +361,11 @@ function resoudre(e, R) {
   if (manque.length && hasard() < p) { const s = manque[Math.floor(hasard() * manque.length)]; S.plans[e.d + 1 + '-' + s] = 1; const t = `${SLOTS[s].n} ${SETS[e.d + 1].n}`; R.plans.push(t); noter(`${maj(D.boss)} laisse tomber un plan : ${t}.`); }
   const petits = petitsManquants(e.d), pp = GRANDES + e.d;
   if (petits.length && hasard() < p * PART_PETITE) { const s = petits[Math.floor(hasard() * petits.length)]; S.plans[pp + '-' + s] = 1; const t = `${SLOTS[s].n} ${SETS[pp].n}`; R.plans.push(t); noter(`Plan trouvé dans ${D.n.replace(/^L/, 'l')} : ${t}.`); }
-  if (!S.plansPlus[e.d] && hasard() < p / 3) { S.plansPlus[e.d] = 1; R.plans.push(`amélioration jusqu'à +${plusMax()}`); noter(`${maj(D.boss)} laisse tomber un plan d'amélioration : tu peux renforcer jusqu'à +${plusMax()}.`); }
+  if (!S.plansPlus[e.d] && hasard() < p / 3) { S.plansPlus[e.d] = 1; R.plans.push(`renforcement jusqu'à +${plusMax()}`); noter(`${maj(D.boss)} laisse tomber un plan de renforcement : tu peux renforcer jusqu'à +${plusMax()}.`); }
   if (!e.boucle) noter(`${D.n} : victoire.`);
   return true;
 }
-const rapportVide = () => ({ nb: 0, victoires: 0, gains: {}, faits: [], plans: [], change: false });
+const rapportVide = () => ({ nb: 0, victoires: 0, gains: {}, faits: [], plans: [], dit: [], retour: null, change: false });
 /* Fait passer le temps jusqu'à "t", page ouverte ou fermée. */
 function avancer(t) {
   /* L'horloge de l'appareil a reculé : on décale les échéances d'autant, sinon tout resterait bloqué. */

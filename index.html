@@ -9,11 +9,12 @@
 <header><div class="w"><h1>Forge of the Guild</h1><div id="res"></div></div></header>
 <div id="top"><canvas id="scene" width="216" height="64" role="img" aria-label="Ta forge : le foyer, ton forgeron à l'enclume et les aventuriers présents à la guilde"></canvas></div>
 <nav aria-label="Sections"><div class="w" id="tabs"></div></nav>
-<p id="hint" class="w"></p>
+<div id="hint" class="w"></div>
 <main id="view" class="w"></main>
-<footer><div class="w"><h2>Journal</h2><ul id="jl" aria-live="polite"></ul>
-<div class="row"><button data-a="reset">Recommencer</button></div></div></footer>
-<dialog id="dlg"></dialog>
+<footer><div class="w"><h2>Journal</h2><ul id="jl"></ul>
+<div class="row"><button data-a="exporter">Exporter ma partie</button><button data-a="importer">Importer une partie</button><button data-a="reset">Recommencer</button></div></div></footer>
+<dialog id="dlg" aria-labelledby="dt"><div class="in" id="dc"></div></dialog>
+<div id="toast"><p id="dire" role="status"></p><button id="defaire" data-a="racheter" hidden>Annuler</button></div>
 <script src="js/data.js"></script>
 <script src="js/core.js"></script>
 <script src="js/sprites.js"></script>

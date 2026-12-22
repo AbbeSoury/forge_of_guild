@@ -11,7 +11,7 @@ Ouvre `index.html` dans un navigateur. Il n'y a rien à installer ni à compiler
 - **Statistiques** : quatre éléments (terre, feu, eau et agilité), vitalité, précision, critique, quatre résistances et butin.
 - **Donjons** : seize, de 30 secondes à 12 heures. Les monstres et leur boss craignent chacun un élément, attaquent avec un autre, et le donjon exige des statistiques précises à partir du troisième.
 - **Panoplies** : trente-trois. Dix-sept grandes de cinq pièces, dont les plans tombent sur les boss, et seize petites de trois ou quatre pièces, laissées par les monstres. Les petites ont seules une amulette et une ceinture : on les mélange aux grandes. Porter plusieurs pièces d'une même panoplie donne un bonus.
-- **Équipement rapide** : un bouton met à un aventurier la meilleure tenue du stock pour le donjon choisi.
+- **Équiper vite** : un bouton met à un aventurier la meilleure tenue du stock pour le donjon choisi.
 - **Classes** : guerrier, archer, lancier, duelliste, mage, voleur, prêtre et berserker. Chacun ne porte que l'arme de sa classe. La forge produit tout sauf les arcs et les bâtons, qui s'achètent.
 - **Recrutement** : le bureau de recrutement, une amélioration de la guilde, fait venir des candidats toutes les 4 heures. Certains ont un talent.
 - **Butin** : 5 à 10 matériaux par donjon, de 0,2 % à 100 % de chance par monstre. Les butins rares montent avec la forge, la guilde et le niveau de l'équipe. Les plus rares servent à sublimer ou à éveiller une pièce.

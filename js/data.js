@@ -3,10 +3,10 @@ const SEC = 1000, MIN = 60 * SEC, HEURE = 60 * MIN;
 
 const ELEMENTS = { terre: 'Terre', feu: 'Feu', eau: 'Eau', agilite: 'Agilité' };
 const STATS = {
-  terre: { n: 'Terre', c: '#e0a35c' }, feu: { n: 'Feu', c: '#ff8f5a' }, eau: { n: 'Eau', c: '#8fdcff' }, agilite: { n: 'Agilité', c: '#ffe066' },
-  vie: { n: 'Vitalité', c: '#ff9a9a' }, precision: { n: 'Précision', c: '#9df0b8' }, critique: { n: 'Critique', c: '#f0b3ff', u: ' %' },
-  rTerre: { n: 'Résistance terre', c: '#e0a35c', u: ' %' }, rFeu: { n: 'Résistance feu', c: '#ff8f5a', u: ' %' },
-  rEau: { n: 'Résistance eau', c: '#8fdcff', u: ' %' }, rAgilite: { n: 'Résistance air', c: '#ffe066', u: ' %' },
+  terre: { n: 'Terre', c: '#ebbb6c' }, feu: { n: 'Feu', c: '#ffab80' }, eau: { n: 'Eau', c: '#8fdcff' }, agilite: { n: 'Agilité', c: '#ffe066' },
+  vie: { n: 'Vitalité', c: '#ffb3c0' }, precision: { n: 'Précision', c: '#9df0b8' }, critique: { n: 'Critique', c: '#f0b3ff', u: ' %' },
+  rTerre: { n: 'Résistance terre', c: '#ebbb6c', u: ' %' }, rFeu: { n: 'Résistance feu', c: '#ffab80', u: ' %' },
+  rEau: { n: 'Résistance eau', c: '#8fdcff', u: ' %' }, rAgilite: { n: 'Résistance agilité', c: '#ffe066', u: ' %' },
   butin: { n: 'Butin', c: '#ffd98a', u: ' %' },
 };
 const RES = { terre: 'rTerre', feu: 'rFeu', eau: 'rEau', agilite: 'rAgilite' };
@@ -62,22 +62,22 @@ const MK = Object.keys(METAUX);
 /* Panoplies : une par donjon, dont les plans tombent sur le boss. s = budget de statistiques par pièce. */
 const SETS = [
   { n: "de l'apprenti", metal: 'fer', mat: null, col: ['#c98d5a', '#8f5c37'], s: { feu: 4, vie: 7 } },
-  { n: 'du rongeur', metal: 'fer', mat: 0, col: ['#b09a8c', '#77645a'], s: { terre: 6, vie: 10, butin: 2 } },
+  { n: 'du rongeur', metal: 'fer', mat: 0, col: ['#d99a96', '#96605f'], s: { terre: 6, vie: 10, butin: 2 } },
   { n: 'du gobelin', metal: 'fer', mat: 1, col: ['#8fbf5a', '#5a8036'], s: { terre: 7.5, vie: 12, precision: 3 } },
   { n: "de l'ossuaire", metal: 'acier', mat: 2, col: ['#efe6cf', '#b3a583'], s: { feu: 9, vie: 14, rEau: 5 } },
   { n: 'de gelée', metal: 'acier', mat: 3, col: ['#7ff0c0', '#3e9c74'], s: { feu: 11, vie: 17, rEau: 6, critique: 3 } },
   { n: 'de la meute', metal: 'acier', mat: 4, col: ['#8fd3e2', '#4f8ea6'], s: { eau: 13, vie: 20, precision: 7, rAgilite: 5 } },
   { n: 'de soie', metal: 'acier', mat: 5, col: ['#a273b8', '#69447e'], s: { agilite: 19, vie: 29, precision: 11, rEau: 7 } },
-  { n: 'de la horde', metal: 'acier', mat: 6, col: ['#5e8f5a', '#3a5e3c'], s: { agilite: 23, vie: 36, precision: 12, rEau: 8, critique: 3 } },
+  { n: 'de la horde', metal: 'acier', mat: 6, col: ['#3f6e46', '#23452c'], s: { agilite: 23, vie: 36, precision: 12, rEau: 8, critique: 3 } },
   { n: 'des spectres', metal: 'mithril', mat: 7, col: ['#a5f0dc', '#4fae9d'], s: { feu: 27, vie: 41, critique: 6, rTerre: 8 } },
   { n: 'des marées', metal: 'mithril', mat: 8, col: ['#4f9fd8', '#2f659c'], s: { eau: 33, vie: 51, critique: 7, rTerre: 9 } },
-  { n: 'du titan', metal: 'mithril', mat: 9, col: ['#a99a94', '#6d5c58'], s: { eau: 39, vie: 62, rFeu: 9, precision: 9 } },
+  { n: 'du titan', metal: 'mithril', mat: 9, col: ['#8a8650', '#545130'], s: { eau: 39, vie: 62, rFeu: 9, precision: 9 } },
   { n: 'de la nuit', metal: 'mithril', mat: 10, col: ['#6b4a9c', '#40296b'], s: { eau: 47, vie: 71, rFeu: 9, precision: 11, butin: 4 } },
   { n: 'de braise', metal: 'adamant', mat: 11, col: ['#ff8a48', '#c2432a'], s: { agilite: 56, vie: 80, rFeu: 10, precision: 14, critique: 7 } },
   { n: 'des sables', metal: 'adamant', mat: 12, col: ['#f0d08a', '#b8904a'], s: { agilite: 66, vie: 98, rFeu: 10, precision: 15, critique: 7 } },
-  { n: 'du dragon', metal: 'adamant', mat: 13, col: ['#5fc48f', '#2c7d57'], s: { terre: 78, feu: 78, eau: 78, agilite: 78, vie: 130, rTerre: 8, rFeu: 8, rEau: 9, rAgilite: 8, precision: 15, critique: 8, butin: 4 } },
+  { n: 'du dragon', metal: 'adamant', mat: 13, col: ['#1f9d57', '#0e5a36'], s: { terre: 78, feu: 78, eau: 78, agilite: 78, vie: 130, rTerre: 8, rFeu: 8, rEau: 9, rAgilite: 8, precision: 15, critique: 8, butin: 4 } },
   { n: 'du regard', metal: 'orichalque', mat: 14, col: ['#ff6a8a', '#a8304f'], s: { terre: 108, vie: 165, rAgilite: 10, precision: 18, critique: 8 } },
-  { n: 'du néant', metal: 'orichalque', mat: 15, col: ['#3b3750', '#1f1c30'], s: { terre: 125, feu: 125, eau: 125, agilite: 125, vie: 210, rTerre: 10, rFeu: 10, rEau: 10, rAgilite: 10, precision: 20, critique: 9, butin: 6 } },
+  { n: 'du néant', metal: 'orichalque', mat: 15, col: ['#2f2a48', '#15112a', '#ff4fd8'], s: { terre: 125, feu: 125, eau: 125, agilite: 125, vie: 210, rTerre: 10, rFeu: 10, rEau: 10, rAgilite: 10, precision: 20, critique: 9, butin: 6 } },
 ];
 SETS.forEach((s, i) => { s.rang = i; s.slots = GRANDE; s.don = i - 1; });
 const GRANDES = SETS.length;
@@ -85,20 +85,20 @@ const GRANDES = SETS.length;
    donc on les mélange aux grandes. [nom, pièces en plus, statistiques, couleurs, matériaux communs] */
 [
   ['du vagabond', ['bottes'], { vie: 9, butin: 3 }, ['#a98a5c', '#75603f'], [16, 17]],
-  ['du chapardeur', ['bottes'], { agilite: 6, butin: 4 }, ['#6f8a5c', '#4a5f3c'], [16, 17]],
+  ['du chapardeur', ['bottes'], { agilite: 6, butin: 4 }, ['#8f5f86', '#5b3956'], [16, 17]],
   ['du fossoyeur', ['anneau'], { terre: 7, vie: 10, critique: 3 }, ['#8a7f9c', '#5a5168'], [18, 17]],
-  ['de vase', ['bottes'], { vie: 14, rEau: 5, rTerre: 5 }, ['#4fd1a0', '#2f8a68'], [19, 17]],
-  ['du trappeur', ['heaume', 'bottes'], { feu: 10, terre: 10, precision: 6 }, ['#b5744a', '#7a4a2c'], [16, 19]],
+  ['de vase', ['bottes'], { vie: 14, rEau: 5, rTerre: 5 }, ['#66702e', '#3c4219'], [19, 17]],
+  ['du trappeur', ['heaume', 'bottes'], { feu: 10, terre: 10, precision: 6 }, ['#875028', '#523014'], [16, 19]],
   ["de l'œil noir", ['anneau'], { precision: 11, critique: 6, eau: 11 }, ['#5a4a78', '#372c4c'], [18, 19]],
-  ['du brise-crâne', ['heaume', 'anneau'], { terre: 18, vie: 28, critique: 6 }, ['#8f4a3a', '#5e2c22'], [16, 18]],
+  ['du brise-crâne', ['heaume', 'anneau'], { terre: 18, vie: 28, critique: 6 }, ['#7c2c34', '#4a161e'], [16, 18]],
   ["de l'éther", ['armure'], { vie: 26, rTerre: 6, rFeu: 6, rEau: 6, rAgilite: 6 }, ['#c5e8f0', '#86aebc'], [18, 19]],
   ['de corail', ['heaume', 'anneau'], { eau: 26, feu: 26, rTerre: 7 }, ['#ff8a80', '#c2524c'], [19, 18]],
-  ['de granit', ['armure', 'bottes'], { vie: 58, rTerre: 9, rAgilite: 9 }, ['#8d9098', '#5c5f68'], [17, 16]],
+  ['de granit', ['armure', 'bottes'], { vie: 58, rTerre: 9, rAgilite: 9 }, ['#9ba0aa', '#666a75'], [17, 16]],
   ['du sang', ['anneau'], { feu: 40, vie: 58, critique: 8 }, ['#c22f45', '#7d1a2c'], [18, 16]],
   ['du phénix', ['heaume', 'armure'], { feu: 48, rFeu: 10, butin: 6 }, ['#ffb347', '#d9622a'], [17, 18]],
   ['du scarabée', ['bottes', 'anneau'], { precision: 16, butin: 8, eau: 48, vie: 70 }, ['#3fa7a0', '#23706c'], [18, 19]],
   ['du hurlement', ['heaume'], { terre: 60, feu: 60, eau: 60, agilite: 60, critique: 9 }, ['#d85a8a', '#94335a'], [16, 18]],
-  ['des étoiles', ['anneau', 'heaume'], { terre: 78, feu: 78, eau: 78, agilite: 78, precision: 19, critique: 9 }, ['#fff0a8', '#cbb45a'], [18, 19]],
+  ['des étoiles', ['anneau', 'heaume'], { terre: 78, feu: 78, eau: 78, agilite: 78, precision: 19, critique: 9 }, ['#3f58c8', '#26357f', '#ffe98a'], [18, 19]],
   ["de l'éternité", ['armure', 'bottes'], { vie: 215, rTerre: 11, rFeu: 11, rEau: 11, rAgilite: 11, precision: 14 }, ['#e6e0ff', '#a59ad0'], [18, 16]],
 ].forEach(([n, plus, s, col, communs], d) => SETS.push({ n, col, s, communs, petite: true, don: d, rang: d + 1, metal: SETS[d + 1].metal, mat: d, slots: [...plus, 'amulette', 'ceinture'] }));
 const BONUS_SET = 0.5; /* par pièce au-delà de la première */
