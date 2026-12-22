@@ -215,7 +215,7 @@ Les réglages des sections 2 et 4 ont été mesurés. Les buts ci-dessous resten
 - **Mécanique** : pour une équipe à 70 % de réussite, une parade nulle laisse au moins 45 %, une parade pleine donne au plus 90 %. Même borne pour toute équipe de 2 ou 3, quelle que soit sa composition.
 - **Rats** : réussite sans rien et avec le premier marteau à 3 points près d'aujourd'hui.
 - **Compétences** : chaque option vaut environ +1 % de force d'équipe pour un aventurier (1,5 à 2 % pour le second choix du guerrier et du prêtre). À 2 %, la partie durait quatre jours de moins, ou les équipes sans compétence étaient bloquées. Aucune option choisie plus de 70 % du temps par la meilleure équipe, sur les 16 donjons.
-- **Durée** : l'équipe de référence n'a pas de compétence. Marges de `REF` relevées de 2 à 4 % dès le donjon 4, de 4 à 7 % dès le 9, et expérience baissée de 15 % dès la tour hantée. Écart visé : un jour et demi au plus sur la durée totale.
+- **Durée** : l'équipe de référence n'a pas de compétence. Marges de `REF` relevées de 2 à 4 % dès le donjon 4 et de 4 à 7 % dès le 9. Écart visé : un jour et demi au plus sur la durée totale.
 - **Gobelins** : le boss passe à l'élément de la référence, donc ses points de vie montent d'environ 20 % alors que le joueur arrive souvent avec l'arme de feu de l'apprenti. Marge baissée (0,93 vers 0,765) pour garder la réussite actuelle avec cette tenue.
 - **Affichage** : écart de 5 points au plus avec 20 000 vrais combats quand tout est connu.
 

@@ -362,7 +362,7 @@ function parametres() {
     <section><h3>Le jeu</h3><div class="g2">${bt('avis', 'Donner mon avis')}</div></section>${bt('fermer', 'Fermer', { c: 'go' })}`); journal(); peindre();
 }
 /* Le dernier retour, gardé en haut de Donjons : pourquoi l'équipe est tombée, et le boss qu'elle vient de découvrir. Renvoie la version brève. */
-const decouverte = (x) => { if (!x.rencontre) return ''; const M = mecaConnues(x.d); return `<p class="ok">${M.l.map((y) => icoMeca(y, 2)).join('')} Boss découvert : ${M.n}. ${M.phrase}</p>`; };
+const decouverte = (x, l = x.rencontre ? [x.d] : []) => l.map((d) => { const M = mecaConnues(d); return `<p class="ok">${M.l.map((y) => icoMeca(y, 2)).join('')} Boss découvert : ${M.n}. ${M.phrase}</p>`; }).join('');
 function retenirRetour(x) {
   const g = Object.entries(x.gains), D = DONJONS[x.d], butin = `${coutTxt(Object.fromEntries(g.slice(0, 3))) || 'Pas de butin'}${g.length > 3 ? ` et ${pl(g.length - 3, 'autre')}` : ''}.`;
   const t = x.cause ? `${D.n}. ${x.cause.texte}` : `${D.n}, ${x.gagne ? 'victoire' : `équipe tombée ${salleTxt(x.d, x.salle)}`}.`;
@@ -486,7 +486,7 @@ function fenetreObjet(h, slot, vue = 'changer', tout = false) {
 }
 /* Les options d'une compétence. Le premier choix est gratuit, en changer se paie. */
 function fenetreComp(h, rang) {
-  const p = optionsComp(h, cible(), cibleM())[rang], est = estimee(cible()), sens = (o) => (pct(o.avant) === pct(o.apres) ? `Réussite${est} inchangée, ${pct(o.apres)}` : `<b class="${o.apres > o.avant ? 'ok' : 'no'}">Réussite${est} ${fleche(pct(o.avant), pct(o.apres))}</b>`);
+  const p = optionsComp(h, cible(), cibleM(), rang)[rang], est = estimee(cible()), sens = (o) => (pct(o.avant) === pct(o.apres) ? `Réussite${est} inchangée, ${pct(o.apres)}` : `<b class="${o.apres > o.avant ? 'ok' : 'no'}">Réussite${est} ${fleche(pct(o.avant), pct(o.apres))}</b>`);
   ouvrir(`<h2>Compétence ${de(def(h).n)}</h2><p>${p.choix ? `En changer coûte <b class="or">${nb(p.cout.or)} or</b>.` : "Ce choix est gratuit. En changer plus tard coûtera de l'or."}</p>
     ${p.options.map((o) => `<div class="li comp"><div><b class="nom">${o.n}</b><p>${o.t}</p><small>${o.pris ? `Réussite${est} en ce moment ${pct(o.avant)}` : sens(o)}</small></div>${o.pris ? bt('', 'Choisie', { off: 1 }) : bt(`comp:${h}:${rang}:${o.cle}`, `Choisir<small>${p.cout.or ? `${nb(p.cout.or)} or` : 'gratuit'}</small>`, { c: 'go', off: !peutPayer(p.cout) })}</div>`).join('')}${manqueTxt(p.cout)}
     <p class="soft">${pourQui(h)}${enRoute(h) ? ' En donjon : le choix compte au prochain départ.' : ''}</p>${bt('fermer', 'Fermer')}`);
@@ -526,7 +526,7 @@ function fenetreEquiper(id) {
 function rapport(R, ms) {
   const x = R.retour; if (x) { retenirRetour(x); if (onglet === 'donjons') afficher(); }
   if (!R.nb && !R.faits.length) return;
-  ouvrir(`<h2>Pendant ton absence</h2><p>Durée : ${duree(ms)}.</p>${R.nb ? `<p>${pl(R.nb, 'expédition')}, dont ${R.victoires} réussie${R.victoires > 1 ? 's' : ''}.</p>${x.cause ? `<p>Dernière expédition, ${min1(DONJONS[x.d].n)}. ${x.cause.texte}</p>` : ''}${decouverte(x)}<p>Butin : <b class="or">${coutTxt(R.gains) || 'rien'}</b></p>` : ''}${R.recits.length ? `<div class="recit">${R.recits.map((x) => `<p><b>${DONJONS[x.d].n}${x.quoi === 'victoire' ? ', victoire' : ', nouveau donjon'}</b><br>${x.texte}</p>`).join('')}</div>` : ''}${R.poincons.length ? `<p class="or">${ico('poincon')} Ton poinçon est posé : ${R.poincons.map((d) => min1(DONJONS[d].n)).join(', ')}.</p>` : ''}${R.plans.length ? `<p class="ok">Plans trouvés : ${R.plans.join(', ')}.</p>` : ''}${R.faits.length ? `<p>Pièces terminées : ${R.faits.join(', ')}.</p>` : ''}${bt('fermer', 'Reprendre le marteau', { c: 'go' })}`);
+  ouvrir(`<h2>Pendant ton absence</h2><p>Durée : ${duree(ms)}.</p>${R.nb ? `<p>${pl(R.nb, 'expédition')}, dont ${R.victoires} réussie${R.victoires > 1 ? 's' : ''}.</p>${x.cause ? `<p>Dernière expédition, ${min1(DONJONS[x.d].n)}. ${x.cause.texte}</p>` : ''}${decouverte(x, R.rencontres)}<p>Butin : <b class="or">${coutTxt(R.gains) || 'rien'}</b></p>` : ''}${R.recits.length ? `<div class="recit">${R.recits.map((x) => `<p><b>${DONJONS[x.d].n}${x.quoi === 'victoire' ? ', victoire' : ', nouveau donjon'}</b><br>${x.texte}</p>`).join('')}</div>` : ''}${R.poincons.length ? `<p class="or">${ico('poincon')} Ton poinçon est posé : ${R.poincons.map((d) => min1(DONJONS[d].n)).join(', ')}.</p>` : ''}${R.plans.length ? `<p class="ok">Plans trouvés : ${R.plans.join(', ')}.</p>` : ''}${R.faits.length ? `<p>Pièces terminées : ${R.faits.join(', ')}.</p>` : ''}${bt('fermer', 'Reprendre le marteau', { c: 'go' })}`);
 }
 const HERO_INTRO = (i) => ({ habit: HABITS[HEROS[i].classe], ...HEROS[i], arme: CLASSES[HEROS[i].classe].arme });
 const intro = () => ouvrir(`<h2>Bienvenue à la guilde</h2><div class="row">${img(sprite(FORGERON), 4)}${img(heros(HERO_INTRO(0)), 4)}${img(heros(HERO_INTRO(1)), 4)}</div><p>Te voilà forgeron de la guilde. Un escalier s'est ouvert sous la cave et le feu de ta forge baisse : équipe la guilde et va voir ce qui l'aspire. Brune et Éloi descendent avec ce que tu forges, et leur butin te sert à forger mieux. La forge et les expéditions continuent quand la page est fermée.</p>${bt('fermer', 'Allumer la forge', { c: 'go' })}`);
