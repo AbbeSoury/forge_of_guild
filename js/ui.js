@@ -32,8 +32,8 @@ const stTxt = (st, v) => `<span style="color:${STATS[st].c}">${nb(v)}${STATS[st]
 /* Dit ce qu'il manque pour payer ; vide si on peut. */
 const manqueTxt = (c, debut = 'Il manque') => { const m = manqueCout(c); return Object.keys(m).length ? `<small class="no">${debut} ${coutTxt(m)}</small>` : ''; };
 
-let onglet, choix, fiche, lot = 1, message, volet, filtre, tri = 'rang', lotQ = 0, lotIds = [], vus, pour, djOuvert, dernierRetour;
-const auDebut = () => { onglet = 'forge'; choix = { set: 0, slot: 'arme', type: 'marteau', facon: 'equilibree', lent: false }; fiche = 0; message = ''; volet = 'pieces'; filtre = 'tout'; vus = TRANCHE; pour = null; djOuvert = false; dernierRetour = ''; };
+let onglet, choix, fiche, lot = 1, message, volet, filtre, tri = 'rang', lotQ = 0, lotIds = [], vus, pour, djOuvert, dernierRetour, comptoir;
+const auDebut = () => { onglet = 'forge'; choix = { set: 0, slot: 'arme', type: 'marteau', facon: 'equilibree', lent: false }; fiche = 0; message = ''; volet = 'pieces'; comptoir = 'acheter'; filtre = 'tout'; vus = TRANCHE; pour = null; djOuvert = false; dernierRetour = ''; };
 const TRANCHE = 30, TRIS = { rang: { n: 'Rang', f: (a, b) => SETS[b.set].rang - SETS[a.set].rang || jetMoyen(b) - jetMoyen(a) }, qualite: { n: 'Qualité', f: (a, b) => b.q - a.q || jetMoyen(b) - jetMoyen(a) }, recent: { n: 'Plus récent', f: (a, b) => b.id - a.id } };
 auDebut();
 /* Donjon pour lequel on équipe : celui choisi dans Donjons, sauf si le joueur en vise un autre dans Aventuriers. */
@@ -136,11 +136,11 @@ const ECRANS = {
     <section class="box suite"><h2>Améliorer la forge</h2>${Object.keys(AMELIOS).filter((k) => AMELIOS[k].g === 'forge' && (k !== 'etabli' || am(k) || faconsOuvertes())).map(rangAmelio).join('')}<p class="li">Renforcement des pièces : jusqu'à <b class="or">+${plusMax()}</b>. Les boss gardent d'autres plans de renforcement.</p></section></div>`;
   },
   stock() {
-    const total = Object.keys(S.objets).length, nLibres = libres().length, r = S.rachat;
+    const total = Object.keys(S.objets).length, nLibres = libres().length;
     const tete = `<div class="g2">${bt('volet:pieces', `Équipements<small>${pl(total, 'pièce')}</small>`, { on: volet === 'pieces' })}${bt('volet:mats', 'Matériaux<small>à vendre</small>', { on: volet === 'mats' })}</div>
-    <div class="box annule ${r ? '' : 'rien'}">${r ? `<p>Dernière ${r.fonte ? 'fonte' : 'vente'} : ${cessionTxt(r)}${manqueTxt(r.gain, 'Pour annuler, il manque')}</p>${bt('racheter', `Annuler<small>rendre ${coutTxt(r.gain)}</small>`, { off: !peutPayer(r.gain) })}` : '<p class="soft">Ta dernière vente ou fonte pourra s\'annuler ici.</p>'}</div>`;
+    ${annulable()}`;
     if (volet === 'mats') return `${tete}<section class="box"><h2>Matériaux</h2>${choixLot(['1', '10', '100', 'tout'], 'Vendre par')}
-      ${Object.keys(PRIX).filter((k) => enVente(k) || stock(k)).map((k) => { const n = lot === 'tout' ? stock(k) : Math.min(lot, stock(k)); return `<div class="li mat">${pastille(k)}<div><b>${maj(nomRes(k))}</b><small class="soft">${matRare(k) ? 'Rare, ' : ''}${nb(prixVente(k))} or l'unité</small></div><b class="qte">${nb(stock(k))}</b>${bt('vendre:' + k, n ? `Vendre ${nb(n)}<small>+${nb(n * prixVente(k))} or</small>` : 'Vendre<small>aucun en stock</small>', { off: !n })}</div>`; }).join('')}
+      ${venteMats(true)}
       <div class="li mat essence">${pastille('essence')}<div><b>Essence</b><small class="soft">Vient des pièces fondues. Elle sert à retremper une ligne d'une pièce.</small></div><b class="qte">${nb(S.essence)}</b></div></section>`;
     const L = Object.values(S.objets).filter((o) => filtre === 'tout' || o.slot === filtre).map((o) => ({ o, h: porteur(o.id) })).sort((a, b) => (a.h >= 0) - (b.h >= 0) || TRIS[tri].f(a.o, b.o) || b.o.id - a.o.id);
     const l = piecesLot(lotQ, filtre === 'tout' ? undefined : filtre);
@@ -157,36 +157,37 @@ const ECRANS = {
     const sets = SETS.slice(0, GRANDES).map((_, i) => i).filter(armeDebloquee).reverse(), porte = (k) => S.heros.some((_, h) => def(h).arme === k), types = [...TYPES_VENDUS].sort((a, b) => porte(b) - porte(a));
     const article = (type, set) => { const j = S.boutique.armes[type][set], o = { set, slot: 'arme', type, plus: 0, ...j }; return `<div class="li obj">${icone('arme', set, 2.5, type)}<div><b>${nomObjet(o)}</b>${j ? `${lignesObjet(o)}<small>${qualiteTxt(o)}</small>` : '<br><span class="soft">Vendu, attends le prochain arrivage</span>'}</div>${j ? bt(`arme:${type}:${set}:${j.q}`, `Acheter<small>${nb(PRIX_ARME[set])} or${S.or < PRIX_ARME[set] ? `<br>il manque ${nb(PRIX_ARME[set] - S.or)}` : ''}</small>`, { off: S.or < PRIX_ARME[set], c: 'go' }) : ''}</div>`; };
     return `<section class="box"><div class="face">${img(heros(MARCHAND), 5)}<div><h2>La boutique</h2><p>« Arcs, bâtons et matériaux, sans descendre à la cave. Forcément, ça se paie. Les plus rares ? Va les chercher. »</p><p>Tu as <b class="or">${nb(S.or)} or</b>. Nouvel arrivage d'armes dans <span data-arrivage></span>.</p></div></div></section>
-    <div class="two"><div class="pile">${types.map((type) => `<section class="box"><h2>${ARMES_TYPES[type].n}s</h2><p class="soft">${maj(porteursDe(type))}. Impossible à forger. Bats un boss pour voir arriver l'arme de sa panoplie.</p>${sets.map((set) => article(type, set)).join('')}</section>`).join('')}</div>
+    <div class="g2">${bt('comptoir:acheter', 'Acheter<small>armes et matériaux</small>', { on: comptoir !== 'vendre' })}${bt('comptoir:vendre', 'Vendre<small>matériaux et équipements</small>', { on: comptoir === 'vendre' })}</div>
+    ${comptoir === 'vendre' ? venteBoutique() : `<div class="two"><div class="pile">${types.map((type) => `<section class="box"><h2>${ARMES_TYPES[type].n}s</h2><p class="soft">${maj(porteursDe(type))}. Impossible à forger. Bats un boss pour voir arriver l'arme de sa panoplie.</p>${sets.map((set) => article(type, set)).join('')}</section>`).join('')}</div>
     <section class="box"><h2>Matériaux</h2>${choixLot(['1', '10', '100'], 'Acheter par')}<p class="soft">D'autres matériaux arrivent quand tu découvres de nouveaux donjons.</p>
-      ${Object.keys(PRIX).filter(enVente).map((k) => { const n = lotAchat(k); return `<div class="li mat">${pastille(k)}<div><b>${maj(nomRes(k))}</b><small class="soft">${nb(PRIX[k])} or l'unité</small></div><span class="qte soft">stock ${nb(stock(k))}</span>${bt('acheter:' + k, `Acheter ${n}<small>${nb(n * PRIX[k])} or${S.or < n * PRIX[k] ? `<br>il manque ${nb(n * PRIX[k] - S.or)}` : ''}</small>`, { off: S.or < n * PRIX[k] })}</div>`; }).join('')}</section></div>`;
+      ${Object.keys(PRIX).filter(enVente).map((k) => { const n = lotAchat(k); return `<div class="li mat">${pastille(k)}<div><b>${maj(nomRes(k))}</b><small class="soft">${nb(PRIX[k])} or l'unité, revendu ${nb(prixVente(k))}</small></div><span class="qte soft">stock ${nb(stock(k))}</span>${bt('acheter:' + k, `Acheter ${n}<small>${nb(n * PRIX[k])} or${S.or < n * PRIX[k] ? `<br>il manque ${nb(n * PRIX[k] - S.or)}` : ''}</small>`, { off: S.or < n * PRIX[k] })}</div>`; }).join('')}</section></div>`}`;
   },
   donjons() {
     const d = S.sel, D = DONJONS[d]; S.equipe = S.equipe.filter((h) => !enRoute(h)); S.selM = Math.min(S.selM, S.menace[d]);
-    const m = S.selM, f = estimer(S.equipe, d, m), plein = S.exp.length >= expMax(), manque = plansManquants(d), seul = S.equipe.length > 0, g = seul && diagnostic(f, d);
+    const m = S.selM, f = estimer(S.equipe, d, m), plein = S.exp.length >= expMax(), seul = S.equipe.length > 0, g = seul && diagnostic(f, d);
     const est = estimee(d), faible = S.victoires[0] && f.chance < 1 && S.equipe.map((h) => ({ h, p: pointFaible(h, d, m) })).filter((x) => x.p).sort((a, b) => b.p.gain - a.p.gain)[0], poincon = S.menace[d] >= MENACE_MAX || S.poincons[d];
-    const table = tableButin(d, m, f.butin || 0, niveauMoyen(S.equipe)), petits = petitsManquants(d), voyages = [...S.exp].sort((a, b) => a.equipe[0] - b.equipe[0]);
+    const table = tableButin(d, m, f.butin || 0, niveauMoyen(S.equipe)), voyages = [...S.exp].sort((a, b) => a.equipe[0] - b.equipe[0]);
     const sv = seuilsDe(d, m), k = (1 + 0.6 * m) * (1 + bonusCodex(d, 'butin'));
     const cause = !g ? '' : g.quoi === 'seuil' ? `${STATS[g.s].n} : ${nb(g.a)} sur ${nb(g.v)}${STATS[g.s].u || ''}, il manque ${nb(g.manque)}.` : g.quoi === 'degats' ? "Ce sont surtout les dégâts qui manquent." : "C'est surtout l'encaisse qui manque.";
-    const attente = !S.heros.some((_, h) => !enRoute(h)) ? 'Tous tes aventuriers sont en donjon.' : 'Choisis au moins un aventurier.', suivant = [...S.exp].sort((a, b) => a.fin - b.fin)[0];
+    const attente = !S.heros.some((_, h) => !enRoute(h)) ? 'Tous tes aventuriers sont en donjon.' : 'Choisis au moins un aventurier.', suivant = [...S.exp].sort((a, b) => retourPrevu(a) - retourPrevu(b))[0];
     const places = Math.max(0, expMax() - voyages.length);
-    const voyage = (e) => (e ? `<div class="voyage"><div class="tete"><p><b>${DONJONS[e.d].n}${e.m ? `, menace ${e.m}` : ''}</b><span>Retour dans <span data-reste="${e.equipe[0]}"></span></span><span>Réussite${estimee(e.d)} ${pct(e.vue)}</span></p>${bt('boucle:' + e.equipe[0], `Enchaîner\u00a0: ${e.boucle ? 'oui' : 'non'}`, { on: e.boucle })}</div><canvas class="run" data-run="${e.equipe[0]}" width="180" height="50" role="img" aria-label="${equipeTxt(e.equipe)} : l'équipe avance dans le donjon"></canvas><div class="bar avance"><i data-avance="${e.equipe[0]}"></i></div></div>` : `<div class="voyage vide"><div class="tete"><p><b>Expédition libre</b><span>${places > 1 ? `${places} équipes peuvent partir` : 'Une équipe peut partir'}</span></p></div><div class="run"></div></div>`);
+    const voyage = (e) => (e ? `<div class="voyage"><div class="tete"><p><b>${DONJONS[e.d].n}${e.m ? `, menace ${e.m}` : ''}</b><span>Retour dans <span data-reste="${e.equipe[0]}"></span></span><span>Réussite${estimee(e.d)} ${pct(e.vue)}</span><span data-vie="${e.equipe[0]}"></span></p>${bt('boucle:' + e.equipe[0], `Enchaîner\u00a0: ${e.boucle ? 'oui' : 'non'}`, { on: e.boucle })}</div><canvas class="run" data-run="${e.equipe[0]}" width="180" height="50" role="img" aria-label="${equipeTxt(e.equipe)} : l'équipe avance dans le donjon"></canvas><div class="bar avance"><i data-avance="${e.equipe[0]}"></i></div></div>` : `<div class="voyage vide"><div class="tete"><p><b>Expédition libre</b><span>${places > 1 ? `${places} équipes peuvent partir` : 'Une équipe peut partir'}</span></p></div><div class="run"></div></div>`);
     return `<div class="colle"><section class="box"><h2>En cours</h2><div class="voyages ${voyages.length > 1 ? 'serre' : ''}">${Array.from({ length: Math.max(expMax(), voyages.length) }, (_, i) => voyage(voyages[i])).join('')}</div>
       <p class="retour soft">${dernierRetour ? `Dernier retour : ${dernierRetour}` : "Le butin du dernier retour s'affichera ici."}</p></section>
-    <div class="two"><section class="box djs ${djOuvert ? 'ouvert' : ''}"><h2>Donjons</h2>${bt('djs', `${img(spriteMonstre(D.mob), 2.5)}<span>${D.n}<small>${djOuvert ? 'Replier la liste' : 'Changer de donjon'}</small></span>`, { c: 'dj changer', x: `aria-expanded="${djOuvert}"` })}<div class="liste">${DONJONS.map((x, i) => i < S.ouvert ? bt('dj:' + i, `${img(spriteMonstre(x.mob), 2.5)}<span>${x.n}<small>Niveau conseillé ${x.niv}, ${duree(x.dur)}, ${pl(S.victoires[i] || 0, 'victoire')}${S.poincons[i] ? ', poinçon posé' : ''}</small></span>`, { c: 'dj', on: i === d }) : i === S.ouvert ? bt('', `???<small>Bats ${DONJONS[i - 1].boss} pour le trouver</small>`, { off: 1 }) : '').join('')}</div></section>
+    <div class="two"><section class="box djs ${djOuvert ? 'ouvert' : ''}"><h2>Donjons</h2>${bt('djs', `${img(spriteMonstre(D.mob), 2.5)}<span>${D.n}<small>${djOuvert ? 'Replier la liste' : 'Changer de donjon'}</small></span>`, { c: 'dj changer', x: `aria-expanded="${djOuvert}"` })}<div class="liste">${DONJONS.map((x, i) => i < S.ouvert ? bt('dj:' + i, `${img(spriteMonstre(x.mob), 2.5)}<span>${x.n}<small>Niveau conseillé ${x.niv}, ${duree(x.dur)}, ${pl(S.victoires[i] || 0, 'victoire')}, plans ${nbPlans(i).trouves}/${nbPlans(i).total}${S.poincons[i] ? ', poinçon posé' : ''}</small></span>`, { c: 'dj', on: i === d }) : i === S.ouvert ? bt('', `???<small>Bats ${DONJONS[i - 1].boss} pour le trouver</small>`, { off: 1 }) : '').join('')}</div></section>
     <section class="box" id="fiche-dj"><div class="face">${img(spriteMonstre(D.mob), 3)}${img(spriteMonstre(D.mob, { boss: true }), 2)}<h2>${D.n}</h2></div>
       ${!S.victoires[d] && recit(d, 'decouverte') ? `<p class="recit">${recit(d, 'decouverte')}</p>` : ''}
       ${seul ? `<div class="bilan"><p class="gros"><b class="or">${pct(f.chance)}</b> de réussite${est}</p>${est ? '<p class="soft">Le codex ne sait pas encore tout de ce donjon.</p>' : ''}${cause ? `<p class="${f.chance < 1 ? 'no' : ''}">${cause}</p>${g.quoi === 'seuil' ? '<p class="soft">Une statistique indispensable qui manque affaiblit fortement l\'équipe, mais ne lui interdit pas de partir.</p>' : ''}` : '<p class="ok">Ton équipe est prête.</p>'}
-        <p class="soft">Force${est} ${nb(f.r * 100)}, il en faut 105 pour réussir à coup sûr. La force compare les dégâts et l'encaisse de l'équipe à ce donjon.</p></div>${faible ? faibleTxt(faible.p, faible.h, true) : ''}` : `<p class="soft">${attente}</p>`}
+        <p class="soft">Force${est} ${nb(f.r * 100)}, vers 110 la victoire est presque sûre. La force compare les dégâts et l'encaisse de l'équipe à ce donjon. Chaque combat a sa part de hasard : l'équipe perd quand tous ses aventuriers sont à terre.</p></div>${faible ? faibleTxt(faible.p, faible.h, true) : ''}` : `<p class="soft">${attente}</p>`}
       <p>${infosMonstre(d)}</p>
       <div><h3>Équipe (${EQUIPE_MAX} au maximum)</h3><div class="g3 sous">${S.heros.map((x, h) => bt('eq:' + h, `${img(portrait(h), 2.5)}${def(h).n}<small>${enRoute(h) ? 'en donjon' : maj(def(h).job) + ' ' + x.niv}</small>`, { on: S.equipe.includes(h), off: enRoute(h) })).join('')}</div></div>
       ${seul ? `${choixBut()}${bt('vite', `Équiper vite toute l'équipe<small>${S.but === 'butin' ? 'pour le butin de ce donjon' : 'avec le meilleur du stock pour ce donjon'}</small>`)}` : ''}
       ${S.menace[d] ? `<div><h3>Menace</h3><p class="soft">Plus dur, mais plus de butin et d'expérience.</p><div class="g5 sous">${Array.from({ length: S.menace[d] + 1 }, (_, i) => bt('menace:' + i, i || 'Normal', { on: i === m })).join('')}</div>${poincon ? `<p class="sous">${ico(S.poincons[d] ? 'poincon' : ICONES.poinconVide ? 'poinconVide' : '')} ${S.poincons[d] ? 'Ton poinçon est posé ici.' : `Une victoire en menace ${MENACE_MAX} pose ton poinçon ici.`}</p>` : ''}</div>` : ''}
       ${Object.keys(sv).length ? `<div><h3>Indispensable, en moyenne dans l'équipe</h3>${Object.entries(sv).map(([s, v]) => { const x = f.seuils.find((y) => y.s === s); return `<p>${STATS[s].n} : ${x ? `<b class="${x.ok ? 'ok' : 'no'}">${nb(x.a)}</b> sur ` : ''}${nb(v)}${STATS[s].u || ''}${x ? x.ok ? ' <span class="ok">(atteint)</span>' : ` <span class="no">(il manque ${nb(x.v - x.a)})</span>` : ''}</p>`; }).join('')}</div>` : ''}
+      ${plansDonjon(d, f.butin)}
       ${seul ? pli('forces', "Dégâts et encaisse de l'équipe", `<p class="soft">L'encaisse est la vitalité, renforcée par la résistance à l'attaque de ce donjon.</p>${f.detail.map((x) => `<p>${def(x.h).n} : ${nb(x.mob.v)} dégâts${palier(d, 'faible') ? ' ' + stEl(x.mob.e) : ''}${!palier(d, 'boss') || x.mob.e === x.boss.e && Math.round(x.mob.v) === Math.round(x.boss.v) ? '' : `, ${nb(x.boss.v)} ${stEl(x.boss.e)} contre le boss`}. Encaisse ${nb(x.pv)}</p>`).join('')}`) : ''}
       ${pli('butin', `Butin : ${nb(D.or * k * (1 + 0.1 * am('comptoir')))} or et ${table.length} matériaux possibles`, `<p class="soft">Chance par monstre tué, ${D.tues} monstres par victoire. Les butins rares, en jaune, montent avec la forge, la guilde et le niveau de l'équipe : ×${bonusRare(niveauMoyen(S.equipe)).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} en ce moment.</p>
         ${table.map((x) => `<div class="drop">${pastille(x.k)}<span>${maj(nomRes(x.k))}${x.base < RARE ? ' <small class="soft">rare</small>' : ''}</span><b class="${x.base < RARE ? 'or' : ''}">${chance(x.p)}</b></div>`).join('')}`)}
-      <p>${bossTxt(d)} : ${manque.length ? `il reste ${pl(manque.length, 'plan')} de la panoplie ${SETS[d + 1].n} (${pct(chancePlan(d, f.butin))} de chance par victoire)` : `panoplie ${SETS[d + 1].n} complète`}${S.plansPlus[d] ? '' : `${manque.length ? ', et' : ', il reste'} un plan de renforcement`}.<br>Les monstres : ${petits.length ? `il reste ${pl(petits.length, 'plan')} de la petite panoplie ${SETS[GRANDES + d].n} (${pct(chancePlan(d, f.butin) * PART_PETITE)} par victoire)` : `petite panoplie ${SETS[GRANDES + d].n} complète`}.</p>
       <p class="soft">Enchaîner : l'équipe repart toute seule à chaque retour, jusqu'à ${ENCHAINE_MAX / HEURE} h sans nouvelles de toi.</p></section></div>
     <div class="barre ${plein ? 'partie' : ''}" id="barre" tabindex="-1" role="group" aria-label="Envoyer l'équipe">${plein ? `<div><p class="ok">C'est parti : ${DONJONS[suivant.d].n}</p><p>${S.exp.length > 1 ? 'Premier retour' : 'Retour'} dans <span data-reste="${suivant.equipe[0]}"></span>${am('cartes') < AMELIOS.cartes.max ? `<small class="soft">Une équipe de plus : améliore la salle des cartes.</small>` : ''}</p></div>${am('cartes') < AMELIOS.cartes.max ? bt('aller:guilde', 'Voir la guilde') : ''}`
       : `<div>${seul ? `<p><b>${D.n}${m ? `, menace ${m}` : ''}</b></p><p>Réussite${est} <b class="or">${pct(f.chance)}</b>, durée <b class="or">${duree(f.dur)}</b></p>` : `<p><b>${D.n}</b></p><p>${attente}</p>`}</div><div class="envoi">${bt('partir:1', 'Envoyer et enchaîner', { c: 'go', off: !seul })}${bt('partir:0', 'Envoyer une fois', { off: !seul })}</div>`}</div></div>`;
@@ -230,6 +231,20 @@ function poincons() {
   return `<section class="box"><h2>${maitreGuilde() ? 'Maître de la guilde' : 'Tes poinçons'}</h2><p><b class="or">${n} sur ${DONJONS.length}</b>. Une victoire en menace ${MENACE_MAX} pose ton poinçon sur le donjon. Bonus en ce moment : <b class="ok">maîtrise +${POINCON_MAITRISE * n}</b> et <b class="ok">+${Math.round(POINCON_LIGNES * n * 100)} %</b> sur toutes tes pièces.</p>
     <div class="poincons">${DONJONS.map(place).join('')}</div>${fini ? bt('bilan', 'Revoir la victoire<small>et le bilan de ta partie</small>') : ''}</section>`;
 }
+/* La boutique rachète tout, toujours moins cher qu'elle ne vend. */
+function venteBoutique() {
+  const L = libres().filter(cessible).sort((a, b) => prixObjet(a) - prixObjet(b) || b.id - a.id);
+  const piece = (o) => `<div class="li obj">${icone(o.slot, o.set, 2.5, o.type, o)}<div><b>${nomObjet(o)}</b><small>${qualiteTxt(o)}</small></div>${bt('vendreobj:' + o.id, `Vendre<small>+${nb(prixObjet(o))} or</small>`)}</div>`;
+  return `${annulable()}<div class="two"><section class="box"><h2>Matériaux</h2>${choixLot(['1', '10', '100', 'tout'], 'Vendre par')}${venteMats() || '<p>Aucun matériau à vendre.</p>'}</section>
+    <section class="box"><h2>Équipements</h2><p class="soft">Les pièces libres, de la moins chère à la plus chère. Les pièces portées, verrouillées ou en route n'y sont pas.</p>${L.slice(0, vus).map(piece).join('') || '<p>Aucune pièce à vendre.</p>'}${L.length > vus ? bt('vus', `Voir la suite<small>${pl(L.length - vus, 'autre')}</small>`) : ''}${bt('aller:stock:pieces', 'Vendre ou fondre en lot<small>dans le stock</small>')}</section></div>`;
+}
+/* Les plans d'un donjon : ceux du boss, ceux des monstres et le renforcement, trouvés ou non. */
+const nbPlans = (d) => { const total = SETS[d + 1].slots.length + SETS[GRANDES + d].slots.length + 1; return { total, trouves: total - plansManquants(d).length - petitsManquants(d).length - (S.plansPlus[d] ? 0 : 1) }; };
+function plansDonjon(d, butin) {
+  const n = nbPlans(d), p = chancePlan(d, butin), carte = (ok, dessin, nom) => `<div class="plan ${ok ? 'la' : ''}">${dessin}<span>${nom}</span><small>${ok ? 'trouvé' : 'à trouver'}</small></div>`;
+  const groupe = (set, qui, c) => { const m = manquants(set).length; return `<p><b>Panoplie ${SETS[set].n}</b>, ${qui}<small class="soft">${m ? `${connus(set)} sur ${SETS[set].slots.length}, ${pct1(c)} de chance d'un nouveau plan par victoire` : 'complète'}</small></p><div class="plansdj">${SETS[set].slots.map((k) => carte(S.plans[set + '-' + k], icone(k, set, 2.5), SLOTS[k].n)).join('')}</div>`; };
+  return `<div class="pile plansd"><h3>Plans : ${n.trouves} trouvés sur ${n.total}</h3>${groupe(d + 1, 'sur le boss', p)}${groupe(GRANDES + d, 'sur les monstres', p * PART_PETITE)}<p class="${S.plansPlus[d] ? 'ok' : ''}">Plan de renforcement : ${S.plansPlus[d] ? 'trouvé' : `à trouver, ${pct1(p / 3)} par victoire`}</p></div>`;
+}
 const inconnu = (n) => `<span class="soft">inconnu (${nb(n)} à tuer)</span>`;
 const infosMonstre = (d) => {
   const D = DONJONS[d], f = palier(d, 'faible'), b = palier(d, 'boss'), reste = (id) => PALIERS.find((p) => p.id === id).n - S.codex[d];
@@ -239,6 +254,12 @@ const OMBRE = Object.fromEntries(Object.keys(PAL).map((k) => [k, '#0c2a2e']));
 const MARCHAND = { cheveux: '#8b8f9c', habit: ['#7b4a8c', '#4f2d63'], barbe: 1, sansArme: 1 };
 const chance = (p) => p.toLocaleString('fr-FR', { maximumFractionDigits: p < 1 ? 2 : p < 10 ? 1 : 0 }) + ' %';
 const pastille = (k) => img(spriteMat(k), 3);
+const venteMats = (tous) => Object.keys(PRIX).filter((k) => stock(k) || (tous && enVente(k))).map((k) => { const n = lot === 'tout' ? stock(k) : Math.min(lot, stock(k)); return `<div class="li mat">${pastille(k)}<div><b>${maj(nomRes(k))}</b><small class="soft">${matRare(k) ? 'Rare, ' : ''}${nb(prixVente(k))} or l'unité${PRIX[k] && enVente(k) ? `, ${nb(PRIX[k])} à l'achat` : ''}</small></div><b class="qte">${nb(stock(k))}</b>${bt('vendre:' + k, n ? `Vendre ${nb(n)}<small>+${nb(n * prixVente(k))} or</small>` : 'Vendre<small>aucun en stock</small>', { off: !n })}</div>`; }).join('');
+/* La dernière vente ou fonte, à annuler. */
+function annulable() {
+  const r = S.rachat;
+  return `<div class="box annule ${r ? '' : 'rien'}">${r ? `<p>Dernière ${r.fonte ? 'fonte' : 'vente'} : ${cessionTxt(r)}${manqueTxt(r.gain, 'Pour annuler, il manque')}</p>${bt('racheter', `Annuler<small>rendre ${coutTxt(r.gain)}</small>`, { off: !peutPayer(r.gain) })}` : '<p class="soft">Ta dernière vente ou fonte pourra s\'annuler ici.</p>'}</div>`;
+}
 const lotAchat = () => (lot === 'tout' ? 100 : lot);
 const choixLot = (l, t) => `<div class="row"><b>${t}</b>${l.map((n) => bt('lot:' + n, n, { on: String(l.includes('tout') ? lot : lotAchat()) === n })).join('')}</div>`;
 const stEl = (e) => `<b style="color:${STATS[e].c}">${STATS[e].n.toLowerCase()}</b>`;
@@ -305,7 +326,7 @@ function journal() {
 /* Ce que le temps vient d'apporter. Une équipe qui enchaîne ne prévient que si elle trouve un plan : son butin s'affiche dans Donjons. */
 function annoncer(R) {
   const x = R.retour, l = [...R.dit];
-  if (x) { const g = Object.entries(x.gains), t = `${DONJONS[x.d].n}, ${x.gagne ? 'victoire' : 'équipe repoussée'}. ${coutTxt(Object.fromEntries(g.slice(0, 3))) || 'Pas de butin'}${g.length > 3 ? ` et ${pl(g.length - 3, 'autre')}` : ''}.`; dernierRetour = t; if (!x.boucle || R.recits.length || R.poincons.length) l.push(t); }
+  if (x) { const g = Object.entries(x.gains), t = `${DONJONS[x.d].n}, ${x.gagne ? 'victoire' : `équipe tombée ${salleTxt(x.d, x.salle)}`}. ${coutTxt(Object.fromEntries(g.slice(0, 3))) || 'Pas de butin'}${g.length > 3 ? ` et ${pl(g.length - 3, 'autre')}` : ''}.`; dernierRetour = t; if (!x.boucle || R.recits.length || R.poincons.length) l.push(t); }
   l.push(...R.recits.filter((y) => y.quoi === 'victoire').map((y) => y.texte), ...R.poincons.map((d) => `Ton poinçon est posé : ${min1(DONJONS[d].n)}.`));
   if (R.plans.length) l.push(`Plan trouvé : ${R.plans.join(', ')}.`);
   if (l.length) dire(l.slice(-3).join(' '));
@@ -354,29 +375,40 @@ function dessinerForge(t) {
   const presents = S.heros.map((_, h) => h).filter((h) => !enRoute(h)), ecart = Math.min(20, 104 / Math.max(1, presents.length - 1));
   presents.forEach((h, i) => { x.drawImage(portrait(h), Math.round(90 + i * ecart), 40 + (i % 2) * 4 - (!calme.matches && Math.floor(t / 420 + h * 1.7) % 4 === 0 ? 1 : 0)); });
 }
+/* La salle où un aventurier tombe : il y reste à terre, puis l'équipe continue sans lui. */
+const chute = (e, i) => combatDe(e).salles.findIndex((l) => l[l.length - 1].pv[i] <= 0);
 function dessinerRun(cv, e, t) {
-  const x = cv.getContext('2d'), p = Math.min(0.999, (t - e.debut) / (e.fin - e.debut)), D = DONJONS[e.d], L = 180, HT = 50;
-  const salle = Math.floor(p * 5), u = p * 5 - salle, marche = u < 0.25, boss = salle === 4, pas2 = calme.matches ? 0 : Math.floor(t / 180), dec = Math.round((salle + Math.min(1, u / 0.25)) * 90);
+  const x = cv.getContext('2d'), E = etatCombat(e, t), { salle, u } = E, D = DONJONS[e.d], L = 180, HT = 50;
+  const marche = u < 0.25, boss = salle === SALLES - 1, pas2 = calme.matches ? 0 : Math.floor(t / 180), dec = Math.round((salle + Math.min(1, u / 0.25)) * 90);
   decorDonjon(x, D.mob, L, HT, dec, pas2);
-  const tour = Math.floor(t / 450) % (e.equipe.length + 1), frappe = !marche && !calme.matches && t % 450 < 180;
-  e.equipe.forEach((h, i) => x.drawImage(portrait(h), 6 + (e.equipe.length - 1 - i) * 21 + (frappe && tour === i ? 7 : 0), 27 - (marche && (pas2 + i) % 2 ? 1 : 0)));
+  /* Ceux qui tiennent debout frappent à tour de rôle, puis les monstres ; un aventurier à zéro reste à terre. */
+  const debout = e.equipe.map((_, i) => i).filter((i) => E.pv[i] > 0), fini = marche || E.monstres <= 0 || !debout.length, tour = Math.floor(t / 450) % (debout.length + 1), frappe = !fini && !calme.matches && t % 450 < 180, riposte = frappe && tour === debout.length;
+  const jauge = (X, Y, l, v, c) => { rect(x, '#1c1420', X, Y, l + 2, 4); if (v > 0) rect(x, c, X + 1, Y + 1, Math.max(1, Math.round(l * v)), 2); }, teinte = (v) => (v > 0.5 ? '#6fdc8c' : v > 0.25 ? '#ffd95a' : '#ff7b6a');
+  e.equipe.forEach((h, i) => {
+    const P = portrait(h), X = 6 + (e.equipe.length - 1 - i) * 21, a = E.pv[i] > 0;
+    if (a) x.drawImage(P, X + (frappe && debout[tour] === i ? 7 : 0), 27 - (marche && (pas2 + i) % 2 ? 1 : 0));
+    else if (E.salle === chute(e, i)) { x.save(); x.globalAlpha = 0.75; x.translate(X, 47); x.rotate(-Math.PI / 2); x.drawImage(P, 0, 0); x.restore(); }
+    if (a) jauge(X, 21, 14, E.pv[i], teinte(E.pv[i]));
+  });
   const M = spriteMonstre(D.mob, { boss, retourne: true, pose: (pas2 >> 2) % 2 }), vol = D.mob === 'chauvesouris' && !boss ? 8 : 0, n = boss ? 1 : 2, app = marche ? Math.round((1 - u / 0.25) * 90) : 0;
   x.imageSmoothingEnabled = false;
   for (let i = 0; i < n; i++) {
-    if (!boss && i === 1 && u > 0.6) continue;
-    const mx = (boss ? 112 : 104 + i * 30) + app - (frappe && tour === e.equipe.length ? 7 : 0) + (frappe && tour < e.equipe.length && i === 0 ? 2 : 0), my = 45 - M.height - vol;
+    if (E.monstres <= 0 || (!boss && i === 1 && E.monstres <= 0.5)) continue;
+    const mx = (boss ? 112 : 104 + i * 30) + app - (riposte ? 7 : 0) + (frappe && !riposte && i === 0 ? 2 : 0), my = 45 - M.height - vol;
     x.drawImage(M, mx, my);
   }
-  if (!marche) { const v = 1 - (u - 0.25) / 0.75; rect(x, '#1c1420', 108, 2, 52, 4); rect(x, '#ff7b6a', 109, 3, Math.max(0, 50 * v), 2); }
-  for (let i = 0; i < 5; i++) rect(x, i < salle ? '#9df0b8' : i === salle ? '#ffd95a' : '#1c1420', 6 + i * 6, 3, 4, 3);
+  if (!marche) jauge(108, 2, 50, E.monstres, '#ff7b6a');
+  jauge(6, 2, 50, E.vie, teinte(E.vie));
+  for (let i = 0; i < SALLES; i++) rect(x, i < salle ? '#9df0b8' : i === salle ? '#ffd95a' : '#1c1420', 6 + i * 6, 8, 4, 3);
 }
 /* Seulement ce qui bouge, pour ne pas gêner les clics. */
 function vivant() {
   const t = Date.now(), f = S.file[0]; dessinerForge(t);
   if (f && $('fbar')) { $('fbar').style.width = f.fait / f.besoin * 100 + '%'; $('freste').textContent = duree(f.besoin - f.fait); }
   const voyageAvec = (h) => S.exp.find((x) => x.equipe[0] === +h);
-  document.querySelectorAll('[data-reste]').forEach((e) => { const x = voyageAvec(e.dataset.reste); if (x) e.textContent = duree(x.fin - t); });
-  document.querySelectorAll('[data-avance]').forEach((e) => { const x = voyageAvec(e.dataset.avance); if (x) e.style.width = Math.min(100, (t - x.debut) / (x.fin - x.debut) * 100) + '%'; });
+  document.querySelectorAll('[data-reste]').forEach((e) => { const x = voyageAvec(e.dataset.reste); if (x) e.textContent = duree(retourPrevu(x) - t); });
+  document.querySelectorAll('[data-vie]').forEach((e) => { const x = voyageAvec(e.dataset.vie); if (!x) return; const E = etatCombat(x, t), txt = `${E.salle === SALLES - 1 ? 'Boss' : `Salle ${E.salle + 1}/${SALLES}`}, vie ${E.vie > 0 ? Math.max(1, Math.round(E.vie * 100)) : 0}\u00a0%`; if (e.textContent !== txt) e.textContent = txt; });
+  document.querySelectorAll('[data-avance]').forEach((e) => { const x = voyageAvec(e.dataset.avance); if (x) e.style.width = Math.min(100, (t - x.debut) / x.dur * 100) + '%'; });
   document.querySelectorAll('[data-commandes]').forEach((e) => { e.textContent = duree(S.commandes.fin - t); });
   document.querySelectorAll('[data-candidats]').forEach((e) => { e.textContent = duree(S.recrues.fin - t); });
   document.querySelectorAll('[data-arrivage]').forEach((e) => { e.textContent = duree(S.boutique.fin - t); });
@@ -409,7 +441,7 @@ function fenetreObjet(h, slot, vue = 'changer', tout = false) {
   const dehors = Object.values(S.objets).filter((x) => x.slot === slot && peutPorter(h, x) && porteur(x.id) < 0 && !disponible(x, h));
   const changer = () => `<p class="soft">${pourQui(h)}</p>${o ? `<div class="row"><p class="x">Porte en ce moment : <b>${nomObjet(o)}</b></p>${bt(`retirer:${h}:${slot}`, 'Retirer')}</div>` : "<p>Rien d'équipé.</p>"}
     ${L.slice(0, tout ? undefined : 12).map(({ x, c: e }) => `<div class="li obj">${icone(slot, x.set, 2.5, x.type, x)}<div><b>${nomObjet(x)}</b><small>${qualiteTxt(x)}</small>${ecartsTxt(e)}</div>${bt(`mettre:${h}:${x.id}`, 'Équiper')}</div>`).join('') || `<p>Aucune autre pièce libre${slot === 'arme' ? ` parmi ${ARMES_TYPES[def(h).arme].pluriel.replace('des', 'les')}` : ''}.</p>`}
-    ${dehors.length ? `<p class="soft">En route avec une autre équipe : ${dehors.slice(0, 3).map((x) => `${nomObjet(x)}, revient dans ${duree(voyageDe(x.id).fin - S.t)}`).join(' ; ')}${dehors.length > 3 ? ` ; et ${pl(dehors.length - 3, 'autre')}` : ''}.</p>` : ''}
+    ${dehors.length ? `<p class="soft">En route avec une autre équipe : ${dehors.slice(0, 3).map((x) => `${nomObjet(x)}, revient dans ${duree(retourPrevu(voyageDe(x.id)) - S.t)}`).join(' ; ')}${dehors.length > 3 ? ` ; et ${pl(dehors.length - 3, 'autre')}` : ''}.</p>` : ''}
     ${!tout && L.length > 12 ? bt('toutvoir', `Voir la suite<small>${pl(L.length - 12, 'autre')}, moins utiles ici</small>`) : ''}${slot === 'arme' && !ARMES_TYPES[def(h).arme].forge ? bt('aller:boutique', 'Voir la boutique') : ''}`;
   const ameliorer = () => `<div class="box"><p class="soft">Retremper : tu choisis la ligne, sa nouvelle valeur est tirée au sort dans la fourchette de la qualité, en mieux ou en pire. L'essence vient des pièces fondues.</p>
     ${Object.keys(o.jets).map((st) => `<div class="row li"><span class="x">${stTxt(st, valeurLigne(o, st))} <small class="soft">de ${nb(valeurLigne(o, st, QUALITES[o.q].jets[0]))} à ${nb(valeurLigne(o, st, QUALITES[o.q].jets[1]))}</small></span>${bt(`retremper:${o.id}:${st}`, `Retremper<small>${coutTxt(cr)}</small>`, { off: !peutPayer(cr) })}</div>`).join('')}${manqueTxt(cr)}</div>
@@ -524,14 +556,14 @@ const ACTIONS = {
   },
   lotgo: (quoi) => { const r = ceder(lotIds, quoi === 'fondre'); lotIds = []; dlg.close(); if (r) annonceRachat(r); },
   equipersur: (id) => { if (S.objets[id] && porteur(+id) < 0) fenetreEquiper(+id); return 1; }, poser: (h, id) => { dlg.close(); porter(h, id); },
-  volet: (k) => { volet = k; }, vus: () => { vus += TRANCHE; },
+  volet: (k) => { volet = k; }, comptoir: (k) => { comptoir = k; vus = TRANCHE; }, vus: () => { vus += TRANCHE; },
   djs: () => { djOuvert = !djOuvert; }, dj: (d) => { S.sel = +d; S.selM = 0; pour = null; const plie = djOuvert; djOuvert = false; if (plie) apres = () => { $('fiche-dj').scrollIntoView(); const b = parCle('djs', $('view')); if (b.getClientRects().length) b.focus({ preventScroll: true }); }; }, menace: (m) => { S.selM = +m; },
   eq: (h) => { h = +h; S.equipe = S.equipe.includes(h) ? S.equipe.filter((x) => x !== h) : [...S.equipe, h].slice(-EQUIPE_MAX); },
   partir: (b, sur) => {
     if (sur) dlg.close(); if (S.exp.length >= expMax() || !S.equipe.length || S.equipe.some(enRoute)) return 0;
     const f = estimer(S.equipe, S.sel, S.selM), D = DONJONS[S.sel];
     if (!sur && f.chance < 0.2) { confirmer(`${pct(f.chance)} de réussite${estimee(S.sel)}`, `<p>${maj(equipeTxt(S.equipe))} ${S.equipe.length > 1 ? 'ont' : 'a'} toutes les chances d'échouer dans ${min1(D.n)}. Un échec rapporte peu : environ un cinquième du butin et moins de la moitié de l'expérience.</p><p>Personne n'est blessé et rien n'est perdu, sauf ${duree(f.dur)}.</p>`, `partir:${b}:oui`, 'Envoyer quand même', 'Mieux préparer'); return 1; }
-    const eq = [...S.equipe]; partir(S.sel, S.selM, eq, b === '1', Date.now()); const e = S.exp[S.exp.length - 1]; dire(`C'est parti ! ${equipeTxt(eq)} dans ${min1(D.n)}, retour dans ${duree(e.fin - e.debut)}.`); apres = () => $('barre').focus({ preventScroll: true }); return 0;
+    const eq = [...S.equipe]; partir(S.sel, S.selM, eq, b === '1', Date.now()); const e = S.exp[S.exp.length - 1]; dire(`C'est parti ! ${equipeTxt(eq)} dans ${min1(D.n)}, retour dans ${duree(e.dur)}.`); apres = () => $('barre').focus({ preventScroll: true }); return 0;
   },
   boucle: (h) => { const e = S.exp.find((x) => x.equipe[0] === +h); if (e) e.boucle = !e.boucle; }, fiche: (h) => { fiche = +h; },
   pas: () => { pas = pas === 1 ? 5 : pas === 5 ? 25 : 1; },
@@ -552,7 +584,7 @@ const ACTIONS = {
     const s = importee.s; confirmer('Remplacer ta partie ?', `<p>Partie du ${new Date(s.t).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })} : <b class="or">${nb(s.or)} or</b>, ${s.heros.map((h) => `${h.def.n} niveau ${h.niv}`).join(', ')}, ${pl(s.ouvert, 'donjon')} découvert${s.ouvert > 1 ? 's' : ''}.</p>${importee.repare ? '<p class="no">Il manquait des morceaux : cette partie a été réparée.</p>' : ''}<p>${gele ? 'Elle prendra la place de la partie illisible.' : "Ta partie actuelle sera remplacée. Exporte-la d'abord si tu veux y revenir."}</p>`, 'remplacer', 'Remplacer', 'Annuler'); return 1;
   },
   remplacer: () => { remplacer(); },
-  aller: (k, x) => { onglet = k; vus = TRANCHE; if (k === 'heros' && x) fiche = +x; if (k === 'donjons' && x) { S.sel = +x; S.selM = S.menace[x]; pour = null; djOuvert = false; } if (k === 'forge' && x && x !== 'commandes') choix = { ...choix, set: 0, slot: 'arme', type: x, facon: 'equilibree' }; if (x === 'commandes') ouverts.add(x); dlg.close(); const ou = x === 'commandes' ? x : k === 'donjons' && x ? 'fiche-dj' : ''; apres = () => { if (ou && $(ou)) { $(ou).scrollIntoView(); if (x === 'commandes') parCle('#commandes>summary', $('view')).focus({ preventScroll: true }); } else haut(); }; }, lot: (n) => { lot = n === 'tout' ? 'tout' : +n; },
+  aller: (k, x) => { onglet = k; vus = TRANCHE; if (k === 'heros' && x) fiche = +x; if (k === 'stock' && x) volet = x; if (k === 'donjons' && x) { S.sel = +x; S.selM = S.menace[x]; pour = null; djOuvert = false; } if (k === 'forge' && x && x !== 'commandes') choix = { ...choix, set: 0, slot: 'arme', type: x, facon: 'equilibree' }; if (x === 'commandes') ouverts.add(x); dlg.close(); const ou = x === 'commandes' ? x : k === 'donjons' && x ? 'fiche-dj' : ''; apres = () => { if (ou && $(ou)) { $(ou).scrollIntoView(); if (x === 'commandes') parCle('#commandes>summary', $('view')).focus({ preventScroll: true }); } else haut(); }; }, lot: (n) => { lot = n === 'tout' ? 'tout' : +n; },
   acheter: (k) => { const n = lotAchat(k); if (acheter(k, n)) dire(`Acheté : ${nb(n)} ${nomRes(k, n)}. Il te reste ${nb(S.or)} or.`); },
   vendre: (k, sur) => {
     const n = Math.min(stock(k), lot === 'tout' ? Infinity : lot); if (!n) return 0;
@@ -566,7 +598,7 @@ const ACTIONS = {
   plus: (id) => { const o = S.objets[id], c = coutPlus(o); if (o.plus < plusMax() && peutPayer(c)) { payer(c); o.plus++; dire(`Renforcée : ${nomObjet(o)}.`); } return 2; },
   retremper: (id, st) => { const o = S.objets[id], a = valeurLigne(o, st); if (retremper(o, st)) dire(`${STATS[st].n} : ${fleche(nb(a), nb(valeurLigne(o, st)))}.`); return 2; },
   mettre: (h, id) => { porter(h, id); return 2; },
-  retirer: (h, s) => { const o = S.objets[S.heros[h].gear[s]]; delete S.heros[h].gear[s]; if (o) { const v = voyageDe(o.id); dire(v ? `Retiré : ${nomObjet(o)}. La pièce est en route, elle revient dans ${duree(v.fin - Date.now())}.` : `Retiré : ${nomObjet(o)}, de retour au stock.`); } return 2; },
+  retirer: (h, s) => { const o = S.objets[S.heros[h].gear[s]]; delete S.heros[h].gear[s]; if (o) { const v = voyageDe(o.id); dire(v ? `Retiré : ${nomObjet(o)}. La pièce est en route, elle revient dans ${duree(retourPrevu(v) - Date.now())}.` : `Retiré : ${nomObjet(o)}, de retour au stock.`); } return 2; },
 };
 /* Double clic : ces gestes dépensent ou détruisent, et la liste bouge sous le doigt. Le second clic ne compte pas.
    Vendre des matériaux peut se répéter, mais pas glisser sur la ligne voisine. */
