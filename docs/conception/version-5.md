@@ -15,7 +15,7 @@ Une façon **ajoute ou retire au poids `p` de l'emplacement**, sans le multiplie
 | `FACONS` | Renforce | Affaiblit | Sert à |
 | --- | --- | --- | --- |
 | `equilibree` | rien | rien | défaut |
-| `tranchante` | elem +0,25 | vie -0,25 | celui qui frappe |
+| `tranchante` | elem +0,20 | vie -0,25 | celui qui frappe |
 | `massive` | vie +0,25 | elem -0,25 | celui qui encaisse |
 | `gardienne` | res +0,15 | elem -0,25 | résistance indispensable |
 | `precise` | precision et critique +0,35 | vie -0,25 | précision ou critique indispensable |
@@ -82,8 +82,8 @@ Trois commandes, renouvelées toutes les 4 heures comme la boutique (`fin = t + 
 
 | Pièces portées | 2 | 3 | 4 | 5 |
 | --- | --- | --- | --- | --- |
-| Grande | 0,7 | 1,3 | 1,7 | 2 |
-| Petite | 0,7 | 1,4 | 2,1 | |
+| Grande | 0,7 | 1,3 | 1,95 | 2 |
+| Petite | 0,7 | 2 | 2,7 | |
 
   Personne ne perd rien. Trois pièces d'une grande et deux d'une autre valent cinq pièces, et la cinquième pièce (+0,3) rivalise avec la troisième d'une petite (+0,7).
 - **Archer** : +10 en précision, puis +1 % de critique par tranche de 12 en précision. **Œil vif** : +8 en précision et +3 % de critique. **Âme de héros** reste tel quel : 6 % de chance au mieux et six fois le prix, c'est le gros lot.
@@ -132,7 +132,7 @@ Noms propres à trouver : Roi des rats (comique), Seigneur de guerre, Dame blanc
 - Meilleures tenues : au moins 30 % avec moins de cinq pièces d'une même grande panoplie.
 - Commandes : au plus 25 % de l'or gagné. Éclats : 8 à 12 pièces menées au chef-d'œuvre par partie, sur 21 portées.
 - Établi : 3 000 or et 60 acier ; 20 000 et 60 mithril ; 90 000 et 250 mithril ; 250 000 et 120 adamant.
-- **Risque** : la menace 4 multiplie la difficulté par 8,35. D'après une estimation à la main, la citadelle en menace 4 est hors de portée d'une équipe au maximum. Viser 50 à 70 % de réussite avec 12 poinçons et la panoplie du néant au maximum ; premier levier, le +1 % par poinçon.
+- **Menaces** : la difficulté est multipliée par 1,7, 2,4, 3,1 puis 3,8 (`MENACE_DUR`). L'ancienne règle montait à 8,35 et rendait la citadelle en menace 4 impossible. Viser 50 à 70 % de réussite avec 12 poinçons et la panoplie du néant au maximum.
 
 ## 5. Par métier
 

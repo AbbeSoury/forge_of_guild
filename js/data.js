@@ -33,7 +33,7 @@ const ARMES_TYPES = {
 /* Façon choisie à l'enclume. p : s'ajoute au poids de l'emplacement, en plus ou en moins, sans jamais créer de ligne. */
 const FACONS = {
   equilibree: { n: 'équilibrée', p: {} },
-  tranchante: { n: 'tranchante', p: { elem: 0.25, vie: -0.25 } },
+  tranchante: { n: 'tranchante', p: { elem: 0.2, vie: -0.25 } },
   massive: { n: 'massive', p: { vie: 0.25, elem: -0.25 } },
   gardienne: { n: 'gardienne', p: { res: 0.15, elem: -0.25 } },
   precise: { n: 'précise', p: { precision: 0.35, critique: 0.35, vie: -0.25 } },
@@ -112,7 +112,7 @@ const GRANDES = SETS.length;
   ["de l'éternité", ['armure', 'bottes'], { vie: 215, rTerre: 11, rFeu: 11, rEau: 11, rAgilite: 11, precision: 14 }, ['#e6e0ff', '#a59ad0'], [18, 16]],
 ].forEach(([n, plus, s, col, communs], d) => SETS.push({ n, col, s, communs, petite: true, don: d, rang: d + 1, metal: SETS[d + 1].metal, mat: d, slots: [...plus, 'amulette', 'ceinture'] }));
 /* Bonus de panoplie selon le nombre de pièces portées, en part du budget d'une pièce. */
-const BONUS_GRANDE = [0, 0, 0.7, 1.3, 1.7, 2], BONUS_PETITE = [0, 0, 0.7, 1.4, 2.1];
+const BONUS_GRANDE = [0, 0, 0.7, 1.3, 1.95, 2], BONUS_PETITE = [0, 0, 0.7, 2, 2.7];
 
 /* Qualité tirée au sort à la fin de la forge. jets : fourchette des statistiques. poids : chance de départ.
    La maîtrise de la forge déplace les chances vers le bas du tableau. */
@@ -164,7 +164,7 @@ const DONJONS = [
   { n: 'Le camp des gobelins', mob: 'gobelin', nom: 'Gobelin', boss: 'le Chef gobelin', dur: MIN, niv: 3, faible: 'terre', faibleBoss: 'feu', resiste: null, att: 'feu', seuils: {}, xp: 9, or: 12, metal: { fer: 6 }, mat: 3, plan: 0.2, tues: 6 },
   { n: 'La crypte oubliée', mob: 'os', nom: 'Squelette', boss: "le Seigneur d'os", dur: 2 * MIN, niv: 5, faible: 'terre', faibleBoss: 'terre', resiste: 'eau', att: 'eau', seuils: { vie: 60 }, xp: 16, or: 24, metal: { fer: 5, acier: 4 }, mat: 3, plan: 0.2, tues: 8 },
   { n: 'Les égouts gluants', mob: 'gelee', nom: 'Gelée', boss: 'la Gelée mère', dur: 4 * MIN, niv: 8, faible: 'feu', faibleBoss: 'feu', resiste: 'terre', att: 'eau', seuils: { rEau: 28 }, xp: 38, or: 52, metal: { fer: 4, acier: 5 }, mat: 4, plan: 0.2, tues: 10 },
-  { n: 'Le bois aux loups', mob: 'loup', nom: 'Loup des brumes', boss: 'la Mère de la meute', dur: 8 * MIN, niv: 11, faible: 'feu', faibleBoss: 'terre', resiste: 'eau', att: 'eau', seuils: { rEau: 35 }, xp: 75, or: 110, metal: { acier: 8 }, mat: 4, plan: 0.22, tues: 12 },
+  { n: 'Le bois aux loups', mob: 'loup', nom: 'Loup des brumes', boss: 'la Mère de la meute', dur: 8 * MIN, niv: 11, faible: 'feu', faibleBoss: 'terre', resiste: 'eau', att: 'eau', seuils: { rEau: 33 }, xp: 75, or: 110, metal: { acier: 8 }, mat: 4, plan: 0.22, tues: 12 },
   { n: 'Le nid de soie', mob: 'araignee', nom: 'Araignée', boss: 'la Tisseuse', dur: 18 * MIN, niv: 16, faible: 'eau', faibleBoss: 'feu', resiste: 'terre', att: 'agilite', seuils: { precision: 37, rAgilite: 24 }, xp: 210, or: 300, metal: { acier: 12 }, mat: 6, plan: 0.3, tues: 20 },
   { n: 'La palissade des orcs', mob: 'orc', nom: 'Orc', boss: 'le Seigneur de guerre', dur: 30 * MIN, niv: 20, faible: 'agilite', faibleBoss: 'eau', resiste: 'feu', att: 'terre', seuils: { vie: 319, precision: 65 }, xp: 400, or: 560, metal: { acier: 16 }, mat: 7, plan: 0.35, tues: 26 },
   { n: 'La tour hantée', mob: 'spectre', nom: 'Spectre', boss: 'la Dame blanche', dur: 45 * MIN, niv: 24, faible: 'agilite', faibleBoss: 'feu', resiste: 'terre', att: 'eau', seuils: { precision: 80, rEau: 39 }, xp: 640, or: 870, metal: { acier: 14, mithril: 9 }, mat: 9, plan: 0.4, tues: 35 },
@@ -217,9 +217,9 @@ const RECITS = [
 /* Avant la version 4 il n'y avait que 8 donjons : place de chacun dans la liste actuelle. */
 const ANCIENS_DONJONS = [0, 2, 4, 5, 7, 9, 11, 13];
 /* Points de vie et attaque des donjons, calculés par "node test/calibrer.js". */
-const FORCE = [{ pv: 29, att: 72 }, { pv: 192, att: 346 }, { pv: 374, att: 564 }, { pv: 466, att: 1152 }, { pv: 621, att: 1642 }, { pv: 570, att: 1707 }, { pv: 727, att: 1395 }, { pv: 1189, att: 3519 }, { pv: 1694, att: 4495 }, { pv: 2048, att: 9648 }, { pv: 2008, att: 8100 }, { pv: 2132, att: 10602 }, { pv: 3919, att: 15462 }, { pv: 4248, att: 18678 }, { pv: 6472, att: 20673 }, { pv: 8784, att: 24977 }];
+const FORCE = [{ pv: 29, att: 72 }, { pv: 190, att: 413 }, { pv: 374, att: 662 }, { pv: 519, att: 1181 }, { pv: 694, att: 1758 }, { pv: 570, att: 1707 }, { pv: 727, att: 1395 }, { pv: 1189, att: 3519 }, { pv: 1694, att: 4495 }, { pv: 2048, att: 9648 }, { pv: 2008, att: 8100 }, { pv: 2132, att: 10602 }, { pv: 3919, att: 15462 }, { pv: 4055, att: 17829 }, { pv: 6236, att: 19921 }, { pv: 8137, att: 23137 }];
 
-const MENACE_MAX = 4;
+const MENACE_MAX = 4, MENACE_DUR = [1, 1.7, 2.4, 3.1, 3.8]; /* difficulté multipliée à chaque menace */
 const EQUIPE_MAX = 3, ENCHAINE_MAX = 12 * HEURE;
 const FILE_BASE = 6, FILE_ETABLI = 3, LENT_DUREE = 8, LENT_MAITRISE = 40; /* file de forge, et forge lente */
 const POINCON_MAITRISE = 2, POINCON_LIGNES = 0.01; /* bonus permanents de chaque poinçon */
