@@ -1,0 +1,47 @@
+# Vérifie les règles à chaque pull request, puis met le jeu en ligne à chaque arrivée sur main.
+# La mise en ligne demande que GitHub Pages soit activé : Settings > Pages > Source : GitHub Actions.
+name: Mise en ligne
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regles:
+    name: Règles du jeu
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: node test/regles.js
+      - run: node test/nuage.js
+  publier:
+    name: Publier le jeu
+    needs: regles
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      # Seul le jeu part en ligne. Le numéro de version évite qu'un navigateur mélange anciens et nouveaux scripts.
+      - name: Assembler le site
+        run: |
+          mkdir site
+          cp -r index.html style.css partage.png js site/
+          sed -i -E "s#(src|href)=\"(js/[a-z]+\.js|style\.css)\"#\1=\"\2?v=${GITHUB_SHA::8}\"#" site/index.html
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@v5

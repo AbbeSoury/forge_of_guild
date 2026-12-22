@@ -3,6 +3,15 @@
 <title>Forge of the Guild</title>
 <meta name="claude:search" content="Jeu idle en français, en pixel art, où l'on est le forgeron d'une guilde d'aventuriers. On trouve des plans sur les boss, on forge des panoplies à statistiques variables, on répartit les points des héros et on envoie des équipes dans seize donjons de 30 secondes à 12 heures, même page fermée. Décor bleu-vert et feu orange. Incremental game, blacksmith idle RPG.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Tu es le forgeron d'une guilde d'aventuriers. Forge leur équipement, envoie-les dans seize donjons et reviens chercher le butin. Gratuit, dans le navigateur.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Forge of the Guild">
+<meta property="og:description" content="Tu es le forgeron d'une guilde d'aventuriers. Forge leur équipement, envoie-les dans seize donjons et reviens chercher le butin.">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://abbesoury.github.io/forge_of_guild/">
+<meta property="og:image" content="https://abbesoury.github.io/forge_of_guild/partage.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%230c2a2e' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23bfdcd6' d='M2 5h12v2h-2v1h-2v2h1v2H5v-2h1V8H4V7H2z'/%3E%3Cpath fill='%23ff9a4d' d='M6 3h4v1H6z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Pixelify+Sans:wght@600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head><body>
@@ -12,7 +21,7 @@
 <div id="hint" class="w"></div>
 <main id="view" class="w"></main>
 <footer><div class="w"><h2>Journal</h2><ul id="jl"></ul>
-<div class="row"><button id="compte" data-a="compte" hidden>Sauvegarder en ligne</button><button data-a="exporter">Exporter ma partie</button><button data-a="importer">Importer une partie</button><button data-a="reset">Recommencer</button></div></div></footer>
+<div class="row"><button id="compte" data-a="compte" hidden>Sauvegarder en ligne</button><button data-a="avis">Donner mon avis</button><button data-a="exporter">Exporter ma partie</button><button data-a="importer">Importer une partie</button><button data-a="reset">Recommencer</button></div></div></footer>
 <dialog id="dlg" aria-labelledby="dt"><div class="in" id="dc"></div></dialog>
 <div id="toast"><p id="dire" role="status"></p><button id="defaire" data-a="racheter" hidden>Annuler</button></div>
 <script src="js/data.js"></script>
