@@ -73,6 +73,7 @@ function heros(def, pieces = {}) {
   if (def.barbe) x.drawImage(sprite(BARBE, t), 0, 2);
   if (pieces.heaume) x.drawImage(sprite(CASQUE, { c: pieces.heaume[0], d: pieces.heaume[1] }), 0, 2);
   if (def.longs) x.drawImage(sprite(LONGS, t), 0, 2);
+  if (def.sansArme) return (cache[cle] = cv);
   const w = pieces.arme || ['#b08a63', '#7d5c3e'];
   x.drawImage(sprite(ARMES[def.arme], { c: w[0], d: w[1], w: pieces.arme ? '#fdf6e3' : '#cfae88' }), 15, 3);
   x.fillStyle = PAL.o; x.fillRect(14, 12, 3, 3); x.fillStyle = PAL.s; x.fillRect(15, 12, 2, 2);

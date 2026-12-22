@@ -1,16 +1,16 @@
 /* Simule un joueur du début jusqu'au dragon pour vérifier la courbe de progression.
-   Usage : node test/simuler.js [qualité de frappe 0-1] [visites par jour] [graine] */
-const [q = '.7', visites = '5', graine = '1'] = process.argv.slice(2);
+   Usage : node test/simuler.js [visites par jour] [graine] */
+const [visites = '5', graine = '1'] = process.argv.slice(2);
 require('./charger')(`
 (() => {
   let g = ${+graine} * 7919; hasard = () => { g = (g * 1664525 + 1013904223) % 4294967296; return g / 4294967296; };
-  const Q = ${+q}, VIS = ${+visites}; let t = 0; S = nouvellePartie(0); const jalons = [];
+  const VIS = ${+visites}; let t = 0; S = nouvellePartie(0); const jalons = [], arcs = [];
   const txt = (ms) => ms < HEURE ? Math.round(ms / MIN) + ' min' : ms < 48 * HEURE ? (ms / HEURE).toFixed(1) + ' h' : (ms / HEURE / 24).toFixed(1) + ' j';
   const actifs = () => S.heros.map((_, i) => i).slice(0, 3);
   /* équiper ce qui améliore le plus la force contre le donjon d */
   const equiper = (d) => {
     const eq = actifs();
-    for (let tour = 0; tour < 3; tour++) for (const h of eq) for (const slot in SLOTS) for (const o of libres(slot)) {
+    for (let tour = 0; tour < 3; tour++) for (const h of eq) for (const slot in SLOTS) for (const o of libres(slot).filter((x) => peutPorter(h, x))) {
       const r0 = force(eq, d).r, av = S.heros[h].gear[slot]; S.heros[h].gear[slot] = o.id;
       if (force(eq, d).r <= r0) { if (av === undefined) delete S.heros[h].gear[slot]; else S.heros[h].gear[slot] = av; }
     }
@@ -23,11 +23,13 @@ require('./charger')(`
     eq.forEach((h) => { const H = S.heros[h], el = DONJONS[cible].faible; while (H.pts > 0) { const s = H.pts % 2 ? 'vie' : el; H.alloc[s] = (H.alloc[s] || 0) + 1; H.pts--; } });
     equiper(cible);
     for (const o of libres()) if (o.set < cible - 2 || (o.set === cible - 2 && libres(o.slot).filter((x) => x.set === o.set).length > 3)) { for (const [k, v] of Object.entries(gainFonte(o))) ajouter(k, v); delete S.objets[o.id]; }
+    /* arc de l'archer : seulement à la boutique */
+    for (let set = Math.min(cible, 8); set >= 0; set--) { const o = S.objets[S.heros[1].gear.arme]; if (S.boutique.arcs[set] && !Object.values(S.objets).some((x) => x.type === 'arc' && x.set >= set) && S.or >= PRIX_ARC[set] && acheterArc(set)) arcs.push(set); }
     /* forger la meilleure panoplie connue, puis renforcer */
-    for (let set = Math.min(cible, 8); set >= Math.max(0, cible - 1); set--) for (const slot in SLOTS) if (forgeable(set, slot)) {
-      const deja = S.file.filter((f) => f.slot === slot && f.set >= set).length;
-      let besoin = eq.filter((h) => { const o = S.objets[S.heros[h].gear[slot]]; return !o || o.set < set; }).length - deja;
-      while (besoin-- > 0 && S.file.length < 6 && lancerForge(set, slot)) { const f = S.file[S.file.length - 1]; f.q = Q; if (Q > .6) f.besoin *= .6; }
+    for (let set = Math.min(cible, 8); set >= Math.max(0, cible - 1); set--) for (const slot in SLOTS) for (const type of slot === 'arme' ? ['marteau', 'lance'] : [undefined]) if (forgeable(set, slot)) {
+      const deja = S.file.filter((f) => f.slot === slot && f.type === type && f.set >= set).length;
+      let besoin = eq.filter((h) => { if (type && HEROS[h].arme !== type) return false; const o = S.objets[S.heros[h].gear[slot]]; return !o || o.set < set; }).length - deja;
+      while (besoin-- > 0 && S.file.length < 6 && lancerForge(set, slot, type));
     }
     for (let n = 0; n < 9; n++) for (const h of eq) for (const id of Object.values(S.heros[h].gear)) { const o = S.objets[id]; if (o.set >= cible - 1 && o.plus === n && o.plus < plusMax() && peutPayer(coutPlus(o))) { payer(coutPlus(o)); o.plus++; } }
     S.exp = S.exp.filter((e) => !e.boucle || false);
@@ -48,5 +50,5 @@ require('./charger')(`
     avancer(t);
     if (S.ouvert > ouvert || S.victoires[7]) { ouvert = S.ouvert; jalons.push((S.victoires[7] ? 'FIN' : 'donjon ' + S.ouvert) + ' ' + txt(t) + ' (niv ' + S.heros.slice(0, 3).map((h) => h.niv).join('/') + ', +max ' + plusMax() + ')'); }
   }
-  console.log('qualité ' + Q + ', ' + VIS + ' visites : ' + jalons.join(' | ') + (S.victoires[7] ? '' : ' ... pas fini, or ' + S.or + ' ' + JSON.stringify([S.metal, S.mats, S.am, Object.keys(S.plans).length, S.heros.map((h) => h.niv), force(actifs(), S.ouvert - 1).r])));
+  console.log(VIS + ' visites, arcs achetés ' + arcs.join('') + ' : ' + jalons.join(' | ') + (S.victoires[7] ? '' : ' ... pas fini, or ' + S.or + ' ' + JSON.stringify([S.metal, S.mats, S.am, Object.keys(S.plans).length, S.heros.map((h) => h.niv), force(actifs(), S.ouvert - 1).r])));
 })()`);
