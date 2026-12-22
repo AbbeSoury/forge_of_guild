@@ -6,6 +6,12 @@ Jeu idle de navigateur : tu es le forgeron d'une guilde d'aventuriers. Tu forges
 
 Ouvre `index.html` dans un navigateur. Il n'y a rien à installer ni à compiler. La partie est enregistrée dans le navigateur.
 
+## Mise en ligne
+
+Le jeu se publie sur GitHub Pages, à l'adresse <https://abbesoury.github.io/forge_of_guild/>. Chaque arrivée sur `main` lance `test/regles.js`, puis met le jeu à jour si tout passe (`.github/workflows/en-ligne.yml`). Il faut avoir activé Pages une fois : *Settings*, *Pages*, *Source : GitHub Actions*. Seuls `index.html`, `style.css`, `partage.png` et `js/` partent en ligne.
+
+Les joueurs donnent leur avis par le bouton « Donner mon avis », en bas du jeu. Les avis publiés arrivent dans les [issues du dépôt](https://github.com/AbbeSoury/forge_of_guild/issues).
+
 ## Le jeu en bref
 
 - **Statistiques** : quatre éléments (terre, feu, eau et agilité), vitalité, précision, critique, quatre résistances et butin.
