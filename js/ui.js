@@ -82,7 +82,7 @@ function mecaTxt(d, equipe, m) {
   const M = mecaConnues(d, equipe, m); if (!M) return '<div class="meca"><p class="soft">Le boss cache son jeu. Atteins-le pour le découvrir.</p></div>';
   const seule = M.l.length < 2, pares = M.l.filter((x) => x.moy !== null && (x.cible || x.moy > 0)), nom = (x) => (seule ? '' : `${icoMeca(x, 2)} <b>${x.n}</b>\u00a0: `), u = (x) => STATS[x.st].u || '';
   return `<div class="meca"><div class="face"><span class="mico">${seule ? icoMeca(M.l[0], 4) : ''}</span><div><small class="soft">${maj(DONJONS[d].boss)}</small><b class="nom">${M.n}</b></div></div><p>${M.phrase}</p>
-    ${M.l.map((x) => `<div>${pares.includes(x) ? `<p>${nom(x)}${seule ? 'Parade' : 'parade'} moyenne <b class="${niveauChance(x.moy)}">${pct(x.moy)}</b></p>${barre(x.moy, niveauChance(x.moy))}<small>Ce qui aide\u00a0: ${x.aide}${x.cible ? `, ${nb(x.cible)}${u(x)} pour tout parer` : ''}</small>` : `<p>${nom(x)}${seule ? 'Ce' : 'ce'} qui aide\u00a0: ${x.aide}</p>`}</div>`).join('')}
+    ${M.l.map((x) => `<div>${pares.includes(x) ? `<p>${nom(x)}${seule ? 'Parade' : 'parade'} moyenne <b class="${niveauChance(x.moy)}">${pct(x.moy)}</b></p>${barre(x.moy, niveauChance(x.moy))}<small>Ce qui aide\u00a0: ${x.aide}${x.cible ? `, ${nb(x.cible)}${u(x)} pour tout parer` : ''}</small>` : `<p>${seule ? '' : `${icoMeca(x, 2)} <b>${x.n}</b>. `}Ce qui aide\u00a0: ${x.aide}</p>`}</div>`).join('')}
     ${pares.length ? pli('parades', 'Parade de chacun', pares.map((x) => `${seule ? '' : `<p><b>${x.n}</b></p>`}${x.q.map(({ h, q, a }) => `<div class="qual"><span>${def(h).n}${x.cible ? `<small class="soft">${nb(a)} sur ${nb(x.cible)}${u(x)}</small>` : ''}</span>${barre(q, niveauChance(q))}<b>${pct(q)}</b></div>`).join('')}`).join('')) : ''}</div>`;
 }
 
@@ -486,7 +486,7 @@ function fenetreObjet(h, slot, vue = 'changer', tout = false) {
 }
 /* Les options d'une compétence. Le premier choix est gratuit, en changer se paie. */
 function fenetreComp(h, rang) {
-  const p = optionsComp(h, cible(), cibleM(), rang)[rang], est = estimee(cible()), sens = (o) => (pct(o.avant) === pct(o.apres) ? `Réussite${est} inchangée, ${pct(o.apres)}` : `<b class="${o.apres > o.avant ? 'ok' : 'no'}">Réussite${est} ${fleche(pct(o.avant), pct(o.apres))}</b>`);
+  const p = optionsComp(h, cible(), cibleM(), rang)[rang], est = estimee(cible()), sens = (o) => (pct(o.avant) === pct(o.apres) ? `Réussite${est} inchangée, ${pct(o.apres)}${Math.abs(o.force) >= 0.005 ? `. Force de l'équipe\u00a0: environ ${o.force > 0 ? '+' : ''}${(o.force * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })}\u00a0%` : ''}` : `<b class="${o.apres > o.avant ? 'ok' : 'no'}">Réussite${est} ${fleche(pct(o.avant), pct(o.apres))}</b>`);
   ouvrir(`<h2>Compétence ${de(def(h).n)}</h2><p>${p.choix ? `En changer coûte <b class="or">${nb(p.cout.or)} or</b>.` : "Ce choix est gratuit. En changer plus tard coûtera de l'or."}</p>
     ${p.options.map((o) => `<div class="li comp"><div><b class="nom">${o.n}</b><p>${o.t}</p><small>${o.pris ? `Réussite${est} en ce moment ${pct(o.avant)}` : sens(o)}</small></div>${o.pris ? bt('', 'Choisie', { off: 1 }) : bt(`comp:${h}:${rang}:${o.cle}`, `Choisir<small>${p.cout.or ? `${nb(p.cout.or)} or` : 'gratuit'}</small>`, { c: 'go', off: !peutPayer(p.cout) })}</div>`).join('')}${manqueTxt(p.cout)}
     <p class="soft">${pourQui(h)}${enRoute(h) ? ' En donjon\u00a0: le choix compte au prochain départ.' : ''}</p>${bt('fermer', 'Fermer')}`);
@@ -496,7 +496,7 @@ let annonceLue = null;
 function fenetreAnnonce(a) {
   const h = S.heros.findIndex((_, i) => compAChoisir(i));
   ouvrir(`<h2>Les boss ont changé</h2><p>Chacun a maintenant sa façon de combattre, et certains craignent un autre élément.</p>
-    ${a.boss.length ? `<div>${a.boss.map((b) => `<div class="pal"><span>${maj(DONJONS[b.d].boss)}</span><span class="stat">${fleche(stEl(b.avant), stEl(b.apres))}</span></div>`).join('')}</div>` : ''}
+    ${a.boss.length ? `<div>${a.boss.map((b) => `<div class="pal plie"><span>${maj(DONJONS[b.d].boss)}</span><span class="stat">${fleche(stEl(b.avant), stEl(b.apres))}</span></div>`).join('')}</div>` : ''}
     ${a.reset ? '<p>Ta prochaine redistribution de points est offerte, pour chaque aventurier.</p>' : ''}${a.comp ? '<p>Tes aventuriers peuvent apprendre des compétences.</p>' : ''}
     <div class="row">${h >= 0 ? bt(`aller:heros:${h}:comp`, 'Choisir les compétences', { c: 'go x' }) : ''}${bt('fermer', 'Compris', { c: h >= 0 ? 'x' : 'go x' })}</div>`); annonceLue = S;
 }

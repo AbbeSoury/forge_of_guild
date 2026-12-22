@@ -340,14 +340,14 @@ const coutComp = (h, rang) => ({ or: S.heros[h].comp[rang] ? Math.round(prixRese
 function choisirComp(h, rang, cle) { const H = S.heros[h]; if (!H || !compPermise(H, rang, cle) || H.comp[rang] === cle) return false; const c = coutComp(h, rang); if (!peutPayer(c)) return false; payer(c); H.comp[rang] = cle; return true; }
 /* Nombre de choix ouverts et pas encore faits. */
 const compAChoisir = (h) => COMP_NIVEAUX.filter((niv, rang) => S.heros[h].niv >= niv && !S.heros[h].comp[rang]).length;
-/* Les trois choix d'un aventurier, pour l'écran. Avec un donjon, avant et apres donnent la réussite estimée de son équipe ; seul : le seul rang à mesurer. */
+/* Les trois choix d'un aventurier, pour l'écran. Avec un donjon, avant et apres donnent la réussite estimée de son équipe ; force : l'écart approché de force, utile quand la réussite ne bouge pas. seul : le seul rang à mesurer. */
 function optionsComp(h, d, m = 0, seul) {
-  const H = S.heros[h], eq = equipeDe(h), chance = () => (d === undefined ? null : estimer(eq, d, m).chance), avant = chance();
+  const H = S.heros[h], eq = equipeDe(h), voir = () => (d === undefined ? null : estimer(eq, d, m)), f0 = voir(), avant = f0 && f0.chance;
   return COMP_NIVEAUX.map((niv, rang) => ({ rang, niv, ouvert: H.niv >= niv, choix: H.comp[rang], cout: coutComp(h, rang),
     options: Object.keys(COMPETENCES).filter((k) => COMPETENCES[k].rang === rang && (!COMPETENCES[k].classe || COMPETENCES[k].classe === H.def.classe)).map((cle) => {
-      const { n, t } = COMPETENCES[cle], pris = H.comp[rang] === cle, garde = H.comp; let apres = avant;
-      if (!pris && d !== undefined && H.niv >= niv && (seul === undefined || seul === rang)) { H.comp = garde.map((x, i) => (i === rang ? cle : x)); try { apres = chance(); } finally { H.comp = garde; } }
-      return { cle, n, t, pris, avant, apres };
+      const { n, t } = COMPETENCES[cle], pris = H.comp[rang] === cle, garde = H.comp; let apres = avant, force = 0;
+      if (!pris && d !== undefined && H.niv >= niv && (seul === undefined || seul === rang)) { H.comp = garde.map((x, i) => (i === rang ? cle : x)); try { const f = voir(); apres = f.chance; force = f0.note ? f.note / f0.note - 1 : 0; } finally { H.comp = garde; } }
+      return { cle, n, t, pris, avant, apres, force };
     }) }));
 }
 /* Ce que les compétences d'une équipe donnent à tous. */
