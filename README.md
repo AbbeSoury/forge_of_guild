@@ -6,6 +6,8 @@ Jeu idle de navigateur : tu es le forgeron d'une guilde d'aventuriers. Tu forges
 
 Ouvre `index.html` dans un navigateur. Il n'y a rien à installer ni à compiler. La partie est enregistrée dans le navigateur.
 
+Le jeu a été essayé sur Chromium, Firefox 162 et WebKitGTK 2.52 (le moteur de Safari), de 320 à 1280 pixels de large, au doigt sur un téléphone simulé. Il reste à l'essayer sur un vrai iPhone et un vrai Android.
+
 ## Le jeu en bref
 
 - **Statistiques** : quatre éléments (terre, feu, eau et agilité), vitalité, précision, critique, quatre résistances et butin.
