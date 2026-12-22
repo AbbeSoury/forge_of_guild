@@ -40,26 +40,26 @@ Calcul : prendre l'équipe de référence, régler sa force pour qu'elle gagne 5
 
 ### Les 16 boss
 
-Valeurs de départ. « Réussir » se lit : ce que le joueur doit se demander.
+Valeurs réglées par la mesure (`js/data.js` fait foi). « Réussir » se lit : ce que le joueur doit se demander.
 
 | Donjon | Nom de la mécanique | Réglage | La question posée |
 | --- | --- | --- | --- |
-| 0 Rats | Toute la famille | `renforts` à 50 %, taille 0,10, aide 0 | Aucune : le feu règle tout |
+| 0 Rats | Toute la famille | `renforts` à 50 %, taille 0,07, aide 0 | Aucune : le feu règle tout |
 | 1 Gobelins | Colère | `rage` dès 8, pas 0,10 | Ai-je une vraie arme ? |
 | 2 Crypte | Le maillon faible | `fauche` fragile tous les 4, force 1,5 | Qui est le plus fragile ? |
-| 3 Égouts | Acide | `venin` eau, force 0,4, cible 45 | Plus de résistance eau que le minimum ? |
+| 3 Égouts | Acide | `venin` eau, force 0,3, cible 45 | Plus de résistance eau que le minimum ? |
 | 4 Loups | Appel de la meute | `renforts` à 70 et 35 %, taille 0,15, aide 0,25 | Feu pour la meute, terre pour la mère : quel mélange ? |
-| 5 Soie | Venin lent | `venin` eau, force 0,15, monte 0,06, cible 35 | Résister, ou finir avant qu'il monte ? |
-| 6 Orcs | Armure neuve | `garde` critique, force 0,30, cible 30 | Critique ou dégâts bruts ? |
-| 7 Spectres | Voile | `garde` précision, force 0,60, cycle [2, 4], cible 110 | Qui sait toucher ce qu'on voit mal ? |
+| 5 Soie | Venin lent | `venin` eau, force 0,13, monte 0,045, cible 35 | Résister, ou finir avant qu'il monte ? |
+| 6 Orcs | Armure neuve | `garde` critique, force 0,26, cible 30 | Critique ou dégâts bruts ? |
+| 7 Spectres | Voile | `garde` précision, force 0,42, cycle [2, 4], cible 170 | Qui sait toucher ce qu'on voit mal ? |
 | 8 Tritons | Raz-de-marée | `fauche` tous, tous les 4, force 2 | Tout le monde tient-il, pas seulement le premier ? |
-| 9 Golems | Bloc de pierre | `garde` critique, force 0,60, jusqu'à 6, cible 60 ; `fauche` fragile tous les 5, force 1,6 | Percer tôt, ou tenir jusqu'à la fissure ? |
-| 10 Vampire | Soif de sang | `soif` force 0,25 | Qui prend les coups, et est-il solide ? |
-| 11 Volcan | Tout brûle | `venin` feu, force 1, sous 0,5, cible 65 | Résister au feu, ou finir vite la seconde moitié ? |
-| 12 Sables | Garde du tombeau | `renforts` à 60 %, taille 0,25, aide 0,30 ; `fauche` fragile tous les 4, force 1,4 | Battre la garde sans perdre le plus fragile ? |
+| 9 Golems | Bloc de pierre | `garde` critique, force 0,48, jusqu'à 6, cible 75 ; `fauche` fragile tous les 5, force 1,5 | Percer tôt, ou tenir jusqu'à la fissure ? |
+| 10 Vampire | Soif de sang | `soif` force 0,15 | Qui prend les coups, et est-il solide ? |
+| 11 Volcan | Tout brûle | `venin` feu, force 0,42, sous 0,5, cible 70 | Résister au feu, ou finir vite la seconde moitié ? |
+| 12 Sables | Garde du tombeau | `renforts` à 60 %, taille 0,20, aide 0,20 ; `fauche` fragile tous les 4, force 1,3 | Battre la garde sans perdre le plus fragile ? |
 | 13 Dragon | Souffle et fureur | `fauche` tous, tous les 5, force 2 ; `rage` dès 10, pas 0,08 | Encaisser pour durer, ou frapper pour abréger ? |
-| 14 Abysses | Il voit tout | `garde` précision, force 0,35, cible 170 ; `fauche` fragile tous les 3, force 1,4 | Précision, sans sacrifier la vie du plus fragile ? |
-| 15 Citadelle | Forge affamée | `garde` critique, force 0,50, cycle [3, 5], cible 85 ; `soif` force 0,15 | Percer l'armure et nourrir le moins possible Ferrand ? |
+| 14 Abysses | Il voit tout | `garde` précision, force 0,22, cible 240 ; `fauche` fragile tous les 3, force 1,4 | Précision, sans sacrifier la vie du plus fragile ? |
+| 15 Citadelle | Forge affamée | `garde` critique, force 0,24, cycle [3, 5], cible 90 ; `soif` force 0,12 | Percer l'armure et nourrir le moins possible Ferrand ? |
 
 ## 3. Ce que le joueur voit
 
@@ -96,28 +96,28 @@ La plus forte, si elle atteint 0,15, est nommée au journal et dans « Dernier r
 
 | Classe | Niveau 10 | Niveau 30 |
 | --- | --- | --- |
-| Guerrier | **Rempart** : +8 % de vitalité, `attire` 2 | **Dernier debout** : `tient` 0,15 |
-| | **Coup d'épaule** : +20 % de dégâts contre les monstres | **Poids du marteau** : 5 % de sa vitalité s'ajoutent à ses quatre éléments |
-| Archer | **Tir préparé** : `debut` 1,3 | **Œil du faucon** : +1 % de dégâts par tranche de 10 en précision, 15 % au plus |
-| | **Flèche perçante** : +10 de critique, parade de garde +0,30 pour lui | **Dernière flèche** : `acheve` 1,4 |
-| Lancier | **Allonge** : +30 % de dégâts contre le boss | **Muraille** : parade de fauche +0,50 pour l'équipe, +5 % de vitalité pour lui |
-| | **Garde haute** : +2 à toutes les résistances de l'équipe | **Contre** : `contre` 0,4 |
-| Duelliste | **Duel** : +30 % de dégâts contre le boss | **Lame parfaite** : chaque point de critique au-dessus de 20 compte pour 1,5 |
-| | **Entrée fracassante** : `debut` 1,3 | **Coup de grâce** : `acheve` 1,4 |
-| Mage | **Embrasement** : +20 % de dégâts contre les monstres | **Barrière** : parade de venin +0,30 et +3 % de vitalité pour l'équipe |
-| | **Concentration** : +20 % à son plus haut élément, -10 % aux trois autres | **Surcharge** : `debut` 1,35 |
-| Voleur | **Poches pleines** : +20 de butin | **Ombre** : `attire` 0,3, jamais visé par une fauche `fragile` s'il reste un autre aventurier debout |
-| | **Lame vicieuse** : +30 % de dégâts contre le boss | **Coup bas** : `acheve` 1,4 |
-| Prêtre | **Soin** : `soin` 0,02 | **Purification** : parade de venin +0,40 et +3 % de vitalité pour l'équipe |
-| | **Bénédiction** : +4 % de dégâts pour l'équipe | **Relève** : `releve` 0,25 |
-| Berserker | **Sang bouillant** : `sang` 1,4 | **Fracas** : +8 de critique, parade de garde +0,35 pour lui |
-| | **Peau dure** : +13 % de vitalité | **Carnage** : `acheve` 1,4 |
+| Guerrier | **Rempart** : +7 % de vitalité, `attire` 2 | **Dernier debout** : `tient` 0,05 |
+| | **Coup d'épaule** : +12 % de dégâts contre les monstres | **Poids du marteau** : 3 % de sa vitalité s'ajoutent à ses quatre éléments |
+| Archer | **Tir préparé** : `debut` 1,18 | **Œil du faucon** : +1 % de dégâts par tranche de 12 en précision, 12 % au plus |
+| | **Flèche perçante** : +7 de critique, parade de garde +0,20 pour lui | **Dernière flèche** : `acheve` 1,4 |
+| Lancier | **Allonge** : +12 % de dégâts contre le boss | **Muraille** : parade de fauche +0,20 pour l'équipe, +4 % de vitalité pour lui |
+| | **Garde haute** : +1 à toutes les résistances de l'équipe | **Contre** : `contre` 0,22 |
+| Duelliste | **Duel** : +14 % de dégâts contre le boss | **Lame parfaite** : chaque point de critique au-dessus de 20 compte pour 1,4 |
+| | **Entrée fracassante** : `debut` 1,2 | **Coup de grâce** : `acheve` 1,3 |
+| Mage | **Embrasement** : +12 % de dégâts contre les monstres | **Barrière** : parade de venin +0,20 et +2 % de vitalité pour l'équipe |
+| | **Concentration** : +7 % à son plus haut élément, -10 % aux trois autres | **Surcharge** : `debut` 1,16 |
+| Voleur | **Poches pleines** : +20 de butin | **Ombre** : +6 % de vitalité, `attire` 0,7, jamais visé par une fauche `fragile` s'il reste un autre aventurier debout |
+| | **Lame vicieuse** : +14 % de dégâts contre le boss | **Coup bas** : `acheve` 1,28 |
+| Prêtre | **Soin** : `soin` 0,005 | **Purification** : parade de venin +0,20 et +4 % de vitalité pour l'équipe |
+| | **Bénédiction** : +2 % de dégâts pour l'équipe | **Relève** : `releve` 0,03 |
+| Berserker | **Sang bouillant** : `sang` 1,11 | **Fracas** : +6 de critique, parade de garde +0,25 pour lui |
+| | **Peau dure** : +6 % de vitalité | **Carnage** : `acheve` 1,3 |
 
 **Niveau 45, pour toutes les classes** (dans `statsHeros`, la forge au centre) :
 
-- **Fidèle** : le bonus d'une grande panoplie portée à 5 pièces est × 1,25.
-- **Dépareillé** : +4 % aux quatre éléments et à la vitalité par panoplie portée à 2 pièces ou plus, trois panoplies au plus.
-- **Arme de maître** : les lignes de l'arme sont × 1,15.
+- **Fidèle** : le bonus d'une grande panoplie portée à 5 pièces est × 1,13.
+- **Dépareillé** : +1,5 % aux quatre éléments et à la vitalité par panoplie portée à 2 pièces ou plus, trois panoplies au plus.
+- **Arme de maître** : les lignes de l'arme sont × 1,14.
 
 **Effets joués pendant le combat**, dans les cinq salles :
 
@@ -210,13 +210,13 @@ Une fois la tenue trouvée, comparer sa réussite mesurée à celle de la tenue 
 
 ## 8. Chiffres à viser
 
-Tous les nombres ci-dessus sont estimés à la main, aucun n'a été simulé.
+Les réglages des sections 2 et 4 ont été mesurés. Les buts ci-dessous restent la référence ; les écarts connus sont notés.
 
 - **Mécanique** : pour une équipe à 70 % de réussite, une parade nulle laisse au moins 45 %, une parade pleine donne au plus 90 %. Même borne pour toute équipe de 2 ou 3, quelle que soit sa composition.
 - **Rats** : réussite sans rien et avec le premier marteau à 3 points près d'aujourd'hui.
-- **Compétences** : chaque option vaut environ +2 % de force d'équipe pour un aventurier, soit 6 % par palier à trois. Aucune option choisie plus de 70 % du temps par la meilleure équipe, sur les 16 donjons.
-- **Durée** : l'équipe de référence n'a pas de compétence. Relever les marges de `REF` d'environ 4 % dès le donjon 4, 9 % dès le 9, 13 % dès le 12, puis ajuster avec `simuler.js`. Écart visé : un jour et demi au plus sur la durée totale.
-- **Gobelins** : le boss passe à l'élément de la référence, donc ses points de vie montent d'environ 20 % alors que le joueur arrive souvent avec l'arme de feu de l'apprenti. Baisser la marge (0,93 vers 0,80) pour garder la réussite actuelle avec cette tenue.
+- **Compétences** : chaque option vaut environ +1 % de force d'équipe pour un aventurier (1,5 à 2 % pour le second choix du guerrier et du prêtre). À 2 %, la partie durait quatre jours de moins, ou les équipes sans compétence étaient bloquées. Aucune option choisie plus de 70 % du temps par la meilleure équipe, sur les 16 donjons.
+- **Durée** : l'équipe de référence n'a pas de compétence. Marges de `REF` relevées de 2 à 4 % dès le donjon 4, de 4 à 7 % dès le 9, et expérience baissée de 15 % dès la tour hantée. Écart visé : un jour et demi au plus sur la durée totale.
+- **Gobelins** : le boss passe à l'élément de la référence, donc ses points de vie montent d'environ 20 % alors que le joueur arrive souvent avec l'arme de feu de l'apprenti. Marge baissée (0,93 vers 0,765) pour garder la réussite actuelle avec cette tenue.
 - **Affichage** : écart de 5 points au plus avec 20 000 vrais combats quand tout est connu.
 
 ## 9. Par métier
