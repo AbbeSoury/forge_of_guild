@@ -4,16 +4,17 @@ let hasard = Math.random;
 
 /* Description d'un aventurier : nom, classe, élément, apparence, talent. */
 const def = (h) => { const d = S.heros[h].def, c = CLASSES[d.classe]; return { habit: HABITS[d.classe], talent: 'aucun', ...d, arme: c.arme, job: c.n[d.f ? 1 : 0], coiffe: c.coiffe }; };
-const nouveauHeros = (d) => ({ def: d, niv: 1, xp: 0, pts: 0, alloc: {}, gear: {} });
+const nouveauHeros = (d) => ({ def: d, niv: 1, xp: 0, pts: 0, alloc: {}, gear: {}, comp: [null, null, null] });
 /* Une ligne de l'histoire, vide si elle n'est pas écrite. quoi : 'decouverte' ou 'victoire'. */
 const recit = (d, quoi) => (RECITS[d] || {})[quoi] || '';
 const nouvellePartie = (t = Date.now()) => ({
-  v: 6, t, or: 60, metal: { fer: 26, acier: 0, mithril: 0, adamant: 0, orichalque: 0 }, mats: MATS.map(() => 0), essence: 0,
+  v: 7, t, or: 60, metal: { fer: 26, acier: 0, mithril: 0, adamant: 0, orichalque: 0 }, mats: MATS.map(() => 0), essence: 0,
   am: {}, heros: [nouveauHeros(HEROS[0]), nouveauHeros(HEROS[1])], objets: {}, nid: 1, file: [], exp: [],
   plans: { '0-arme': 1, '0-heaume': 1, '0-armure': 1, '0-bottes': 1, '0-anneau': 1 }, plansPlus: {},
   ouvert: 1, menace: DONJONS.map(() => 0), victoires: {}, sel: 0, selM: 0, equipe: [0, 1], but: 'force', journal: recit(0, 'decouverte') ? [recit(0, 'decouverte')] : [], intro: 0,
   boutique: boutiqueVide(t), recrues: { fin: 0, niveau: 0, liste: [] }, rachat: null, codex: DONJONS.map(() => 0),
   commandes: { fin: 0, liste: [] }, poincons: DONJONS.map(() => 0), bilan: { debut: t, chefs: 0, livrees: 0, fin: 0, vu: 0 },
+  rencontres: DONJONS.map((_, d) => (CONNUS_DEPART.includes(d) ? 1 : 0)), annonce: 0,
 });
 const am = (k) => S.am[k] || 0;
 const noter = (t) => { S.journal.unshift(t); S.journal.length = Math.min(S.journal.length, 8); };
@@ -258,6 +259,12 @@ function migrer(s) {
       e.combat = { eq, graine }; e.dur = e.fin - e.debut; e.fin = Math.max(Math.min(s.t, e.fin), finCombat(e)); delete e.chance;
     }); s.v = 6;
   }
+  if (s.v === 6) {
+    /* Les boss ont chacun leur façon de combattre, et les aventuriers des compétences. Un combat déjà parti n'a pas de « plus » : il se rejoue à l'ancienne. */
+    const change = Object.keys(BOSS_AVANT).some((d) => +d < s.ouvert);
+    s.heros.filter((h) => h && typeof h === 'object').forEach((h) => { h.comp = [null, null, null]; if (change) h.resetLibre = 1; });
+    s.rencontres = DONJONS.map((_, d) => (CONNUS_DEPART.includes(d) || (s.victoires || {})[d] ? 1 : 0)); s.annonce = 1; s.v = 7;
+  }
   /* Avant la version 4.2, on n'annulait que la vente d'une pièce : { o, prix }. */
   if (s.rachat && s.rachat.o) s.rachat = { fonte: 0, objets: [s.rachat.o], mats: {}, gain: { or: s.rachat.prix } };
   return s;
@@ -269,7 +276,7 @@ function reparer(s) {
   const refaire = (o, k, v) => { o[k] = v; n++; }, garder = (k, ok) => { const l = s[k].filter(ok); if (l.length !== s[k].length) refaire(s, k, l); };
   for (const k in neuve) { const x = neuve[k], y = s[k]; if (Array.isArray(x) ? !Array.isArray(y) : objet(x) ? !objet(y) : typeof x === 'number' ? !nombre(y) : y === undefined) refaire(s, k, x); }
   MK.forEach((k) => { if (!nombre(s.metal[k])) refaire(s.metal, k, 0); });
-  ['mats', 'menace', 'codex', 'poincons'].forEach((k) => neuve[k].forEach((_, i) => { if (!nombre(s[k][i])) refaire(s[k], i, 0); }));
+  ['mats', 'menace', 'codex', 'poincons', 'rencontres'].forEach((k) => neuve[k].forEach((_, i) => { if (!nombre(s[k][i])) refaire(s[k], i, 0); }));
   if (!nombre(s.boutique.fin) || !TYPES_VENDUS.every((k) => objet((s.boutique.armes || {})[k]))) refaire(s, 'boutique', neuve.boutique);
   if (!nombre(s.recrues.fin) || !Array.isArray(s.recrues.liste)) refaire(s, 'recrues', neuve.recrues);
   const piece = (o) => objet(o) && Number.isInteger(o.set) && !!SETS[o.set] && a(SLOTS, o.slot) && (o.slot !== 'arme' || a(ARMES_TYPES, o.type)), jets = (j) => objet(j) && Object.keys(j).length > 0 && Object.entries(j).every(([st, v]) => a(STATS, st) && nombre(v));
@@ -288,6 +295,8 @@ function reparer(s) {
     ['gear', 'alloc'].forEach((k) => { if (!objet(h[k])) refaire(h, k, {}); }); [['niv', 1], ['xp', 0], ['pts', 0]].forEach(([k, v]) => { if (!nombre(h[k])) refaire(h, k, v); });
     for (const st in h.alloc) if (!a(POINT, st) || !nombre(h.alloc[st])) { delete h.alloc[st]; n++; }
     for (const slot in h.gear) if (!a(SLOTS, slot) || !s.objets[h.gear[slot]]) { delete h.gear[slot]; n++; }
+    if (!Array.isArray(h.comp) || h.comp.length !== COMP_NIVEAUX.length) refaire(h, 'comp', [null, null, null]);
+    h.comp.forEach((k, rang) => { if (k !== null && !compPermise(h, rang, k)) refaire(h.comp, rang, null); }); if (h.resetLibre !== undefined && h.resetLibre !== 1) { delete h.resetLibre; n++; }
   });
   const la = (h) => Number.isInteger(h) && !!s.heros[h];
   s.exp.filter(objet).forEach((e) => ['m', 'vue', 'butin'].forEach((k) => { if (e[k] === undefined) refaire(e, k, 0); }));
@@ -305,6 +314,7 @@ function reparer(s) {
   const commande = (c) => piece(c) && SETS[c.set].slots.includes(c.slot) && (c.slot !== 'arme' || ARMES_TYPES[c.type].forge) && a(voulu, c.but) && voulu[c.but](c.val) && cout(c.gain) && Object.keys(c.gain).length > 0;
   { const l = s.commandes.liste.filter(commande).slice(0, COMMANDES.nb); if (l.length !== s.commandes.liste.length) refaire(s.commandes, 'liste', l); l.filter((c) => c.garde).slice(1).forEach((c) => { delete c.garde; n++; }); }
   s.poincons.forEach((x, i) => { if (x !== 0 && x !== 1) refaire(s.poincons, i, 0); }); for (const k in neuve.bilan) if (!nombre(s.bilan[k])) refaire(s.bilan, k, 0);
+  s.rencontres.forEach((x, i) => { if (x !== 0 && x !== 1) refaire(s.rencontres, i, 0); }); if (s.annonce !== 0 && s.annonce !== 1) refaire(s, 'annonce', 0);
   if (!['force', 'butin'].includes(s.but)) refaire(s, 'but', 'force');
   if (s.rachat && Array.isArray(s.rachat.objets)) s.rachat.objets.forEach(facon);
   if (s.rachat) { const r = s.rachat; if (!objet(r) || !Array.isArray(r.objets) || !r.objets.every((o) => entiere(o) && nombre(o.plus) && nombre(o.id)) || !cout(r.mats) || !cout(r.gain) || !Object.keys(r.gain).length) refaire(s, 'rachat', null); }
@@ -314,28 +324,58 @@ function reparer(s) {
 /* Lit une partie enregistrée. Lève une erreur si elle est illisible, plus récente que le jeu, ou sans aventuriers. */
 function lirePartie(texte) {
   const s = JSON.parse(texte);
-  if (!s || !(s.v >= 2 && s.v <= 6) || !Array.isArray(s.heros) || !s.heros.length) throw new Error('partie illisible');
+  if (!s || !(s.v >= 2 && s.v <= 7) || !Array.isArray(s.heros) || !s.heros.length) throw new Error('partie illisible');
   if (!Number.isFinite(s.t)) s.t = Date.now();
   migrer(s); if (!s.heros.every((h) => h && h.def && Object.hasOwn(CLASSES, h.def.classe))) throw new Error('partie illisible');
   return { s, repare: reparer(s) };
 }
 
+/* ---------- Compétences ---------- */
+const compsDe = (h) => (S.heros[h].comp || []).map((k) => COMPETENCES[k]).filter(Boolean);
+/* Une compétence que cet aventurier peut prendre à ce rang (0 à 2). H : l'aventurier lui-même. */
+const compPermise = (H, rang, cle) => { const c = Object.hasOwn(COMPETENCES, cle) && COMPETENCES[cle]; return !!c && c.rang === rang && (!c.classe || c.classe === H.def.classe) && H.niv >= COMP_NIVEAUX[rang]; };
+/* Le premier choix est gratuit, en changer se paie. */
+const coutComp = (h, rang) => ({ or: S.heros[h].comp[rang] ? Math.round(prixReset(h) / 3) : 0 });
+/* Vrai si la compétence a changé. Reprendre la même ne coûte rien et ne fait rien. */
+function choisirComp(h, rang, cle) { const H = S.heros[h]; if (!H || !compPermise(H, rang, cle) || H.comp[rang] === cle) return false; const c = coutComp(h, rang); if (!peutPayer(c)) return false; payer(c); H.comp[rang] = cle; return true; }
+/* Nombre de choix ouverts et pas encore faits. */
+const compAChoisir = (h) => COMP_NIVEAUX.filter((niv, rang) => S.heros[h].niv >= niv && !S.heros[h].comp[rang]).length;
+/* Les trois choix d'un aventurier, pour l'écran. Avec un donjon, avant et apres donnent la réussite estimée de son équipe. */
+function optionsComp(h, d, m = 0) {
+  const H = S.heros[h], eq = equipeDe(h), chance = () => (d === undefined ? null : estimer(eq, d, m).chance), avant = chance();
+  return COMP_NIVEAUX.map((niv, rang) => ({ rang, niv, ouvert: H.niv >= niv, choix: H.comp[rang], cout: coutComp(h, rang),
+    options: Object.keys(COMPETENCES).filter((k) => COMPETENCES[k].rang === rang && (!COMPETENCES[k].classe || COMPETENCES[k].classe === H.def.classe)).map((cle) => {
+      const { n, t } = COMPETENCES[cle], pris = H.comp[rang] === cle, garde = H.comp; let apres = avant;
+      if (!pris && d !== undefined && H.niv >= niv) { H.comp = garde.map((x, i) => (i === rang ? cle : x)); try { apres = chance(); } finally { H.comp = garde; } }
+      return { cle, n, t, pris, avant, apres };
+    }) }));
+}
+/* Ce que les compétences d'une équipe donnent à tous. */
+function aideEquipe(comps) {
+  const a = { vie: 0, degats: 0, res: 0, pare: {} };
+  comps.flat().forEach(({ equipe: x }) => { if (!x) return; a.vie += x.vie || 0; a.degats += x.degats || 0; a.res += x.res || 0; for (const f in x.pare) a.pare[f] = (a.pare[f] || 0) + x.pare[f]; });
+  return a;
+}
+
 /* ---------- Statistiques et force d'une équipe ---------- */
 /* Bonus cumulé pour n pièces portées, en part des statistiques de la panoplie. */
 const bonusPieces = (set, n) => { const l = SETS[set].petite ? BONUS_PETITE : BONUS_GRANDE; return l[Math.min(n, l.length - 1)]; };
-function bonusSet(gear) {
+/* fidele : bonus d'une grande panoplie portée complète, voir COMPETENCES. */
+function bonusSet(gear, fidele = 1) {
   const n = {}, b = {};
   Object.values(gear).forEach((o) => { n[o.set] = (n[o.set] || 0) + 1; });
-  for (const set in n) if (n[set] > 1) for (const st in SETS[set].s) b[st] = (b[st] || 0) + SETS[set].s[st] * bonusPieces(set, n[set]);
+  for (const set in n) if (n[set] > 1) for (const st in SETS[set].s) b[st] = (b[st] || 0) + SETS[set].s[st] * bonusPieces(set, n[set]) * (n[set] >= 5 && !SETS[set].petite ? fidele : 1);
   return { n, b };
 }
 function statsHeros(h, gear = Object.fromEntries(Object.entries(S.heros[h].gear).map(([s, id]) => [s, S.objets[id]]))) {
-  const H = S.heros[h], t = { vie: 40 + 6 * H.niv, precision: 5, critique: 5, butin: 0 };
+  const H = S.heros[h], comps = compsDe(h), final = COMPETENCES[(H.comp || [])[2]] || {}, t = { vie: 40 + 6 * H.niv, precision: 5, critique: 5, butin: 0 };
   for (const st in STATS) t[st] = (t[st] || 0) + (H.alloc[st] || 0) * (POINT[st] || 0);
-  Object.values(gear).forEach((o) => { for (const st in o.jets) t[st] += valeurLigne(o, st); });
-  const { b } = bonusSet(gear); for (const st in b) t[st] += b[st];
+  Object.values(gear).forEach((o) => { const k = o.slot === 'arme' ? final.maitre || 1 : 1; for (const st in o.jets) t[st] += valeurLigne(o, st) * k; });
+  const { n, b } = bonusSet(gear, final.fidele); for (const st in b) t[st] += b[st];
   /* Le talent passe avant la classe : la précision de l'œil vif compte pour le critique de l'archer. */
   const tal = TALENTS[H.def.talent]; if (tal && tal.fx) tal.fx(t); CLASSES[H.def.classe].fx(t);
+  comps.forEach((c) => { if (c.fx) c.fx(t, H.def.el); });
+  if (final.paires) { const k = 1 + final.paires * Math.min(3, Object.values(n).filter((x) => x > 1).length); t.vie *= k; Object.keys(ELEMENTS).forEach((e) => { t[e] *= k; }); }
   for (const st in t) t[st] = Math.round(t[st]);
   Object.values(RES).forEach((r) => { t[r] = Math.min(75, t[r]); }); t.critique = Math.min(100, t.critique);
   return t;
@@ -350,7 +390,8 @@ function tuer(d, n) {
 
 /* connu : ce que le codex cache encore compte pour 1, pour ne pas trahir le secret. */
 const facteur = (d, e, boss, connu) => { const su = (id) => !connu || palier(d, id); return (boss ? DONJONS[d].faibleBoss : DONJONS[d].faible) === e && su(boss ? 'boss' : 'faible') ? 1.5 : DONJONS[d].resiste === e && su('boss') ? 0.5 : 1; };
-const codexSu = (d) => palier(d, 'faible') && palier(d, 'boss');
+/* Tout est su d'un donjon : la réussite affichée n'est plus une estimation. */
+const codexSu = (d) => palier(d, 'faible') && palier(d, 'boss') && !!S.rencontres[d];
 /* Le héros attaque avec son élément le plus efficace, choisi à part contre les monstres et contre le boss. */
 function meilleurElement(h, st, d, boss, connu) {
   let best = { v: 0, e: null };
@@ -362,66 +403,180 @@ const cadence = (mob, boss) => 1 / ((1 - PART_BOSS) / mob + PART_BOSS / boss);
 function degats(h, st, d, connu) {
   const a = meilleurElement(h, st, d, false, connu), b = meilleurElement(h, st, d, true, connu);
   const { classe, talent } = S.heros[h].def, k = (1 + bonusCodex(d, 'degats')) * (CLASSES[classe].degats || 1) * ((TALENTS[talent] || {}).degats || 1); a.v *= k; b.v *= k;
+  compsDe(h).forEach((c) => { const s = c.selon ? c.selon(st) : 1; a.v *= s * (c.mob || 1); b.v *= s * (c.boss || 1); });
   return { mob: a, boss: b };
 }
-const seuilsDe = (d, m) => Object.fromEntries(Object.entries(DONJONS[d].seuils).map(([k, v]) => [k, Math.round(Math.min(k[0] === 'r' ? 70 : k === 'critique' ? 90 : 1e9, v * (1 + 0.12 * m)))]));
+/* Une exigence monte avec la menace, sans dépasser ce qu'une équipe peut atteindre. */
+const exige = (k, v, m) => Math.round(Math.min(k[0] === 'r' ? 70 : k === 'critique' ? 90 : 1e9, v * (1 + 0.12 * m)));
+const seuilsDe = (d, m) => Object.fromEntries(Object.entries(DONJONS[d].seuils).map(([k, v]) => [k, exige(k, v, m)]));
 /* ---------- Combat ---------- */
 /* Suite de nombres au hasard tirée d'une graine : le même combat se rejoue à l'identique, à l'écran comme au retour. */
 function suiteHasard(g) { return () => { g = g + 0x6D2B79F5 | 0; let t = Math.imul(g ^ g >>> 15, 1 | g); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 /* eq : pour chaque aventurier, dégâts contre les monstres, dégâts contre le boss et vie, en part de ce que demande le donjon.
    L'équipe frappe, puis les monstres ripostent sur un aventurier debout, le plus souvent le plus solide, qui protège ainsi les autres. À zéro, il tombe et ne frappe plus.
-   salles : pour chaque salle, l'état après chaque tour (v : vie des monstres de 1 à 0, pv : vie de chacun). */
-function combattre(eq, graine) {
-  const C = COMBAT, r = suiteHasard(graine), unite = C.tours * 4 / (1 - PART_BOSS), salles = [], pv = eq.map((x) => x[2]);
-  const coup = ([p, x], ecart) => (r() < p ? x : (1 - p * x) / (1 - p)) * (1 + ecart * (2 * r() - 1)), debout = () => pv.some((x) => x > 0);
+   plus, facultatif : { k, compensation du boss ; meca, ses mécaniques ; q, par aventurier, sa parade de 0 à 1 contre chacune ; comp, par aventurier, ses effets de compétence }.
+   Sans plus, le combat et ses tirages sont ceux de la version 6 : aucun effet ne tire de nombre en plus. bref : sans le détail des tours, pour compter des victoires.
+   salles : pour chaque salle, l'état après chaque tour (v : vie des monstres de 1 à 0, pv : vie de chacun ; face au boss, r : vie des renforts, s : familles actives).
+   effets : pour chaque mécanique, sa part dans la vie perdue ou dans les dégâts perdus face au boss. */
+const SUR_LA_VIE = ['venin', 'fauche', 'rage'], TOURS_MAX = 2000;
+function combattre(eq, graine, plus, bref) {
+  const C = COMBAT, r = suiteHasard(graine), unite = C.tours * 4 / (1 - PART_BOSS), salles = [], pv0 = eq.map((x) => x[2]), pv = [...pv0], N = eq.length;
+  const coup = (p, x, ecart) => (r() < p ? x : (1 - p * x) / (1 - p)) * (1 + ecart * (2 * r() - 1)), debout = () => { for (let i = 0; i < N; i++) if (pv[i] > 0) return true; return false; };
+  const { k: K = 1, meca = [], q = [], comp = [] } = plus || {}, X = eq.map((_, i) => comp[i] || {}), effets = meca.map(() => 0), servi = {}; let perdue = 0, portes = 0;
+  const la = (t) => meca.findIndex((x) => x.t === t), G = la('garde'), V = la('venin'), R = la('renforts'), A = la('rage'), F = la('fauche'), Z = la('soif'), subit = (i, j) => 1 - ((q[i] || [])[j] || 0);
+  let boss, total, v, bande, vus, garde, fureur;
+  /* Dégâts d'un aventurier après la garde du boss. */
+  const passe = (i, x) => { if (!boss) return x; portes += x; if (!garde || bande > 0) return x; const y = x * (1 - meca[G].force * subit(i, G)); effets[G] += x - y; return y; };
+  /* Retire des dégâts aux monstres. Renvoie la part du coup qu'ils ont encore le temps de rendre. */
+  const blesser = (d) => {
+    if (bande > 0) { effets[R] += d; bande = Math.max(0, bande - d); return 1; }
+    if (boss && R >= 0 && v - d <= meca[R].a[vus] * total) { v = meca[R].a[vus++] * total; bande = meca[R].taille * PART_BOSS; return 1; }
+    /* Achevés en cours de tour, les monstres ne rendent que la part du coup déjà portée, et ce dernier coup ne fait tomber personne. */
+    const part = Math.min(1, v / d); v -= d; return part;
+  };
+  /* j : la mécanique qui blesse, -1 pour une riposte. Renvoie la vie perdue. */
+  const encaisser = (i, x, j) => {
+    const a = pv[i]; pv[i] = Math.max(v > 0 ? 0 : a * 0.05, a - x); const p = a - pv[i]; if (!boss) return p;
+    perdue += p; if (j !== V || j < 0) { if (fureur > 1) effets[A] += p * (1 - 1 / fureur); if (j >= 0) effets[j] += p / fureur; } else effets[j] += p; return p;
+  };
   while (salles.length < SALLES && debout()) {
-    const boss = salles.length === SALLES - 1, total = boss ? PART_BOSS : (1 - PART_BOSS) / 4, tours = []; let v = total; salles.push(tours);
+    boss = salles.length === SALLES - 1; total = boss ? PART_BOSS : (1 - PART_BOSS) / 4; v = total; bande = 0; vus = 0; const tours = [], k = boss ? K : 1; let n = 0; salles.push(tours);
     while (v > 0 && debout()) {
-      let d = 0; eq.forEach((x, i) => { if (pv[i] > 0) d += x[boss ? 1 : 0] / unite * coup(C.critique, C.ecart[0]); });
-      /* Achevés en cours de tour, les monstres ne rendent que la part du coup déjà portée, et ce dernier coup ne fait tomber personne. */
-      const part = Math.min(1, v / d), vifs = pv.map((_, i) => i).filter((i) => pv[i] > 0), poids = (i) => pv[i] ** 2; let c = r() * vifs.reduce((a, i) => a + poids(i), 0), k = 0; while (k < vifs.length - 1 && (c -= poids(vifs[k])) > 0) k++;
-      const h = vifs[k], reste = pv[h] - part * C.degats / unite * coup(C.violent, C.ecart[1]); v -= d; pv[h] = Math.max(v > 0 ? 0 : pv[h] * 0.05, reste);
-      tours.push({ v: Math.max(0, v / total), pv: [...pv] });
+      n++; const bas = v < 0.3 * total, renfort = bande > 0, vifs = [], cote = boss && !renfort ? 1 : 0; let bu = false, brule = false; for (let i = 0; i < N; i++) if (pv[i] > 0) vifs.push(i);
+      garde = boss && G >= 0 && (!meca[G].cycle || (n - 1) % meca[G].cycle[1] < meca[G].cycle[0]) && !(n > meca[G].jusqua);
+      let d = 0; for (const i of vifs) { const c = X[i]; let x = eq[i][cote] / unite * coup(C.critique[0], C.critique[1], C.ecart[0]) * k; if (c.debut && n < 3) x *= c.debut; if (c.acheve && bas && !renfort) x *= c.acheve; if (c.sang && pv[i] < pv0[i] / 2) x *= c.sang; d += passe(i, x); }
+      const part = blesser(d); let c = 0, z = 0; for (const i of vifs) c += pv[i] ** 2 * (X[i].attire || 1); c *= r(); while (z < vifs.length - 1 && (c -= pv[vifs[z]] ** 2 * (X[vifs[z]].attire || 1)) > 0) z++;
+      let h = vifs[z]; fureur = boss && A >= 0 && n >= meca[A].des ? Math.min(RAGE_MAX, 1 + meca[A].pas * (n - meca[A].des + 1)) : 1; const fauche = boss && F >= 0 && n % meca[F].tous === 0 ? meca[F] : null;
+      const force = part * C.degats / unite * coup(C.violent[0], C.violent[1], C.ecart[1]) * fureur * (bande > 0 ? 1 + meca[R].aide : 1) / k;
+      if (fauche && fauche.qui === 'tous') { h = -1; for (const i of vifs) encaisser(i, force * fauche.force / N * subit(i, F), F); } else {
+        if (fauche) { const l = vifs.filter((i) => !X[i].ombre); h = (l.length ? l : vifs).reduce((a, i) => (pv[i] < pv[a] ? i : a)); }
+        const p = fauche ? encaisser(h, force * fauche.force * subit(h, F), F) : encaisser(h, force, -1);
+        if (boss && Z >= 0 && v > 0 && !(bande > 0)) { const w = Math.min(total, v + meca[Z].force * p / pv0[h] * total); effets[Z] += w - v; bu = w > v; v = w; }
+      }
+      if (h >= 0 && X[h].contre && pv[h] > 0 && v > 0) blesser(passe(h, eq[h][boss && !(bande > 0) ? 1 : 0] / unite * X[h].contre * k));
+      if (v > 0 && plus) {
+        if (boss && V >= 0 && !(v / total >= meca[V].sous)) { brule = true; for (const i of vifs) if (pv[i] > 0) encaisser(i, (meca[V].force + (meca[V].monte || 0) * (n - 1)) * C.degats / unite / N * subit(i, V) / k, V); }
+        for (const i of vifs) if (X[i].tient && !(pv[i] > 0) && !servi['t' + i]) { servi['t' + i] = 1; pv[i] = X[i].tient * pv0[i]; }
+        for (const i of vifs) if (X[i].releve && pv[i] > 0 && !servi['r' + i]) { const a = vifs.find((x) => !(pv[x] > 0)); if (a !== undefined) { servi['r' + i] = 1; pv[a] = X[i].releve * pv0[a]; } }
+        if (n >= TOURS_MAX) pv.fill(0); /* un combat trafiqué finit quand même */
+      }
+      if (bref) continue;
+      const la = renfort || bande > 0, s = [garde && !renfort && 'garde', brule && 'venin', la && 'renforts', fureur > 1 && 'rage', fauche && 'fauche', bu && 'soif'].filter(Boolean);
+      tours.push({ v: Math.max(0, v / total), pv: [...pv], ...(la ? { r: bande / (meca[R].taille * PART_BOSS) } : {}), ...(s.length ? { s } : {}) });
     }
+    if (!boss && plus) { const soin = X.reduce((a, x, i) => a + (pv[i] > 0 && x.soin || 0), 0); if (soin) pv.forEach((x, i) => { if (x > 0) pv[i] = Math.min(pv0[i], x + soin * pv0[i]); }); }
   }
-  return { gagne: debout(), salles };
+  return { gagne: debout(), salles, ...(plus ? { effets: effets.map((x, j) => x / ((SUR_LA_VIE.includes(meca[j].t) ? perdue : portes) || 1)) } : {}) };
+}
+/* Réussite mesurée sur des combats à graines fixes : deux tenues se comparent sur les mêmes coups. Gardée en mémoire, elle ne se recalcule que si l'équipe change. */
+const vuReussites = new Map();
+function mesurer(eq, plus) {
+  const cle = JSON.stringify([eq, plus]); let x = vuReussites.get(cle);
+  if (x === undefined) { let n = 0; for (let g = 0; g < GRAINES; g++) if (combattre(eq, g * 7919, plus, true).gagne) n++; x = n / GRAINES; if (vuReussites.size >= 2000) vuReussites.clear(); vuReussites.set(cle, x); }
+  return x;
 }
 const combats = new WeakMap(); /* combats déjà joués */
-function combatDe(e) { if (!combats.has(e.combat)) combats.set(e.combat, combattre(e.combat.eq, e.combat.graine)); return combats.get(e.combat); }
+function combatDe(e) { if (!combats.has(e.combat)) combats.set(e.combat, combattre(e.combat.eq, e.combat.graine, e.combat.plus)); return combats.get(e.combat); }
 /* Une équipe vaincue rentre dès la salle où elle tombe. */
 const partCombat = (e) => { const c = combatDe(e); return c.gagne ? 1 : c.salles.length / SALLES; }, finCombat = (e) => e.debut + e.dur * partCombat(e), retourPrevu = (e) => e.debut + e.dur;
-const combatLisible = (e) => { const c = e.combat; return !!c && Number.isInteger(c.graine) && Array.isArray(c.eq) && c.eq.length > 0 && c.eq.length === e.equipe.length && c.eq.every((x) => Array.isArray(x) && x.length === 3 && x.every((v) => typeof v === 'number' && v > 0.0001 && v < 1e6)); };
+/* Un « plus » enregistré ou collé : familles connues, réglages chiffrés, une parade et des effets par aventurier. */
+function plusLisible(p, n) {
+  const entre = (v, a, b) => typeof v === 'number' && v >= a && v <= b, objet = (x) => !!x && typeof x === 'object' && !Array.isArray(x), effets = ['attire', 'ombre', 'debut', 'acheve', 'sang', 'contre', 'tient', 'soin', 'releve'];
+  const reglage = { force: (v, t) => entre(v, 0, t === 'garde' ? 1 : 100), monte: (v) => entre(v, 0, 10), sous: (v) => entre(v, 0, 1), jusqua: (v) => entre(v, 0, 1e4), des: (v) => entre(v, 1, 1e4), pas: (v) => entre(v, 0, 10), tous: (v) => Number.isInteger(v) && entre(v, 1, 1e4), taille: (v) => entre(v, 0.001, 10), aide: (v) => entre(v, 0, 10), qui: (v) => ['fragile', 'tous'].includes(v),
+    cycle: (v) => Array.isArray(v) && v.length === 2 && v.every((x) => Number.isInteger(x) && entre(x, 1, 1e4)), a: (v) => Array.isArray(v) && v.length > 0 && v.length < 10 && v.every((x, i) => entre(x, 0.01, 0.99) && (!i || x < v[i - 1])) }, libre = ['cycle', 'jusqua', 'monte', 'sous'];
+  const meca = (x) => objet(x) && Object.hasOwn(FAMILLES, x.t) && Object.keys(x).every((k) => k === 't' || FAMILLES[x.t].reg.includes(k)) && FAMILLES[x.t].reg.every((k) => (x[k] === undefined ? libre.includes(k) : reglage[k](x[k], x.t)));
+  return objet(p) && entre(p.k, 0.1, 100) && Array.isArray(p.meca) && p.meca.every(meca) && new Set(p.meca.map((x) => x.t)).size === p.meca.length && Array.isArray(p.q) && p.q.length === n && p.q.every((l) => Array.isArray(l) && l.length === p.meca.length && l.every((v) => entre(v, 0, 1)))
+    && Array.isArray(p.comp) && p.comp.length === n && p.comp.every((c) => objet(c) && Object.entries(c).every(([k, v]) => effets.includes(k) && entre(v, 0, 10)));
+}
+const combatLisible = (e) => { const c = e.combat; return !!c && Number.isInteger(c.graine) && Array.isArray(c.eq) && c.eq.length > 0 && c.eq.length === e.equipe.length && c.eq.every((x) => Array.isArray(x) && x.length === 3 && x.every((v) => typeof v === 'number' && v > 0.0001 && v < 1e6)) && (c.plus === undefined || plusLisible(c.plus, c.eq.length)); };
 const reussite = (r) => { const x = (r - 0.7) / 0.05, i = Math.floor(x); return x <= 0 ? 0 : i >= COURBE.length - 1 ? 1 : COURBE[i] + (COURBE[i + 1] - COURBE[i]) * (x - i); };
-/* Où en est le combat à l'instant t : salle, marche entre deux salles, vie des monstres et de chaque aventurier, de 1 à 0. */
+/* Où en est le combat à l'instant t : salle, marche entre deux salles, vie des monstres et de chaque aventurier, de 1 à 0.
+   renforts : vie de la bande du boss, null s'il n'y en a pas. actifs : familles de mécaniques à l'œuvre pendant ce tour. */
 function etatCombat(e, t) {
   const c = combatDe(e), p = Math.max(0, Math.min(SALLES - 0.001, (t - e.debut) / e.dur * SALLES)), salle = Math.min(c.salles.length - 1, Math.floor(p)), u = p - salle, L = c.salles[salle], x = Math.max(0, Math.min(1, (u - 0.25) / 0.65)) * L.length, i = Math.min(L.length - 1, Math.floor(x)), z = Math.min(1, x - i);
   const avant = i ? L[i - 1] : { v: 1, pv: salle ? c.salles[salle - 1][c.salles[salle - 1].length - 1].pv : e.combat.eq.map((h) => h[2]) }, entre = (a, b) => a + (b - a) * z, pv = L[i].pv.map((b, h) => entre(avant.pv[h], b)), somme = (l) => l.reduce((a, b) => a + b, 0);
-  return { salle, u, monstres: entre(avant.v, L[i].v), pv: pv.map((v, h) => v / e.combat.eq[h][2]), vie: somme(pv) / somme(e.combat.eq.map((h) => h[2])) };
+  return { salle, u, monstres: entre(avant.v, L[i].v), pv: pv.map((v, h) => v / e.combat.eq[h][2]), vie: somme(pv) / somme(e.combat.eq.map((h) => h[2])),
+    renforts: L[i].r === undefined ? null : entre(avant.r === undefined ? 1 : avant.r, L[i].r), actifs: L[i].s || [] };
 }
 
+/* Les mécaniques d'un boss face à une équipe : cible à atteindre et parade q de chacun, de 0 à 1. st : statistiques de chacun, bonus d'équipe compris. */
+function paradesDe(d, m, st, comps, aide = aideEquipe(comps)) {
+  return MECA[d].l.map((x) => {
+    const cible = x.cible ? exige(x.st, x.cible, m) : null, q = st.map((t, i) => Math.round(1e4 * Math.min(1, (cible ? Math.min(1, t[x.st] / cible) : 0) + (aide.pare[x.t] || 0) + comps[i].reduce((a, c) => a + ((c.pare || {})[x.t] || 0), 0))) / 1e4);
+    return { ...x, cible, q, moy: q.reduce((a, b) => a + b, 0) / q.length };
+  });
+}
+/* Force corrigée par les compétences et par la mécanique du boss, sans jouer de combat : elle sert à trier vite des tenues, jamais à l'affichage. */
+function forceCorrigee(detail, comps, parades, K, F, k) {
+  const TB = PART_BOSS * COMBAT.tours * 4 / (1 - PART_BOSS), M = (t) => parades.find((x) => x.t === t), g = M('garde'), v = M('venin'), f = M('fauche'), b = M('renforts'), z = M('soif'), pb = M('rage') ? 0.5 : PART_BOSS;
+  const u = !g ? 0 : g.cycle ? g.cycle[0] / g.cycle[1] : g.jusqua ? Math.min(1, g.jusqua / TB) : 1; let mob = 0, boss = 0, vie = 0, min = 1 / 0, max = 0;
+  detail.forEach((x, i) => {
+    const e = {}; comps[i].forEach((c) => Object.assign(e, c.combat)); const toujours = (1 + 0.3 * ((e.acheve || 1) - 1)) * (1 + 0.3 * ((e.sang || 1) - 1)) * (1 + 0.3 * (e.contre || 0)), pv = x.pv * (e.tient ? 1.1 : 1);
+    mob += x.mob.v * toujours * (1 + 0.5 * ((e.debut || 1) - 1)); boss += x.boss.v * toujours * (1 + 0.2 * ((e.debut || 1) - 1)) * (g ? 1 - g.force * u * (1 - g.q[i]) : 1); vie += pv; min = Math.min(min, pv); max = Math.max(max, pv);
+  });
+  const reste = pb - (b ? b.a.length * b.taille * PART_BOSS : 0), frappe = 1 / ((1 - reste) / mob + reste / (boss * K));
+  const encaisse = (vie + (z ? 0.1 * max : 0)) * (1 - pb + pb * K) / (1 + (v ? 0.4 * (v.force + (v.monte || 0) * (TB - 1) / 2) * (v.sous || 1) * (1 - v.moy) : 0)) / (1 + (f ? 0.4 * Math.max(0, f.force * (1 - f.moy) - 1) / f.tous : 0));
+  return Math.sqrt(frappe / (F.pv * k) * encaisse / (F.att * k)) * (f ? 0.8 + 0.2 * min * detail.length / vie : 1);
+}
+/* r : force de l'équipe, 1 quand elle est au niveau du donjon ; brute : la même sans les statistiques qui manquent ; note : brute, compétences et mécanique du boss comprises.
+   chance : réussite mesurée, calculée seulement si on la lit. vite : la même, approchée. parades : une entrée par mécanique du boss, vide si connu et pas encore rencontré.
+   combat : { eq, plus }, ce que reçoit combattre(). */
 function force(equipe, d, m = 0, remplace = {}, connu = false) {
-  if (!equipe.length) return { r: 0, brute: 0, chance: 0, dur: DONJONS[d].dur, seuils: [], butin: 0, frappe: 0, detail: [] };
-  const st = equipe.map((h) => remplace[h] || statsHeros(h)), D = DONJONS[d], F = FORCE[d] || { pv: 1, att: 1 }, k = MENACE_DUR[m];
-  const soin = 1 + equipe.reduce((a, h) => a + (CLASSES[S.heros[h].def.classe].equipe || 0), 0);
-  const detail = equipe.map((h, i) => ({ h, st: st[i], ...degats(h, st[i], d, connu), pv: soin * st[i].vie / (1 - st[i][RES[D.att]] / 100) }));
+  if (!equipe.length) return { r: 0, brute: 0, note: 0, chance: 0, vite: 0, dur: DONJONS[d].dur, seuils: [], butin: 0, frappe: 0, detail: [], parades: [] };
+  const D = DONJONS[d], F = FORCE[d] || { pv: 1, att: 1 }, k = MENACE_DUR[m], comps = equipe.map(compsDe), aide = aideEquipe(comps);
+  const st = equipe.map((h) => { const t = remplace[h] || statsHeros(h); return aide.res ? { ...t, ...Object.fromEntries(Object.values(RES).map((x) => [x, Math.min(75, t[x] + aide.res)])) } : t; });
+  const soin = 1 + aide.vie + equipe.reduce((a, h) => a + (CLASSES[S.heros[h].def.classe].equipe || 0), 0);
+  const detail = equipe.map((h, i) => { const x = degats(h, st[i], d, connu); x.mob.v *= 1 + aide.degats; x.boss.v *= 1 + aide.degats; return { h, st: st[i], ...x, pv: soin * st[i].vie / (1 - st[i][RES[D.att]] / 100) }; });
   const total = (l) => l.reduce((a, b) => a + b, 0), frappe = cadence(total(detail.map((x) => x.mob.v)), total(detail.map((x) => x.boss.v)));
   let r = Math.sqrt((frappe / (F.pv * k)) * (detail.reduce((a, x) => a + x.pv, 0) / (F.att * k)));
   const brute = r, moy = (s) => st.reduce((a, x) => a + x[s], 0) / st.length;
   /* Un seuil manqué écrase la force de l'équipe : ces statistiques sont indispensables. */
   const seuils = Object.entries(seuilsDe(d, m)).map(([s, v]) => { const a = moy(s), ok = Math.round(a) >= v; if (!ok) r *= Math.max(0, a / v) ** 1.5; return { s, v, a: Math.round(a), ok }; });
-  return { r, brute, chance: reussite(r), dur: Math.round(D.dur * Math.max(0.6, Math.min(1, 1.05 / Math.max(0.01, r)))), seuils, butin: moy('butin'), frappe, detail };
+  const su = !connu || !!S.rencontres[d], parades = su ? paradesDe(d, m, st, comps, aide) : [], K = su ? COMPENSE[d] || 1 : 1, note = forceCorrigee(detail, comps, parades, K, F, k), p = r / brute;
+  const f = { r, brute, note, vite: reussite(note * p), dur: Math.round(D.dur * Math.max(0.6, Math.min(1, 1.05 / Math.max(0.01, r)))), seuils, butin: moy('butin'), frappe, detail, parades, get chance() { return mesurer(this.combat.eq, this.combat.plus); } };
+  /* Une statistique indispensable qui manque réduit les dégâts et la vie. Tout vient de ce qui est déjà calculé : lire chance plus tard donne la même chose. */
+  let combat; Object.defineProperty(f, 'combat', { get: () => {
+    if (combat) return combat; const part = (x) => Math.max(0.001, Math.round(x * p / k * 1e4) / 1e4), comp = comps.map((l) => Object.assign({}, ...l.map((c) => c.combat)));
+    const copie = (x) => Object.fromEntries([['t', x.t], ...FAMILLES[x.t].reg.filter((c) => x[c] !== undefined).map((c) => [c, Array.isArray(x[c]) ? [...x[c]] : x[c]])]);
+    combat = { eq: detail.map((x) => [part(x.mob.v / F.pv), part(x.boss.v / F.pv), part(x.pv / F.att)]) };
+    if (su || comp.some((c) => Object.keys(c).length)) combat.plus = { k: K, meca: parades.map(copie), q: equipe.map((_, i) => parades.map((x) => x.q[i])), comp };
+    return combat;
+  } });
+  return f;
 }
 
-/* Ce que la guilde peut prévoir avec ce que dit le codex : tout ce qui s'affiche passe par là. Seul partir() connaît la vraie force. */
+/* Ce que la guilde peut prévoir avec ce que disent le codex et les boss déjà rencontrés : tout ce qui s'affiche passe par là. Seul partir() connaît la vraie force. */
 const estimer = (equipe, d, m = 0, remplace = {}) => force(equipe, d, m, remplace, true);
 
-/* Ce qui freine le plus une équipe : la statistique indispensable la plus loin du compte, sinon les dégâts ou l'encaisse. null si tout va bien. */
+/* Ce qui freine le plus une équipe : la statistique indispensable la plus loin du compte, sinon les dégâts ou l'encaisse. null si tout va bien.
+   parade : la mécanique du boss la moins bien parée parmi celles qu'une statistique pare, absente si tout est paré ou inconnu. */
 function diagnostic(f, d) {
   const s = f.seuils.filter((x) => !x.ok).sort((a, b) => a.a / a.v - b.a / b.v)[0];
   if (s) return { quoi: 'seuil', s: s.s, a: s.a, v: s.v, manque: s.v - s.a };
   if (!f.detail.length || f.chance >= 1) return null;
-  return { quoi: f.frappe / FORCE[d].pv < f.detail.reduce((a, x) => a + x.pv, 0) / FORCE[d].att ? 'degats' : 'encaisse' };
+  const p = f.parades.filter((x) => x.cible && x.moy < 1).sort((a, b) => a.moy - b.moy)[0];
+  return { quoi: f.frappe / FORCE[d].pv < f.detail.reduce((a, x) => a + x.pv, 0) / FORCE[d].att ? 'degats' : 'encaisse', ...(p ? { parade: { t: p.t, st: p.st, cible: p.cible, moy: p.moy } } : {}) };
 }
+/* Ce qu'on sait du boss, pour sa fiche : null tant qu'aucune équipe ne l'a atteint. l : ses mécaniques, avec la parade de chacun (q, de 0 à 1) et la moyenne (moy, null sans équipe). */
+function mecaConnues(d, equipe = [], m = 0) {
+  if (!S.rencontres[d]) return null;
+  const f = equipe.length ? estimer(equipe, d, m) : null;
+  return { n: MECA[d].n, phrase: MECA[d].phrase, l: MECA[d].l.map((x, j) => ({ t: x.t, n: FAMILLES[x.t].n, st: x.st || null, cible: x.cible ? exige(x.st, x.cible, m) : null, aide: aideContre(d, x), q: f ? equipe.map((h, i) => ({ h, q: f.parades[j].q[i], a: x.st ? f.detail[i].st[x.st] : null })) : [], moy: f ? f.parades[j].moy : null })) };
+}
+/* Ce qui aide contre une mécanique, sans trahir ce que le codex cache. */
+const aideContre = (d, x) => ({ garde: () => (x.st ? STATS[x.st].n.toLowerCase() : 'critique ou précision'), venin: () => (x.st ? STATS[x.st].n.toLowerCase() : 'des résistances'), renforts: () => (palier(d, 'faible') ? `${STATS[DONJONS[d].faible].n.toLowerCase()} contre les monstres` : "l'élément que craignent les monstres"),
+  rage: () => 'des dégâts contre le boss', fauche: () => (x.qui === 'tous' ? "de la vitalité pour toute l'équipe" : 'de la vitalité pour le plus fragile'), soif: () => 'de la vitalité pour celui qui encaisse' })[x.t]();
+/* Pourquoi une équipe est tombée face au boss : la mécanique qui a le plus pesé, null si aucune n'explique la défaite. part : de 0 à 1. */
+function causeDefaite(e) {
+  const c = combatDe(e); if (c.gagne || c.salles.length < SALLES || !c.effets || !c.effets.length) return null;
+  const part = Math.max(...c.effets), x = e.combat.plus.meca[c.effets.indexOf(part)]; if (part < CAUSE_MIN) return null;
+  const info = { ...(MECA[e.d].l.find((y) => y.t === x.t) || {}), ...x }, aide = aideContre(e.d, info), dit = (info.dit || FAMILLES[x.t].dit).replace('{p}', Math.round(part * 100));
+  return { t: x.t, part, aide, texte: `Vaincue face ${`à ${DONJONS[e.d].boss}`.replace(/^à le /, 'au ')}. ${dit} Ce qui aide : ${aide}.` };
+}
+/* Boss dont la faiblesse a changé, parmi ceux que le codex connaissait : le reste ne se dit pas. */
+const bossChanges = () => Object.keys(BOSS_AVANT).map(Number).filter((d) => palier(d, 'boss')).map((d) => ({ d, avant: BOSS_AVANT[d], apres: DONJONS[d].faibleBoss }));
+/* L'annonce à montrer une fois après la mise à jour, null sinon. L'écran remet S.annonce à 0 quand elle est lue. */
+const annonceBoss = () => (S.annonce ? { boss: bossChanges(), reset: S.heros.some((h) => h.resetLibre), comp: S.heros.some((_, h) => compAChoisir(h)) } : null);
 const tenue = (h) => Object.fromEntries(Object.entries(S.heros[h].gear).map(([s, id]) => [s, S.objets[id]]));
 /* L'équipe avec laquelle un héros part, ou est parti. Seul s'il n'est dans aucune. */
 const equipeDe = (h) => (S.equipe.includes(h) ? S.equipe : (S.exp.find((e) => e.equipe.includes(h)) || { equipe: [h] }).equipe);
@@ -436,15 +591,17 @@ function comparer(h, slot, o, d, m = 0) {
 
 /* ---------- Équipement rapide ---------- */
 /* Butin par heure attendu, par rapport à une équipe sans bonus qui réussit toujours. */
-const noteButin = (f, d) => (0.2 + 0.8 * f.chance) * (1 + f.butin / 100) * DONJONS[d].dur / f.dur;
-/* Note une tenue pour un donjon : la force, réduite en douceur par chaque statistique indispensable qui manque, ou le butin par heure. */
-function noteTenue(equipe, d, m, h, gear, but = 'force') {
-  const f = estimer(equipe, d, m, { [h]: statsHeros(h, gear) });
-  return (but === 'butin' ? noteButin(f, d) : f.seuils.reduce((n, s) => n * (0.15 + 0.85 * Math.min(1, s.a / s.v)) ** 1.5, f.brute)) + f.r * 1e-6;
+const noteButin = (f, d, chance = f.chance) => (0.2 + 0.8 * chance) * (1 + f.butin / 100) * DONJONS[d].dur / f.dur;
+/* Note une tenue pour un donjon : la force, réduite en douceur par chaque statistique indispensable qui manque, ou le butin par heure.
+   autres : statistiques déjà calculées des équipiers, pour ne pas les refaire à chaque essai. */
+function noteTenue(equipe, d, m, h, gear, but = 'force', autres = {}) {
+  const f = estimer(equipe, d, m, { ...autres, [h]: statsHeros(h, gear) });
+  return (but === 'butin' ? noteButin(f, d, f.vite) : f.seuils.reduce((n, s) => n * (0.15 + 0.85 * Math.min(1, s.a / s.v)) ** 1.5, f.note)) + f.r * 1e-6;
 }
+const equipiers = (eq, h) => Object.fromEntries(eq.filter((x) => x !== h).map((x) => [x, statsHeros(x)]));
 /* Cherche la meilleure tenue avec le stock et ce que le héros porte déjà, bonus de panoplie compris. aussi : autres tenues de départ. */
 function chercherTenue(h, eq, d, m, but, aussi = []) {
-  const porte = tenue(h), choix = {}, note = (g) => noteTenue(eq, d, m, h, g, but), departs = [porte, {}, ...aussi];
+  const porte = tenue(h), choix = {}, autres = equipiers(eq, h), note = (g) => noteTenue(eq, d, m, h, g, but, autres), departs = [porte, {}, ...aussi];
   Object.keys(SLOTS).forEach((s) => { choix[s] = libres(s, h).filter((o) => peutPorter(h, o)); if (porte[s]) choix[s].push(porte[s]); });
   /* Une panoplie complète peut battre la somme de ses pièces : chacune sert aussi de point de départ. */
   [...new Set(Object.values(choix).flat().map((o) => o.set))].sort((a, b) => SETS[b].rang - SETS[a].rang).slice(0, 6).forEach((set) => {
@@ -456,7 +613,9 @@ function chercherTenue(h, eq, d, m, but, aussi = []) {
     for (let tour = 0, change = true; change && tour < 4; tour++) { change = false; for (const s in SLOTS) for (const o of choix[s]) { if (g[s] === o) continue; const e = { ...g, [s]: o }, x = note(e); if (x > n * 1.000001) { g = e; n = x; change = true; } } }
     if (n > mieux.n * 1.000001) mieux = { g, n };
   });
-  return mieux.g;
+  /* La note est approchée : la réussite mesurée a le dernier mot, face à ce qui est déjà porté. */
+  const mesure = (g) => { const f = estimer(eq, d, m, { ...autres, [h]: statsHeros(h, g) }); return but === 'butin' ? noteButin(f, d) : f.chance; };
+  return [porte, ...aussi].reduce((a, g) => { const x = g === a.g ? a.n : mesure(g); return x > a.n ? { g, n: x } : a; }, { g: mieux.g, n: mesure(mieux.g) }).g;
 }
 /* Équipe un héros pour la force ou pour le butin. Sous cette réussite, on garde la tenue de force : c'est le repli. */
 const BUTIN_CHANCE = 0.5;
@@ -479,8 +638,8 @@ function equiperEquipe(l, d, m = 0, but = S.but) {
 /* La pièce à forger, ou à acheter, qui aiderait le plus un héros : null si aucune ne fait gagner plus de 2 %. */
 const POINT_FAIBLE = 0.02;
 function pointFaible(h, d, m = 0) {
-  const eq = equipeDe(h), g = tenue(h), n0 = noteTenue(eq, d, m, h, g), type = def(h).arme; let mieux = null;
-  const essai = (o, achat) => { const gain = noteTenue(eq, d, m, h, { ...g, [o.slot]: o }) / n0 - 1; if (gain > POINT_FAIBLE && !(mieux && mieux.gain >= gain)) mieux = { slot: o.slot, set: o.set, ...(o.type ? { type: o.type } : {}), achat, gain }; };
+  const eq = equipeDe(h), g = tenue(h), autres = equipiers(eq, h), n0 = noteTenue(eq, d, m, h, g, 'force', autres), type = def(h).arme; let mieux = null;
+  const essai = (o, achat) => { const gain = noteTenue(eq, d, m, h, { ...g, [o.slot]: o }, 'force', autres) / n0 - 1; if (gain > POINT_FAIBLE && !(mieux && mieux.gain >= gain)) mieux = { slot: o.slot, set: o.set, ...(o.type ? { type: o.type } : {}), achat, gain }; };
   for (const slot in SLOTS) {
     if (slot === 'arme' && !ARMES_TYPES[type].forge) { for (const set in S.boutique.armes[type]) { const a = S.boutique.armes[type][set]; if (a && S.or >= PRIX_ARME[set]) essai({ set: +set, slot, type, plus: 0, ...a }, true); } continue; }
     SETS.forEach((_, set) => { if (forgeable(set, slot)) essai({ set, slot, ...(slot === 'arme' ? { type } : {}), plus: 0, jets: Object.fromEntries(lignes(set, slot).map((st) => [st, 0.5])) }, false); });
@@ -490,17 +649,21 @@ function pointFaible(h, d, m = 0) {
 
 /* ---------- Expéditions ---------- */
 const xpPour = (n) => Math.round(9 * n ** 1.9);
-const coutReset = (h) => ({ or: Math.round(12 * S.heros[h].niv ** 1.6) });
+const prixReset = (h) => 12 * S.heros[h].niv ** 1.6;
+/* Redistribuer est offert une fois à ceux dont les boss ont changé. */
+const coutReset = (h) => ({ or: S.heros[h].resetLibre ? 0 : Math.round(prixReset(h)) });
+/* Reprend tous les points placés. Les compétences ne bougent pas. */
+function redistribuer(h) { const H = S.heros[h], c = coutReset(h), pts = Object.values(H.alloc).reduce((a, b) => a + b, 0); if (!pts || !peutPayer(c)) return false; payer(c); delete H.resetLibre; H.pts += pts; H.alloc = {}; return true; }
 const enRoute = (h) => S.exp.some((e) => e.equipe.includes(h));
 const expMax = () => 1 + am('cartes');
 /* Un héros trop fort pour un donjon n'y apprend presque plus rien. */
 const freinXp = (h, d, m) => Math.max(0.05, Math.min(1, 1 - (S.heros[h].niv - DONJONS[d].niv - 4 - 3 * m) * 0.12));
 /* pieces : ce que l'équipe emporte. vue : réussite estimée au départ, la seule qu'on montre. */
 function partir(d, m, equipe, boucle, t) {
-  const st = Object.fromEntries(equipe.map((h) => [h, statsHeros(h)])), f = force(equipe, d, m, st), p = f.r / f.brute, k = MENACE_DUR[m], part = (x) => Math.max(0.001, Math.round(x * p / k * 1e4) / 1e4);
-  /* L'état de chacun au départ et la graine fixent le combat. Une statistique indispensable qui manque réduit les dégâts et la vie. */
+  const st = Object.fromEntries(equipe.map((h) => [h, statsHeros(h)])), f = force(equipe, d, m, st);
+  /* L'état de chacun au départ et la graine fixent le combat. Les réglages du boss sont copiés : les changer ne touche pas une équipe en route. */
   const e = { d, m, equipe, boucle, debut: t, dur: f.dur, butin: f.butin, vue: estimer(equipe, d, m, st).chance, pieces: equipe.flatMap((h) => Object.values(S.heros[h].gear)),
-    combat: { graine: Math.floor(hasard() * 4294967296), eq: f.detail.map((x) => [part(x.mob.v / FORCE[d].pv), part(x.boss.v / FORCE[d].pv), part(x.pv / FORCE[d].att)]) } };
+    combat: { graine: Math.floor(hasard() * 4294967296), ...f.combat } };
   e.fin = finCombat(e); S.exp.push(e);
 }
 function gagnerXp(h, x) {
@@ -528,11 +691,13 @@ function resoudre(e, R) {
   const D = DONJONS[e.d], C = combatDe(e), gagne = C.gagne, part = partCombat(e), k = (gagne ? 1 : 0.2 * part) * (1 + 0.6 * e.m), b = k * (1 + e.butin / 100) * (1 + bonusCodex(e.d, 'butin'));
   const gains = {}; R.retour = { d: e.d, gagne, salle: C.salles.length, boucle: e.boucle, gains };
   const gain = (c, n) => { if (n > 0) { ajouter(c, n); R.gains[c] = (R.gains[c] || 0) + n; gains[c] = (gains[c] || 0) + n; } };
+  /* Rentrée après avoir atteint la dernière salle, l'équipe raconte comment le boss se bat. */
+  if (C.salles.length === SALLES && !S.rencontres[e.d]) { S.rencontres[e.d] = 1; R.retour.rencontre = 1; }
   R.nb++; R.change = true; gain('or', Math.floor(D.or * b * (1 + 0.1 * am('comptoir')) + hasard()));
   tableButin(e.d, e.m, e.butin, niveauMoyen(e.equipe)).forEach((x) => gain(x.k, tirage(D.tues, x.p / 100 * (gagne ? 1 : 0.2 * part))));
   tuer(e.d, Math.ceil(D.tues * (gagne ? 1 : 0.4 * part)));
   e.equipe.forEach((h) => gagnerXp(h, D.xp * (gagne ? 1 : 0.4 * part) * (1 + 0.4 * e.m) * (1 + 0.1 * am('terrain')) * freinXp(h, e.d, e.m)));
-  if (!gagne) { if (!e.boucle) noter(`${D.n} : l'équipe est tombée ${salleTxt(e.d, C.salles.length)}.`); return false; }
+  if (!gagne) { const cause = causeDefaite(e); R.retour.cause = cause; if (!e.boucle) noter(cause ? cause.texte : `${D.n} : l'équipe est tombée ${salleTxt(e.d, C.salles.length)}.`); return false; }
   if (!S.victoires[e.d]) { raconter(e.d, 'victoire', R); if (e.d === DONJONS.length - 1) S.bilan.fin = e.fin; }
   R.victoires++; S.victoires[e.d] = (S.victoires[e.d] || 0) + 1;
   if (S.ouvert === e.d + 1 && S.ouvert < DONJONS.length) { S.ouvert++; noter(`Nouveau donjon : ${DONJONS[e.d + 1].n}.`); raconter(e.d + 1, 'decouverte', R); }

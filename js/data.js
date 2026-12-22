@@ -161,21 +161,21 @@ const SUBLIME = [1, 1, 2, 4]; /* éclats pour quitter chaque qualité, avant l'e
 /* faible / resiste : éléments du monstre. att : son attaque. seuils : statistiques indispensables (moyenne de l'équipe). */
 const DONJONS = [
   { n: 'La cave aux rats', mob: 'rat', nom: 'Rat', boss: 'le Roi des rats', dur: 30 * SEC, niv: 1, faible: 'feu', faibleBoss: 'feu', resiste: null, att: 'terre', seuils: {}, xp: 4, or: 5, metal: { fer: 4 }, mat: 3, plan: 0.22, tues: 5 },
-  { n: 'Le camp des gobelins', mob: 'gobelin', nom: 'Gobelin', boss: 'le Chef gobelin', dur: MIN, niv: 3, faible: 'terre', faibleBoss: 'feu', resiste: null, att: 'feu', seuils: {}, xp: 9, or: 12, metal: { fer: 6 }, mat: 3, plan: 0.2, tues: 6 },
+  { n: 'Le camp des gobelins', mob: 'gobelin', nom: 'Gobelin', boss: 'le Chef gobelin', dur: MIN, niv: 3, faible: 'terre', faibleBoss: 'terre', resiste: null, att: 'feu', seuils: {}, xp: 9, or: 12, metal: { fer: 6 }, mat: 3, plan: 0.2, tues: 6 },
   { n: 'La crypte oubliée', mob: 'os', nom: 'Squelette', boss: "le Seigneur d'os", dur: 2 * MIN, niv: 5, faible: 'terre', faibleBoss: 'terre', resiste: 'eau', att: 'eau', seuils: { vie: 60 }, xp: 16, or: 24, metal: { fer: 5, acier: 4 }, mat: 3, plan: 0.2, tues: 8 },
-  { n: 'Les égouts gluants', mob: 'gelee', nom: 'Gelée', boss: 'la Gelée mère', dur: 4 * MIN, niv: 8, faible: 'feu', faibleBoss: 'feu', resiste: 'terre', att: 'eau', seuils: { rEau: 28 }, xp: 38, or: 52, metal: { fer: 4, acier: 5 }, mat: 4, plan: 0.2, tues: 10 },
+  { n: 'Les égouts gluants', mob: 'gelee', nom: 'Gelée', boss: 'la Gelée mère', dur: 4 * MIN, niv: 8, faible: 'feu', faibleBoss: 'agilite', resiste: 'terre', att: 'eau', seuils: { rEau: 28 }, xp: 38, or: 52, metal: { fer: 4, acier: 5 }, mat: 4, plan: 0.2, tues: 10 },
   { n: 'Le bois aux loups', mob: 'loup', nom: 'Loup des brumes', boss: 'la Mère de la meute', dur: 8 * MIN, niv: 11, faible: 'feu', faibleBoss: 'terre', resiste: 'eau', att: 'eau', seuils: { rEau: 33 }, xp: 75, or: 110, metal: { acier: 8 }, mat: 4, plan: 0.22, tues: 12 },
   { n: 'Le nid de soie', mob: 'araignee', nom: 'Araignée', boss: 'la Tisseuse', dur: 18 * MIN, niv: 16, faible: 'eau', faibleBoss: 'feu', resiste: 'terre', att: 'agilite', seuils: { precision: 37, rAgilite: 24 }, xp: 210, or: 300, metal: { acier: 12 }, mat: 6, plan: 0.3, tues: 20 },
   { n: 'La palissade des orcs', mob: 'orc', nom: 'Orc', boss: 'le Seigneur de guerre', dur: 30 * MIN, niv: 20, faible: 'agilite', faibleBoss: 'eau', resiste: 'feu', att: 'terre', seuils: { vie: 319, precision: 65 }, xp: 400, or: 560, metal: { acier: 16 }, mat: 7, plan: 0.35, tues: 26 },
-  { n: 'La tour hantée', mob: 'spectre', nom: 'Spectre', boss: 'la Dame blanche', dur: 45 * MIN, niv: 24, faible: 'agilite', faibleBoss: 'feu', resiste: 'terre', att: 'eau', seuils: { precision: 80, rEau: 39 }, xp: 640, or: 870, metal: { acier: 14, mithril: 9 }, mat: 9, plan: 0.4, tues: 35 },
+  { n: 'La tour hantée', mob: 'spectre', nom: 'Spectre', boss: 'la Dame blanche', dur: 45 * MIN, niv: 24, faible: 'agilite', faibleBoss: 'eau', resiste: 'terre', att: 'eau', seuils: { precision: 80, rEau: 39 }, xp: 640, or: 870, metal: { acier: 14, mithril: 9 }, mat: 9, plan: 0.4, tues: 35 },
   { n: 'Le temple noyé', mob: 'triton', nom: 'Triton', boss: 'la Reine des marées', dur: 75 * MIN, niv: 28, faible: 'feu', faibleBoss: 'agilite', resiste: 'eau', att: 'terre', seuils: { critique: 42, rTerre: 39 }, xp: 1150, or: 1550, metal: { mithril: 14 }, mat: 11, plan: 0.5, tues: 45 },
   { n: 'La mine aux golems', mob: 'golem', nom: 'Golem', boss: 'le Titan de pierre', dur: 2 * HEURE, niv: 32, faible: 'eau', faibleBoss: 'feu', resiste: 'agilite', att: 'terre', seuils: { critique: 38, rTerre: 56 }, xp: 2000, or: 2700, metal: { mithril: 20 }, mat: 14, plan: 0.6, tues: 60 },
   { n: 'Le manoir du vampire', mob: 'chauvesouris', nom: 'Chauve-souris', boss: 'le Comte écarlate', dur: 3 * HEURE, niv: 37, faible: 'eau', faibleBoss: 'feu', resiste: 'agilite', att: 'feu', seuils: { rFeu: 49, precision: 52 }, xp: 3400, or: 4500, metal: { mithril: 28 }, mat: 17, plan: 0.7, tues: 75 },
-  { n: 'La forge du volcan', mob: 'salamandre', nom: 'Salamandre', boss: 'la Reine de braise', dur: 4 * HEURE, niv: 42, faible: 'eau', faibleBoss: 'terre', resiste: 'feu', att: 'feu', seuils: { rFeu: 49, precision: 63 }, xp: 5200, or: 7000, metal: { mithril: 20, adamant: 16 }, mat: 20, plan: 0.75, tues: 90 },
-  { n: 'Le tombeau des sables', mob: 'momie', nom: 'Momie', boss: 'le Pharaon', dur: 6 * HEURE, niv: 47, faible: 'agilite', faibleBoss: 'feu', resiste: 'terre', att: 'feu', seuils: { rFeu: 55, critique: 57 }, xp: 8600, or: 12500, metal: { adamant: 28 }, mat: 25, plan: 0.85, tues: 105 },
+  { n: 'La forge du volcan', mob: 'salamandre', nom: 'Salamandre', boss: 'la Reine de braise', dur: 4 * HEURE, niv: 42, faible: 'eau', faibleBoss: 'agilite', resiste: 'feu', att: 'feu', seuils: { rFeu: 49, precision: 63 }, xp: 5200, or: 7000, metal: { mithril: 20, adamant: 16 }, mat: 20, plan: 0.75, tues: 90 },
+  { n: 'Le tombeau des sables', mob: 'momie', nom: 'Momie', boss: 'le Pharaon', dur: 6 * HEURE, niv: 47, faible: 'agilite', faibleBoss: 'eau', resiste: 'terre', att: 'feu', seuils: { rFeu: 55, critique: 57 }, xp: 8600, or: 12500, metal: { adamant: 28 }, mat: 25, plan: 0.85, tues: 105 },
   { n: "L'antre de Cendregueule", mob: 'dragon', nom: 'Dragonnet', boss: 'Cendregueule', dur: 8 * HEURE, niv: 53, faible: 'agilite', faibleBoss: 'eau', resiste: 'feu', att: 'feu', seuils: { rFeu: 58, precision: 89, critique: 43 }, xp: 14000, or: 20000, metal: { adamant: 40 }, mat: 30, plan: 0.9, tues: 120 },
-  { n: 'Les abysses', mob: 'oeil', nom: 'Œil des abysses', boss: "l'Observateur", dur: 10 * HEURE, niv: 60, faible: 'terre', faibleBoss: 'feu', resiste: 'agilite', att: 'eau', seuils: { rEau: 53, precision: 116, vie: 1359 }, xp: 22000, or: 32000, metal: { adamant: 30, orichalque: 20 }, mat: 34, plan: 0.95, tues: 140 },
-  { n: 'La citadelle du néant', mob: 'demon', nom: 'Démon', boss: 'le Seigneur du néant', dur: 12 * HEURE, niv: 68, faible: 'terre', faibleBoss: 'eau', resiste: 'feu', att: 'agilite', seuils: { rAgilite: 58, precision: 113, critique: 67 }, xp: 34000, or: 50000, metal: { orichalque: 42 }, mat: 40, plan: 1, tues: 160 },
+  { n: 'Les abysses', mob: 'oeil', nom: 'Œil des abysses', boss: "l'Observateur", dur: 10 * HEURE, niv: 60, faible: 'terre', faibleBoss: 'terre', resiste: 'agilite', att: 'eau', seuils: { rEau: 53, precision: 116, vie: 1359 }, xp: 22000, or: 32000, metal: { adamant: 30, orichalque: 20 }, mat: 34, plan: 0.95, tues: 140 },
+  { n: 'La citadelle du néant', mob: 'demon', nom: 'Démon', boss: 'le Seigneur du néant', dur: 12 * HEURE, niv: 68, faible: 'terre', faibleBoss: 'agilite', resiste: 'feu', att: 'agilite', seuils: { rAgilite: 58, precision: 113, critique: 67 }, xp: 34000, or: 50000, metal: { orichalque: 42 }, mat: 40, plan: 1, tues: 160 },
 ];
 /* Histoire de chaque donjon, dans l'ordre de DONJONS : { decouverte, victoire }, 140 caractères au plus. Une entrée absente est ignorée. */
 const RECITS = [
@@ -214,10 +214,96 @@ const RECITS = [
 ];
 /* Nom propre du boss, montré à côté de son titre. */
 { const noms = ['Croûton Ier', '', '', '', '', '', 'Mâchefer', 'Aubeline', '', 'Moellon', 'Vermeil', '', '', '', '', 'Ferrand']; DONJONS.forEach((d, i) => { if (noms[i]) d.nomBoss = noms[i]; }); }
+/* Boss dont la faiblesse a changé à la version 7, avec l'ancienne : on l'annonce une fois à ceux qui la connaissaient. */
+const BOSS_AVANT = { 1: 'feu', 3: 'feu', 7: 'feu', 11: 'terre', 12: 'feu', 14: 'feu', 15: 'eau' };
+
+/* ---------- Façons de combattre des boss ---------- */
+/* Six familles. reg : réglages lus par combattre(), copiés au départ. dit : cause d'une défaite, {p} est une part en %. */
+const FAMILLES = {
+  garde: { n: 'Garde', reg: ['force', 'cycle', 'jusqua'], dit: "Sa garde a arrêté {p} % des dégâts de l'équipe." },
+  venin: { n: 'Venin', reg: ['force', 'monte', 'sous'], dit: 'Son venin a fait {p} % des dégâts.' },
+  renforts: { n: 'Renforts', reg: ['a', 'taille', 'aide'], dit: "Ses renforts ont pris {p} % des coups de l'équipe." },
+  rage: { n: 'Rage', reg: ['des', 'pas'], dit: 'Sa rage a fait {p} % des dégâts.' },
+  fauche: { n: 'Coup spécial', reg: ['qui', 'tous', 'force'], dit: 'Son coup spécial a fait {p} % des dégâts.' },
+  soif: { n: 'Soif', reg: ['force'], dit: "Il s'est soigné de {p} % des dégâts de l'équipe." },
+};
+const RAGE_MAX = 2.5, CAUSE_MIN = 0.15; /* plafond de la rage ; part à partir de laquelle une mécanique explique une défaite */
+/* Une entrée par donjon : nom, phrase (70 caractères au plus) et mécaniques, un seul exemplaire de chaque famille.
+   st et cible : la statistique qui pare la mécanique, et combien il en faut pour la parer toute.
+   garde : force, part des dégâts arrêtée ; cycle [a, b], active a tours sur b ; jusqua, dernier tour actif.
+   venin : force en coups moyens, partagée par l'équipe ; monte, ajout par tour ; sous, vie du boss sous laquelle il agit.
+   renforts : a, vies du boss où ils arrivent ; taille, en part du boss ; aide, ce qu'ils ajoutent aux coups.
+   rage : des, premier tour ; pas, ajout par tour. fauche : tous les « tous » tours, force en coups moyens. soif : force, part de vie rendue. */
+const MECA = [
+  { n: 'Toute la famille', phrase: 'À mi-combat, il appelle ses rats à la rescousse.', l: [{ t: 'renforts', a: [0.5], taille: 0.1, aide: 0 }] },
+  { n: 'Colère', phrase: 'Il se fâche : ses coups montent dès le huitième tour.', l: [{ t: 'rage', des: 8, pas: 0.1 }] },
+  { n: 'Le maillon faible', phrase: 'Tous les 4 tours, il frappe fort le plus fragile.', l: [{ t: 'fauche', qui: 'fragile', tous: 4, force: 1.5 }] },
+  { n: 'Acide', phrase: "Son acide ronge toute l'équipe à chaque tour.", l: [{ t: 'venin', st: 'rEau', cible: 45, force: 0.4, dit: "L'acide a fait {p} % des dégâts." }] },
+  { n: 'Appel de la meute', phrase: 'Elle appelle sa meute deux fois.', l: [{ t: 'renforts', a: [0.7, 0.35], taille: 0.15, aide: 0.25 }] },
+  { n: 'Venin lent', phrase: 'Son venin monte un peu plus à chaque tour.', l: [{ t: 'venin', st: 'rEau', cible: 35, force: 0.15, monte: 0.06 }] },
+  { n: 'Armure neuve', phrase: 'Son armure arrête une part des coups sans critique.', l: [{ t: 'garde', st: 'critique', cible: 30, force: 0.3 }] },
+  { n: 'Voile', phrase: 'Deux tours sur quatre, son voile égare les coups.', l: [{ t: 'garde', st: 'precision', cible: 110, force: 0.6, cycle: [2, 4] }] },
+  { n: 'Raz-de-marée', phrase: "Tous les 4 tours, sa vague frappe toute l'équipe.", l: [{ t: 'fauche', qui: 'tous', tous: 4, force: 2 }] },
+  { n: 'Bloc de pierre', phrase: 'Dur comme roche pendant 6 tours, il écrase le plus fragile.', l: [{ t: 'garde', st: 'critique', cible: 60, force: 0.6, jusqua: 6 }, { t: 'fauche', qui: 'fragile', tous: 5, force: 1.6 }] },
+  { n: 'Soif de sang', phrase: 'Il se soigne avec la vie que ses coups prennent.', l: [{ t: 'soif', force: 0.25 }] },
+  { n: 'Tout brûle', phrase: 'Sous la moitié de sa vie, elle met le feu à toute la salle.', l: [{ t: 'venin', st: 'rFeu', cible: 65, force: 1, sous: 0.5, dit: 'Le feu a fait {p} % des dégâts.' }] },
+  { n: 'Garde du tombeau', phrase: 'Il lève sa garde et vise le plus fragile.', l: [{ t: 'renforts', a: [0.6], taille: 0.25, aide: 0.3 }, { t: 'fauche', qui: 'fragile', tous: 4, force: 1.4 }] },
+  { n: 'Souffle et fureur', phrase: "Il souffle sur toute l'équipe, puis enrage au dixième tour.", l: [{ t: 'fauche', qui: 'tous', tous: 5, force: 2 }, { t: 'rage', des: 10, pas: 0.08 }] },
+  { n: 'Il voit tout', phrase: 'Il esquive les coups imprécis et vise le plus fragile.', l: [{ t: 'garde', st: 'precision', cible: 170, force: 0.35 }, { t: 'fauche', qui: 'fragile', tous: 3, force: 1.4 }] },
+  { n: 'Forge affamée', phrase: "Son armure s'ouvre 2 tours sur 5, et chaque blessure le nourrit.", l: [{ t: 'garde', st: 'critique', cible: 85, force: 0.5, cycle: [3, 5] }, { t: 'soif', force: 0.15 }] },
+];
+/* Ce qui compense la mécanique de chaque boss, calculé par "node test/calibrer.js" : l'équipe frappe plus fort face à lui, et il frappe moins fort. */
+const COMPENSE = [1.11, 1.04, 1.1, 1.07, 1.2, 1.16, 1.15, 1, 1.11, 1.11, 1.17, 1, 1.25, 1.11, 1.14, 1.1];
+const GRAINES = 400; /* combats joués pour la réussite affichée */
+
+/* ---------- Compétences ---------- */
+/* Un choix à chacun de ces niveaux. rang : lequel. classe : absente si l'option est commune.
+   fx(t, el) : sur les statistiques, après la classe ; el, élément favori. mob, boss : dégâts multipliés. selon(t) : pareil, d'après les statistiques.
+   pare : parade en plus, par famille. equipe : { vie, degats, res, pare } pour toute l'équipe. combat : effets joués par combattre().
+   fidele, maitre : bonus d'une grande panoplie complète, et lignes de l'arme. */
+const COMP_NIVEAUX = [10, 30, 45];
+const COMPETENCES = {
+  rempart: { n: 'Rempart', classe: 'guerrier', rang: 0, t: '+8 % de vitalité, et il attire les coups', fx: (t) => { t.vie *= 1.08; }, combat: { attire: 2 } },
+  epaule: { n: "Coup d'épaule", classe: 'guerrier', rang: 0, t: '+20 % de dégâts contre les monstres', mob: 1.2 },
+  debout: { n: 'Dernier debout', classe: 'guerrier', rang: 1, t: 'Une fois par combat, il se relève avec 15 % de sa vie', combat: { tient: 0.15 } },
+  poids: { n: 'Poids du marteau', classe: 'guerrier', rang: 1, t: "5 % de sa vitalité s'ajoutent à ses éléments", fx: (t) => { Object.keys(ELEMENTS).forEach((e) => { t[e] += 0.05 * t.vie; }); } },
+  tir: { n: 'Tir préparé', classe: 'archer', rang: 0, t: '+30 % de dégâts aux 2 premiers tours de chaque salle', combat: { debut: 1.3 } },
+  percante: { n: 'Flèche perçante', classe: 'archer', rang: 0, t: '+10 % de critique, et il perce mieux les gardes', fx: (t) => { t.critique += 10; }, pare: { garde: 0.3 } },
+  faucon: { n: 'Œil du faucon', classe: 'archer', rang: 1, t: '+1 % de dégâts par 10 de précision, 15 % au plus', selon: (t) => 1 + Math.min(15, Math.floor(t.precision / 10)) / 100 },
+  derniere: { n: 'Dernière flèche', classe: 'archer', rang: 1, t: '+40 % de dégâts sur un ennemi presque vaincu', combat: { acheve: 1.4 } },
+  allonge: { n: 'Allonge', classe: 'lancier', rang: 0, t: '+30 % de dégâts contre le boss', boss: 1.3 },
+  haute: { n: 'Garde haute', classe: 'lancier', rang: 0, t: "+2 % à toutes les résistances de l'équipe", equipe: { res: 2 } },
+  muraille: { n: 'Muraille', classe: 'lancier', rang: 1, t: "+5 % de vitalité, l'équipe pare les coups spéciaux", fx: (t) => { t.vie *= 1.05; }, equipe: { pare: { fauche: 0.5 } } },
+  contre: { n: 'Contre', classe: 'lancier', rang: 1, t: 'Touché, il riposte avec 40 % de ses dégâts', combat: { contre: 0.4 } },
+  duel: { n: 'Duel', classe: 'duelliste', rang: 0, t: '+30 % de dégâts contre le boss', boss: 1.3 },
+  entree: { n: 'Entrée fracassante', classe: 'duelliste', rang: 0, t: '+30 % de dégâts aux 2 premiers tours de chaque salle', combat: { debut: 1.3 } },
+  lame: { n: 'Lame parfaite', classe: 'duelliste', rang: 1, t: 'Son critique au-dessus de 20 % compte pour 1,5', fx: (t) => { t.critique += 0.5 * Math.max(0, t.critique - 20); } },
+  grace: { n: 'Coup de grâce', classe: 'duelliste', rang: 1, t: '+40 % de dégâts sur un ennemi presque vaincu', combat: { acheve: 1.4 } },
+  embrasement: { n: 'Embrasement', classe: 'mage', rang: 0, t: '+20 % de dégâts contre les monstres', mob: 1.2 },
+  concentration: { n: 'Concentration', classe: 'mage', rang: 0, t: '+20 % à son meilleur élément, -10 % aux autres', fx: (t, el) => { const max = Math.max(...Object.keys(ELEMENTS).map((e) => t[e])), k = t[el] === max ? el : Object.keys(ELEMENTS).find((e) => t[e] === max); Object.keys(ELEMENTS).forEach((e) => { t[e] *= e === k ? 1.2 : 0.9; }); } },
+  barriere: { n: 'Barrière', classe: 'mage', rang: 1, t: "L'équipe résiste au venin et gagne 3 % de vitalité", equipe: { vie: 0.03, pare: { venin: 0.3 } } },
+  surcharge: { n: 'Surcharge', classe: 'mage', rang: 1, t: '+35 % de dégâts aux 2 premiers tours de chaque salle', combat: { debut: 1.35 } },
+  poches: { n: 'Poches pleines', classe: 'voleur', rang: 0, t: '+20 % de butin', fx: (t) => { t.butin += 20; } },
+  vicieuse: { n: 'Lame vicieuse', classe: 'voleur', rang: 0, t: '+30 % de dégâts contre le boss', boss: 1.3 },
+  ombre: { n: 'Ombre', classe: 'voleur', rang: 1, t: 'Rarement visé, il échappe aux coups sur le plus fragile', combat: { attire: 0.3, ombre: 1 } },
+  bas: { n: 'Coup bas', classe: 'voleur', rang: 1, t: '+40 % de dégâts sur un ennemi presque vaincu', combat: { acheve: 1.4 } },
+  soin: { n: 'Soin', classe: 'pretre', rang: 0, t: "Entre deux salles, l'équipe regagne 2 % de sa vie", combat: { soin: 0.02 } },
+  benediction: { n: 'Bénédiction', classe: 'pretre', rang: 0, t: "+4 % de dégâts pour toute l'équipe", equipe: { degats: 0.04 } },
+  purification: { n: 'Purification', classe: 'pretre', rang: 1, t: "L'équipe résiste au venin et gagne 3 % de vitalité", equipe: { vie: 0.03, pare: { venin: 0.4 } } },
+  releve: { n: 'Relève', classe: 'pretre', rang: 1, t: 'Une fois par combat, relève un allié avec 25 % de vie', combat: { releve: 0.25 } },
+  bouillant: { n: 'Sang bouillant', classe: 'berserker', rang: 0, t: '+40 % de dégâts sous la moitié de sa vie', combat: { sang: 1.4 } },
+  peau: { n: 'Peau dure', classe: 'berserker', rang: 0, t: '+13 % de vitalité', fx: (t) => { t.vie *= 1.13; } },
+  fracas: { n: 'Fracas', classe: 'berserker', rang: 1, t: '+8 % de critique, et il perce mieux les gardes', fx: (t) => { t.critique += 8; }, pare: { garde: 0.35 } },
+  carnage: { n: 'Carnage', classe: 'berserker', rang: 1, t: '+40 % de dégâts sur un ennemi presque vaincu', combat: { acheve: 1.4 } },
+  fidele: { n: 'Fidèle', rang: 2, t: 'Bonus des grandes panoplies complètes : +25 %', fidele: 1.25 },
+  depareille: { n: 'Dépareillé', rang: 2, t: '+4 % (éléments, vitalité) par panoplie mêlée, 3 au plus', paires: 0.04 },
+  maitre: { n: 'Arme de maître', rang: 2, t: "Les lignes de son arme comptent 15 % de plus", maitre: 1.15 },
+};
+
 /* Avant la version 4 il n'y avait que 8 donjons : place de chacun dans la liste actuelle. */
 const ANCIENS_DONJONS = [0, 2, 4, 5, 7, 9, 11, 13];
 /* Points de vie et attaque des donjons, calculés par "node test/calibrer.js". */
-const FORCE = [{ pv: 29, att: 72 }, { pv: 182, att: 413 }, { pv: 374, att: 662 }, { pv: 519, att: 1181 }, { pv: 668, att: 1758 }, { pv: 548, att: 1707 }, { pv: 699, att: 1395 }, { pv: 1143, att: 3519 }, { pv: 1629, att: 4495 }, { pv: 1970, att: 9648 }, { pv: 1931, att: 8100 }, { pv: 2050, att: 10602 }, { pv: 3768, att: 15462 }, { pv: 3899, att: 17829 }, { pv: 6214, att: 19921 }, { pv: 7824, att: 23137 }];
+const FORCE = [{ pv: 29, att: 72 }, { pv: 188, att: 355 }, { pv: 374, att: 662 }, { pv: 433, att: 1181 }, { pv: 693, att: 1826 }, { pv: 570, att: 1774 }, { pv: 726, att: 1450 }, { pv: 1187, att: 3655 }, { pv: 1692, att: 4668 }, { pv: 2139, att: 10475 }, { pv: 2113, att: 8864 }, { pv: 2240, att: 11584 }, { pv: 4252, att: 17448 }, { pv: 4419, att: 20206 }, { pv: 7400, att: 22552 }, { pv: 8802, att: 26029 }];
 
 const MENACE_MAX = 4, MENACE_DUR = [1, 1.7, 2.4, 3.1, 3.8]; /* difficulté multipliée à chaque menace */
 const EQUIPE_MAX = 3, ENCHAINE_MAX = 12 * HEURE;
