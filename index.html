@@ -12,21 +12,21 @@
 <meta property="og:image" content="https://abbesoury.github.io/forge_of_guild/partage.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%230c2a2e' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23bfdcd6' d='M2 5h12v2h-2v1h-2v2h1v2H5v-2h1V8H4V7H2z'/%3E%3Cpath fill='%23ff9a4d' d='M6 3h4v1H6z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Pixelify+Sans:wght@600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700;800&family=Jersey+10&display=swap">
 <link rel="stylesheet" href="style.css">
 </head><body>
-<header><div class="w"><h1>Forge of the Guild</h1><div id="res"></div></div></header>
-<div id="top"><canvas id="scene" width="216" height="64" role="img" aria-label="Ta forge : le foyer, ton forgeron à l'enclume et les aventuriers présents à la guilde"></canvas></div>
-<nav aria-label="Sections"><div class="w" id="tabs"></div></nav>
+<header><div class="w"><h1>Forge of the Guild</h1><div id="res"></div><button id="reglages" data-a="parametres" aria-label="Paramètres et journal" title="Paramètres et journal"></button></div></header>
+<nav aria-label="Sections"><div id="tabs"></div></nav>
+<div id="top"><canvas id="scene" width="216" height="64" role="img"></canvas><div id="hud"></div></div>
 <div id="hint" class="w"></div>
 <main id="view" class="w"></main>
-<footer><div class="w"><h2>Journal</h2><ul id="jl"></ul>
-<div class="row"><button id="compte" data-a="compte" hidden>Sauvegarder en ligne</button><button data-a="avis">Donner mon avis</button><button data-a="exporter">Exporter ma partie</button><button data-a="importer">Importer une partie</button><button data-a="reset">Recommencer</button></div></div></footer>
+<p id="annonce" class="lecteur" role="log"></p>
 <dialog id="dlg" aria-labelledby="dt"><div class="in" id="dc"></div></dialog>
 <div id="toast"><p id="dire" role="status"></p><button id="defaire" data-a="racheter" hidden>Annuler</button></div>
 <script src="js/data.js"></script>
 <script src="js/core.js"></script>
 <script src="js/sprites.js"></script>
+<script src="js/scenes.js"></script>
 <script src="js/nuage.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/compte.js"></script>

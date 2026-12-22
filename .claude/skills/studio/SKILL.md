@@ -14,7 +14,7 @@ Tu es le producteur. Tu découpes la demande, tu confies chaque part au bon mét
 | `directeur-creatif` | conçoit les mécaniques et tranche la cohérence | `docs/conception/` |
 | `equilibreur` | chiffres, économie, courbe de progression | `js/data.js` |
 | `developpeur-gameplay` | règles, sauvegardes, tests | `js/core.js`, `js/data.js`, `test/` |
-| `developpeur-interface` | écrans, ergonomie, accessibilité | `js/ui.js`, `style.css`, `index.html` |
+| `developpeur-interface` | écrans, ergonomie, accessibilité | `js/ui.js`, `js/scenes.js`, `style.css`, `index.html` |
 | `artiste-pixel` | sprites, palettes, icônes | `js/sprites.js` |
 | `scenariste` | noms, textes, univers | textes de `js/data.js` et `js/ui.js` |
 | `testeur` | joue dans un vrai navigateur, cherche les défauts | rien, il rapporte |

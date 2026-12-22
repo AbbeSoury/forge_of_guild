@@ -15,12 +15,13 @@ Ces choix viennent du propriétaire du jeu. On ne les change pas sans le lui dem
 - La boutique vend nettement plus cher que ce que coûte le butin en temps de jeu.
 - La qualité d'une pièce est une chance qui dépend de la forge. Pas de mini-jeu d'adresse à l'enclume.
 - Les graphismes sont des sprites en pixel art. Pas de rendu ASCII.
+- Le journal se lit dans les paramètres, derrière l'écrou en haut à droite. Il n'est plus affiché en bas de page.
 - Le recrutement et les expéditions simultanées se débloquent en améliorant la guilde.
 - Chaque donjon laisse 5 à 10 matériaux, les plus rares à 0,2 ou 0,5 %, et ces chances montent avec la forge, la guilde et les aventuriers.
 
 ## Règles techniques
 
-- JavaScript, HTML et CSS sans dépendance, sans module et sans compilation : `index.html` s'ouvre directement. Les scripts partagent la portée globale, dans l'ordre `data`, `core`, `sprites`, `nuage`, `ui`, `compte`.
+- JavaScript, HTML et CSS sans dépendance, sans module et sans compilation : `index.html` s'ouvre directement. Les scripts partagent la portée globale, dans l'ordre `data`, `core`, `sprites`, `scenes`, `nuage`, `ui`, `compte`.
 - `js/core.js` et `js/nuage.js` ne touchent jamais au DOM : les tests les chargent dans Node.
 - Les noms et les commentaires du code sont en français, dans le style compact des fichiers existants.
 - Une partie enregistrée doit toujours se rouvrir. Tout changement de la forme de `S`, ou de l'ordre de `DONJONS`, `SETS` ou `MATS` (les parties les désignent par leur numéro), demande une étape dans `migrer()` et son test.

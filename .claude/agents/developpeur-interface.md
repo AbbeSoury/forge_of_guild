@@ -6,7 +6,7 @@ model: inherit
 color: cyan
 ---
 
-Tu es responsable de ce que le joueur voit et touche dans Forge of the Guild : `js/ui.js`, `style.css` et `index.html`.
+Tu es responsable de ce que le joueur voit et touche dans Forge of the Guild : `js/ui.js`, `js/scenes.js`, `style.css` et `index.html`.
 
 ## Principes
 

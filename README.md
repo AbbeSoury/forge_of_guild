@@ -12,7 +12,7 @@ Le jeu a été essayé sur Chromium, Firefox 162 et WebKitGTK 2.52 (le moteur de
 
 Le jeu se publie sur GitHub Pages, à l'adresse <https://abbesoury.github.io/forge_of_guild/>. Chaque arrivée sur `main` lance `test/regles.js`, puis met le jeu à jour si tout passe (`.github/workflows/en-ligne.yml`). Il faut avoir activé Pages une fois : *Settings*, *Pages*, *Source : GitHub Actions*. Seuls `index.html`, `style.css`, `partage.png` et `js/` partent en ligne.
 
-Les joueurs donnent leur avis par le bouton « Donner mon avis », en bas du jeu. Les avis publiés arrivent dans les [issues du dépôt](https://github.com/AbbeSoury/forge_of_guild/issues).
+Les joueurs donnent leur avis par le bouton « Donner mon avis », dans les paramètres (l'écrou en haut à droite). Les avis publiés arrivent dans les [issues du dépôt](https://github.com/AbbeSoury/forge_of_guild/issues).
 
 ## Le jeu en bref
 
@@ -32,6 +32,8 @@ Les joueurs donnent leur avis par le bouton « Donner mon avis », en bas du jeu
 - **Façons** : à l'enclume, tu choisis ce que la pièce gagne et ce qu'elle perd. La forge lente donne de meilleures chances de qualité.
 - **Commandes** : la guilde demande trois pièces toutes les 4 heures, contre une récompense.
 - **Poinçons** : vaincre un donjon en menace 4 y pose ta marque, avec un petit bonus permanent. Il y en a seize, après le dernier boss compris.
+- **Lieux** : chaque écran a son décor et ses couleurs, et celui des donjons prend les teintes du donjon affiché. Le combat se regarde en grand en haut de l'écran Donjons.
+- **Paramètres** : l'écrou en haut à droite ouvre le journal, le compte en ligne, l'export, l'import et l'avis.
 - **Une pièce, une équipe** : une pièce retirée à un aventurier en route n'est disponible qu'à son retour.
 
 ## Le code
@@ -41,6 +43,7 @@ Les joueurs donnent leur avis par le bouton « Donner mon avis », en bas du jeu
 | `js/data.js` | Toutes les données et tous les réglages d'équilibrage |
 | `js/core.js` | Les règles du jeu, sans affichage |
 | `js/sprites.js` | Les sprites en pixel art, écrits en texte |
+| `js/scenes.js` | Les grands décors animés : un par lieu, et le combat |
 | `js/nuage.js` | Le compte et la partie en ligne, sans affichage |
 | `js/ui.js` | L'affichage, les clics et la boucle de temps |
 | `js/compte.js` | L'écran du compte et le rythme des sauvegardes en ligne |

@@ -75,7 +75,8 @@ function fenetreCompte() {
   $('cemail').textContent = lien.email; peindre();
 }
 function peindre() {
-  $('compte').hidden = !nuageOuvert(); $('compte').textContent = !lien ? 'Sauvegarder en ligne' : attente ? 'Mon compte : partie à choisir' : etat ? 'Mon compte : hors ligne' : 'Mon compte';
+  const b = $('compte'); if (b) { b.hidden = !nuageOuvert(); b.textContent = !lien ? 'Sauvegarder en ligne' : attente ? 'Mon compte : partie à choisir' : etat ? 'Mon compte : hors ligne' : 'Mon compte'; }
+  const r = $('reglages'), t = lien && (attente ? ', partie à choisir' : etat ? ', compte hors ligne' : ''); r.classList.toggle('alerte', !!t); r.setAttribute('aria-label', 'Paramètres et journal' + (t || ''));
   if ($('cetat') && lien) $('cetat').textContent = enCours ? 'Sauvegarde en cours…' : etatTxt();
 }
 Object.assign(ACTIONS, {
