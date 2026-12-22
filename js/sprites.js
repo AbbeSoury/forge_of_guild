@@ -880,15 +880,20 @@ const EPAULES = [
 const cache = {};
 const numeros = new WeakMap(); let prochain = 0;
 const numero = (rows) => { if (!numeros.has(rows)) numeros.set(rows, ++prochain); return numeros.get(rows); };
+/* Canvas dont on garde les couleurs à part. On ne relit jamais un canvas : Firefox (protection renforcée) et d'autres navigateurs en brouillent la lecture. */
+const pixels = new WeakMap();
+function toile(l, h) { const cv = document.createElement('canvas'); cv.width = l; cv.height = h; pixels.set(cv, Array(l * h).fill('')); return cv; }
+function point(cv, c, i, j) { const x = cv.getContext('2d'); x.fillStyle = c; x.fillRect(i, j, 1, 1); pixels.get(cv)[j * cv.width + i] = c; }
+function poser(cv, src, a, b) {
+  const p = pixels.get(cv), q = pixels.get(src); cv.getContext('2d').drawImage(src, a, b);
+  q.forEach((c, n) => { const i = n % src.width + a, j = Math.floor(n / src.width) + b; if (c && i >= 0 && j >= 0 && i < cv.width && j < cv.height) p[j * cv.width + i] = c; });
+}
 /* Dessine un sprite une fois sur un petit canvas. "teinte" remplace des couleurs : {c:'#...'} */
 function sprite(rows, teinte = {}, retourne = false) {
   const cle = numero(rows) + JSON.stringify(teinte) + retourne;
   if (cache[cle]) return cache[cle];
-  const cv = document.createElement('canvas');
-  cv.width = Math.max(...rows.map((r) => r.length)); cv.height = rows.length;
-  const x = cv.getContext('2d');
-  if (retourne) { x.translate(cv.width, 0); x.scale(-1, 1); }
-  rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') { x.fillStyle = teinte[ch] || PAL[ch]; x.fillRect(i, j, 1, 1); } }));
+  const l = Math.max(...rows.map((r) => r.length)), cv = toile(l, rows.length);
+  rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') point(cv, teinte[ch] || PAL[ch], retourne ? l - 1 - i : i, j); }));
   return (cache[cle] = cv);
 }
 const LISERE = '#e0a02c', DECALAGE_ARME = { masse: -1 };
@@ -907,24 +912,23 @@ function heros(def, pieces = {}, options = {}) {
   const { paliers = {}, eclats = [] } = options, a = pieces.armure, H = pieces.heaume, pH = H && (paliers.heaume ?? palierCol(H, 1)), pA = a && (paliers.armure ?? palierCol(a, 0));
   const cle = 'H' + JSON.stringify([def, pieces, pH, pA, eclats]);
   if (cache[cle]) return cache[cle];
-  const cv = document.createElement('canvas'); cv.width = 22; cv.height = 18;
-  const x = cv.getContext('2d'), t = { h: def.cheveux, c: a ? a[0] : def.habit[0], d: a ? a[1] : def.habit[1] };
+  const cv = toile(22, 18), t = { h: def.cheveux, c: a ? a[0] : def.habit[0], d: a ? a[1] : def.habit[1] };
   const metal = (slot) => { const [c, d, r] = pieces[slot], m = { c, d }; if (r) m.r = m.y = r; if (eclats.includes(slot)) m.o = LISERE; return m; };
   if (pieces.bottes) t.l = pieces.bottes[0];
   if (a && a[2]) t.y = a[2];
-  x.drawImage(sprite(HERO, t), 0, 2);
-  if (def.barbe) x.drawImage(sprite(BARBE, t), 0, 2);
-  if (a) x.drawImage(sprite(EPAULES[pA], metal('armure')), 0, 9);
+  poser(cv, sprite(HERO, t), 0, 2);
+  if (def.barbe) poser(cv, sprite(BARBE, t), 0, 2);
+  if (a) poser(cv, sprite(EPAULES[pA], metal('armure')), 0, 9);
   if (def.coiffe) {
     const haut = def.coiffe === 'chapeau';
-    x.drawImage(sprite(haut ? CHAPEAU : CAPUCHE, H ? metal('heaume') : { c: def.habit[0], d: def.habit[1] }), 0, haut ? -1 : 2);
-    if (H) x.drawImage(sprite(ORNEMENTS[pH], H[2] ? { r: H[2] } : {}), 0, 0);
-  } else if (H) x.drawImage(sprite(CASQUES[pH], metal('heaume')), 0, 0);
-  if (def.longs) x.drawImage(sprite(LONGS, t), 0, 2);
+    poser(cv, sprite(haut ? CHAPEAU : CAPUCHE, H ? metal('heaume') : { c: def.habit[0], d: def.habit[1] }), 0, haut ? -1 : 2);
+    if (H) poser(cv, sprite(ORNEMENTS[pH], H[2] ? { r: H[2] } : {}), 0, 0);
+  } else if (H) poser(cv, sprite(CASQUES[pH], metal('heaume')), 0, 0);
+  if (def.longs) poser(cv, sprite(LONGS, t), 0, 2);
   if (def.sansArme) return (cache[cle] = cv);
   const w = pieces.arme ? { ...metal('arme'), w: '#fdf6e3' } : { c: '#b08a63', d: '#7d5c3e', w: '#cfae88' };
-  x.drawImage(sprite(ARMES[def.arme], w), 15 + (DECALAGE_ARME[def.arme] || 0), 3);
-  x.fillStyle = PAL.o; x.fillRect(14, 12, 3, 3); x.fillStyle = PAL.s; x.fillRect(15, 12, 2, 2);
+  poser(cv, sprite(ARMES[def.arme], w), 15 + (DECALAGE_ARME[def.arme] || 0), 3);
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) point(cv, i && j < 2 ? PAL.s : PAL.o, 14 + i, 12 + j);
   return (cache[cle] = cv);
 }
 /* Canvas 16 x 16 d'un équipement aux couleurs de sa panoplie. Les bijoux gardent une monture d'or, seule la gemme change. */
@@ -954,7 +958,17 @@ function spriteMonstre(mob, { boss = false, pose = 0, retourne = false, teinte =
   return sprite(pose % 2 ? poseAlt(rows, boss && mob === 'chauvesouris' ? 'souffle' : GENRE_POSE[mob]) : rows, teinte, retourne);
 }
 const urls = new Map();
-const url = (cv) => { if (!urls.has(cv)) urls.set(cv, cv.toDataURL()); return urls.get(cv); };
+/* Image PNG à palette, sans compression, écrite depuis les couleurs gardées par toile(). */
+function png(cv) {
+  const l = cv.width, h = cv.height, p = pixels.get(cv), pal = ['', ...new Set(p.filter(Boolean))], o32 = (n) => [n >>> 24, n >>> 16 & 255, n >>> 8 & 255, n & 255], o16 = (n) => [n & 255, n >> 8];
+  const bloc = (nom, d) => { const t = [...nom].map((x) => x.charCodeAt(0)).concat(d); let c = -1; for (const o of t) { c ^= o; for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xedb88320 : 0); } return [...o32(d.length), ...t, ...o32(~c >>> 0)]; };
+  const brut = []; for (let j = 0; j < h; j++) { brut.push(0); for (let i = 0; i < l; i++) brut.push(pal.indexOf(p[j * l + i])); }
+  let a = 1, b = 0; for (const o of brut) { a = (a + o) % 65521; b = (b + a) % 65521; }
+  const rvb = pal.flatMap((c) => (c ? [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)) : [0, 0, 0]));
+  const l8 = [137, 80, 78, 71, 13, 10, 26, 10, ...bloc('IHDR', [...o32(l), ...o32(h), 8, 3, 0, 0, 0]), ...bloc('PLTE', rvb), ...bloc('tRNS', [0]), ...bloc('IDAT', [120, 1, 1, ...o16(brut.length), ...o16(~brut.length & 65535), ...brut, ...o32((b << 16 | a) >>> 0)]), ...bloc('IEND', [])];
+  return 'data:image/png;base64,' + btoa(String.fromCharCode(...l8));
+}
+const url = (cv) => { if (!urls.has(cv)) urls.set(cv, png(cv)); return urls.get(cv); };
 const img = (cv, taille, cls = '') => `<img class="px ${cls}" src="${url(cv)}" alt="" style="width:${cv.width * taille}px;height:${cv.height * taille}px">`;
 
 /* ---------- Décors d'expédition ---------- */
