@@ -18,7 +18,9 @@ Les joueurs donnent leur avis par le bouton « Donner mon avis », dans les para
 
 - **Statistiques** : quatre éléments (terre, feu, eau et agilité), vitalité, précision, critique, quatre résistances et butin.
 - **Donjons** : seize, de 30 secondes à 12 heures. Les monstres et leur boss craignent chacun un élément, attaquent avec un autre, et le donjon exige des statistiques précises à partir du troisième.
-- **Combats** : quatre salles puis le boss, tour par tour. Les coups varient, un aventurier à zéro tombe et ne frappe plus, et l'équipe perd quand tous sont à terre. Elle rentre alors plus tôt, avec un butin réduit. La réussite affichée est mesurée sur 20 000 combats.
+- **Combats** : quatre salles puis le boss, tour par tour. Les coups varient, un aventurier à zéro tombe et ne frappe plus, et l'équipe perd quand tous sont à terre. Elle rentre alors plus tôt, avec un butin réduit. La réussite affichée est mesurée sur 400 combats joués avec l'équipe.
+- **Boss** : chacun a sa façon de combattre (garde, venin, renforts, rage, coup spécial, soif), que l'on découvre en l'atteignant. Les statistiques la parent : critique, précision, résistances, vitalité. Après une défaite, le journal dit ce qui a pesé.
+- **Compétences** : trois choix par aventurier, aux niveaux 10, 30 et 45. Le premier est gratuit, en changer coûte un tiers d'une redistribution.
 - **Panoplies** : trente-trois. Dix-sept grandes de cinq pièces, dont les plans tombent sur les boss, et seize petites de trois ou quatre pièces, laissées par les monstres. Les petites ont seules une amulette et une ceinture : on les mélange aux grandes. Porter plusieurs pièces d'une même panoplie donne un bonus.
 - **Équiper vite** : un bouton met à un aventurier la meilleure tenue du stock pour le donjon choisi.
 - **Classes** : guerrier, archer, lancier, duelliste, mage, voleur, prêtre et berserker. Chacun ne porte que l'arme de sa classe. La forge produit tout sauf les arcs et les bâtons, qui s'achètent.
@@ -50,7 +52,7 @@ Les joueurs donnent leur avis par le bouton « Donner mon avis », dans les para
 | `firebase/` | Les règles de la base en ligne et le réglage du simulateur |
 | `test/regles.js` | Vérifie les règles |
 | `test/nuage.js` | Vérifie la sauvegarde en ligne |
-| `test/calibrer.js` | Recalcule la difficulté des donjons (`FORCE` et `COURBE` dans `data.js`) |
+| `test/calibrer.js` | Recalcule la difficulté des donjons (`FORCE`, `COURBE`, `COMPENSE` et `seuils` dans `data.js`) |
 | `test/simuler.js` | Simule un joueur jusqu'au dernier donjon pour vérifier la progression |
 
 Les tests se lancent avec Node, par exemple `node test/simuler.js 5 1 60` (visites par jour, graine, jours au maximum, puis jours joués après la citadelle).

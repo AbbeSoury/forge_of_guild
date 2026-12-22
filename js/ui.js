@@ -563,7 +563,7 @@ const ACTIONS = {
   boucle: (h) => { const e = S.exp.find((x) => x.equipe[0] === +h); if (e) e.boucle = !e.boucle; }, fiche: (h) => { fiche = +h; },
   pas: () => { pas = pas === 1 ? 5 : pas === 5 ? 25 : 1; },
   pt: (k) => { const H = S.heros[fiche], n = Math.min(pas, H.pts); H.pts -= n; H.alloc[k] = (H.alloc[k] || 0) + n; },
-  redis: () => { const c = coutReset(fiche), H = S.heros[fiche]; if (!peutPayer(c)) return; payer(c); H.pts += Object.values(H.alloc).reduce((a, b) => a + b, 0); H.alloc = {}; },
+  redis: () => { redistribuer(fiche); },
   recharger: () => { location.reload(); return 1; }, neuve: () => { gele = ''; oublierLignee(); S.intro = 1; afficher(); intro(); return 1; },
   reset: () => { confirmer('Tout recommencer ?', "<p>Ta partie en cours sera effacée" + (lien ? ', ici et en ligne' : '') + ". Tu peux d'abord l'exporter en texte.</p>", 'oui', 'Effacer', 'Garder ma partie'); return 1; },
   oui: () => { mettreAncien(null); S = nouvellePartie(); S.intro = 1; auDebut(); avancer(Date.now()); afficher(); intro(); return 1; },

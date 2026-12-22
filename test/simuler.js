@@ -7,7 +7,7 @@ require('./charger')(`
   const VIS = ${+visites}, APRES = ${+apres} * 24 * HEURE, FIN = DONJONS.length - 1; let t = 0, fini = 0; S = nouvellePartie(0); avancer(1); const jalons = [], poses = [];
   const txt = (ms) => ms < HEURE ? Math.round(ms / MIN) + ' min' : ms < 48 * HEURE ? (ms / HEURE).toFixed(1) + ' h' : (ms / HEURE / 24).toFixed(1) + ' j';
   const actifs = () => S.heros.map((_, i) => i).slice(0, 3), rang = (o) => SETS[o.set].rang, somme = (l) => l.reduce((a, b) => a + b, 0), porte = (h, slot) => S.objets[S.heros[h].gear[slot]];
-  const B = { facons: {}, or: 0, commandes: 0, lentes: 0, forges: 0, sublimes: 0, eveils: 0, tenues: 0, melees: 0 };
+  const B = { facons: {}, or: 0, commandes: 0, lentes: 0, forges: 0, sublimes: 0, eveils: 0, tenues: 0, melees: 0, comps: [] };
   /* Chercher une tenue est long : on ne recommence que si le stock, le donjon ou les pièces en route ont changé. */
   const vus = {};
   const equiper = (d, m = 0) => {
@@ -35,6 +35,12 @@ require('./charger')(`
       if (attend < (c.but === 'qualite' ? 2 : 1) && S.file.length < fileMax() && peutPayer(triple) && forger(c.set, c.slot, c.type, c.but === 'facon' ? c.val : undefined, ecart) && !S.commandes.liste.some((x) => x.garde)) garderCommande(i);
     }
   };
+  /* À chaque choix ouvert, il prend la compétence qui aide le plus son équipe dans le donjon visé. Trop forte ou trop faible, l'équipe est ramenée à la force où un choix se voit. */
+  const competences = (d) => actifs().forEach((h) => COMP_NIVEAUX.forEach((niv, rang) => {
+    const H = S.heros[h]; if (H.niv < niv || H.comp[rang]) return; const f0 = estimer(actifs(), d), c = .97 / f0.r;
+    const note = (cle) => { const garde = H.comp; H.comp = garde.map((x, i) => (i === rang ? cle : x)); const { eq, plus } = estimer(actifs(), d).combat; H.comp = garde; return mesurer(eq.map((x) => x.map((v) => v * c)), plus); };
+    const cle = optionsComp(h)[rang].options.map((o) => [note(o.cle), o.cle]).sort((a, b) => b[0] - a[0])[0][1]; if (choisirComp(h, rang, cle)) B.comps.push([rang, def(h).n + ' ' + COMPETENCES[cle].n]);
+  }));
   let ciblePts = 0;
   const jouer = (ecart) => {
     const eq = actifs(), vaincu = !!S.victoires[FIN], poincon = vaincu && !maitreGuilde() ? prochainPoincon() : -1, cible = poincon >= 0 ? poincon : S.ouvert - 1, haut = vaincu ? GRANDES - 1 : cible;
@@ -43,7 +49,7 @@ require('./charger')(`
     if (S.heros.length < 3) { const i = S.recrues.liste.findIndex((c) => S.or >= prixCandidat(c)); if (i >= 0) recruter(i); }
     if (cible !== ciblePts) { ciblePts = cible; eq.forEach((h) => { const H = S.heros[h], c = coutReset(h); if (peutPayer(c)) { payer(c); H.pts = (H.niv - 1) * PTS_NIVEAU; H.alloc = {}; } }); }
     eq.forEach((h) => { const H = S.heros[h], el = DONJONS[cible].faible; while (H.pts > 0) { const s = H.pts % 2 ? 'vie' : el; H.alloc[s] = (H.alloc[s] || 0) + 1; H.pts--; } });
-    commandes(ecart);
+    competences(cible); commandes(ecart);
     /* fondre les vieilles pièces, sauf celles qu'une commande attend ou qui sont en route */
     const garde = {}, vieux = libres().filter((o) => cessible(o) && !S.commandes.liste.some((c) => c.set === o.set && c.slot === o.slot)).sort((a, b) => rang(b) - rang(a) || b.q - a.q).filter((o) => { const k = o.slot + o.type + (o.set < GRANDES); return rang(o) < haut - 2 || (garde[k] = (garde[k] || 0) + 1) > 3; }).map((o) => o.id); if (vieux.length) ceder(vieux, true);
     equiper(cible);
@@ -83,5 +89,6 @@ require('./charger')(`
   const total = somme(Object.values(B.facons)) || 1;
   console.log(VIS + ' visites, ' + actifs().map((h) => def(h).job).join(', ') + ' | ' + jalons.join(' | ') + (fini ? '' : ' ... pas fini à ' + txt(t) + ' ' + JSON.stringify([S.or, S.metal, S.mats, S.am, S.heros.map((h) => h.niv), estimer(actifs(), S.ouvert - 1)])));
   console.log('  façons ' + Object.entries(B.facons).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + Math.round(100 * v / total) + ' %').join(', ') + ' | ' + B.forges + ' forges, ' + B.lentes + ' lentes, établi ' + am('etabli') + ' | ' + S.bilan.livrees + ' commandes, ' + Math.round(100 * B.commandes / (B.or + B.commandes)) + " % de l'or | chefs-d'œuvre : " + S.bilan.chefs + ' forgés, ' + B.sublimes + ' sublimés, ' + actifs().flatMap((h) => Object.values(tenue(h))).filter((o) => o.q === 4).length + ' portés | ' + B.eveils + ' éveils, ' + actifs().flatMap((h) => Object.values(tenue(h))).filter((o) => o.eveil).length + ' portés | tenues mêlées ' + Math.round(100 * B.melees / (B.tenues || 1)) + ' %');
+  console.log('  compétences : ' + (B.comps.map(([rang, t]) => t + ' (' + COMP_NIVEAUX[rang] + ')').join(', ') || 'aucune'));
   if (APRES) { const x = force(actifs(), FIN, 4); console.log('  poinçons ' + (poses.join(' | ') || 'aucun') + ' | citadelle en menace 4 : ' + Math.round(100 * x.chance) + ' % avec ' + nbPoincons()); }
 })()`);
