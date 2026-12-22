@@ -33,3 +33,7 @@ Ouvre `index.html` dans un navigateur. Il n'y a rien à installer ni à compiler
 | `test/simuler.js` | Simule un joueur jusqu'au dernier donjon pour vérifier la progression |
 
 Les tests se lancent avec Node, par exemple `node test/simuler.js 5 1 60` (visites par jour, graine, jours au maximum).
+
+## Le studio
+
+Le dépôt contient une équipe de sous-agents Claude Code (`.claude/agents/`) : directeur créatif, équilibreur, développeur gameplay, développeur interface, artiste pixel art, scénariste et testeur. Dans Claude Code, `/studio` suivi d'une demande joue le producteur : il répartit le travail, assemble et fait tester. On peut aussi appeler un seul métier, par exemple « demande au testeur de vérifier la boutique ».
