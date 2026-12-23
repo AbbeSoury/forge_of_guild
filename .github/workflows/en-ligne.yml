@@ -27,7 +27,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+      url: ${{ steps.pages.outputs.page_url || steps.pages2.outputs.page_url }}
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -43,5 +43,18 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+          # Un nom par essai : relancer un travail échoué ne laisse pas deux paquets du même nom.
+          name: github-pages-${{ github.run_attempt }}
+      # GitHub ne retrouve pas toujours le paquet qu'il vient de recevoir : on attend un peu, puis on réessaie une fois.
       - id: pages
+        continue-on-error: true
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      - if: steps.pages.outcome == 'failure'
+        run: sleep 30
+      - id: pages2
+        if: steps.pages.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
