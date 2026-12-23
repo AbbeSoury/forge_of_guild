@@ -37,7 +37,7 @@ const voieOuverte = (k, s = S) => { const { ouvre: [a, n], des = 0 } = VOIES[k];
 const coutVoie = (k) => ({ or: voie(k) ? VOIE_PRIX * DONJONS[S.ouvert - 1].or : 0 });
 function choisirVoie(k, cle) {
   if (!Object.hasOwn(VOIES, k) || !Object.hasOwn(VOIES[k].o, cle) || !voieOuverte(k) || voie(k) === cle) return false;
-  const c = coutVoie(k); if (!peutPayer(c)) return false; payer(c); S.voies[k] = cle; noter(`${VOIES[k].n} : ${VOIES[k].o[cle].n}.`); return true;
+  const c = coutVoie(k); if (!peutPayer(c)) return false; payer(c); S.voies[k] = cle; noter(`${VOIES[k].n}\u00a0: ${VOIES[k].o[cle].n}.`); return true;
 }
 /* Voies ouvertes et pas encore choisies. g : « forge » ou « guilde », les deux si absent. */
 const voiesAChoisir = (g) => Object.keys(VOIES).filter((k) => (!g || VOIES[k].g === g) && voieOuverte(k) && !voie(k));
@@ -89,6 +89,9 @@ const peutPorter = (h, o) => o.slot !== 'arme' || def(h).arme === o.type;
 /* ---------- Qualité ---------- */
 const maitrise = (set, lent) => (lent ? LENT_MAITRISE : 0) + POINCON_MAITRISE * nbPoincons() + MAITRISE.outils * am('outils') + MAITRISE.enclume * am('enclume') + MAITRISE.foyer * Math.max(0, am('foyer') - MK.indexOf(SETS[set].metal));
 function chancesQualite(m) { const p = QUALITES.map((q, i) => q.poids * (1 + m / 100) ** i), t = p.reduce((a, b) => a + b, 0); return p.map((x) => x / t); }
+/* Chances de qualité d'une pièce, aide comprise : la Main sûre ajoute de la maîtrise, la Braise claire monte le résultat d'un cran. */
+const maitrisePiece = (set, { lent, aide } = {}) => maitrise(set, lent) + (aide === 'main' ? MAIN_SURE : 0);
+function chancesPiece(set, o = {}) { const c = chancesQualite(maitrisePiece(set, o)), n = c.length - 1; return o.aide === 'braise' ? c.map((_, i) => (i ? c[i - 1] : 0) + (i === n ? c[n] : 0)) : c; }
 function tirerQualite(m) { let r = hasard(); const c = chancesQualite(m); for (let i = 0; i < c.length; i++) { r -= c[i]; if (r < 0) return i; } return c.length - 1; }
 const tirerJet = (q) => { const [a, b] = QUALITES[q].jets; return a + (b - a) * hasard(); };
 const tirerJets = (set, slot, q) => Object.fromEntries(lignes(set, slot).map((st) => [st, tirerJet(q)]));
@@ -136,9 +139,9 @@ function ranger(o) {
   return h;
 }
 function finirForge(f, R) {
-  const tiree = tirerQualite(maitrise(f.set, f.lent) + (f.aide === 'main' ? MAIN_SURE : 0)), haute = QUALITES.length - 1, braise = f.aide === 'braise', q = braise && tiree < haute ? tiree + 1 : tiree, jets = tirerJets(f.set, f.slot, q);
+  const tiree = tirerQualite(maitrisePiece(f.set, f)), haute = QUALITES.length - 1, braise = f.aide === 'braise', q = braise && tiree < haute ? tiree + 1 : tiree, jets = tirerJets(f.set, f.slot, q);
   const o = { set: f.set, slot: f.slot, ...(f.type ? { type: f.type } : {}), ...(f.facon ? { facon: f.facon } : {}), plus: 0, q, jets }, h = ranger(o);
-  const t = `${nomObjet(o)}, qualité ${QUALITES[q].n}${h >= 0 ? `, ${def(h).n} s'en équipe` : ', au stock'}.`; noter(t); R.dit.push(t); if (q === haute) S.bilan.chefs++; if (braise && tiree === haute) { S.aides.braise++; noter('La Braise claire n\'a pas servi : elle est rendue.'); }
+  const t = `${nomObjet(o)}, qualité ${QUALITES[q].n}${h >= 0 ? `, ${def(h).n} s'en équipe` : ', au stock'}.`; noter(t); R.dit.push(t); if (q === haute) S.bilan.chefs++; if (braise && tiree === haute) { S.aides.braise++; noter('La Braise claire n\'a pas servi\u00a0: elle est rendue.'); }
   /* Au tout début, on montre ce que la pièce change. */
   if (h >= 0 && S.ouvert === 1) { const g = tenue(h); delete g[o.slot]; const x = [{ [h]: statsHeros(h, g) }, {}].map((r) => Math.round(estimer(equipeDe(h), 0, 0, r).chance * 100)); if (x[0] !== x[1]) noter(`Réussite à la cave : ${x[0]} % → ${x[1]} %.`); }
   R.faits.push(`${nomObjet(o)} (${QUALITES[q].n})`); R.change = true;
@@ -267,7 +270,7 @@ function repondre(i, id) {
   payer(o.cout); Object.entries(o.gain).forEach(([k, v]) => ajouter(k, v)); if (o.aide) S.aides[o.aide]++; if (x) { delete S.objets[id]; S.bilan.livrees++; }
   const piece = o.piece ? { ...o.piece, jets: { ...o.piece.jets } } : null; if (piece) ranger(piece);
   S.evt = { prochain: S.t + VISITES.repos + Math.floor(hasard() * VISITES.ecart), cle: null, choix: [], dernier: cle };
-  if (i !== -1) noter(`Visite : ${VISITEURS[cle].n[0].toLowerCase()}${VISITEURS[cle].n.slice(1)}.`);
+  if (i !== -1) noter(`Visite\u00a0: ${VISITEURS[cle].n[0].toLowerCase()}${VISITEURS[cle].n.slice(1)}.`);
   return { cle, gain: o.gain, aide: o.aide || null, piece, livree: x };
 }
 /* Le visiteur présent, pour l'écran, null s'il n'y en a pas. pieces : celles du stock qu'on peut livrer. payable : l'offre peut être prise maintenant. */
@@ -546,8 +549,8 @@ const mecaVoyage = (e) => (e.echo ? { n: ECHOS[e.echo.i].n, phrase: ECHOS[e.echo
 /* Les rendez-vous à rappeler au joueur, le plus pressant d'abord. */
 function conseilsRendezVous() {
   const l = []; if (S.evt.cle) l.push({ quoi: 'visiteur', texte: "Un visiteur t'attend à la forge.", onglet: 'forge' });
-  ['forge', 'guilde'].forEach((g) => { if (voiesAChoisir(g).length) l.push({ quoi: 'voie', texte: `Ta ${g} peut choisir une voie.`, onglet: g }); });
-  if (S.semaine.d !== null && !S.semaine.fait && !echoEnRoute() && (S.victoires[DONJONS.length - 1] || !S.bilan.echos)) l.push({ quoi: 'echo', texte: 'Un écho gronde cette semaine.', onglet: 'donjons' });
+  ['forge', 'guilde'].forEach((g) => { if (voiesAChoisir(g).length) l.push({ quoi: 'voie', texte: `Ta ${g} peut choisir une voie, sa façon de travailler.`, onglet: g }); });
+  if (S.semaine.d !== null && !S.semaine.fait && !echoEnRoute() && (S.victoires[DONJONS.length - 1] || !S.bilan.echos)) l.push({ quoi: 'echo', texte: "Un écho gronde\u00a0: un donjon vaincu revient, avec d'autres ruses.", onglet: 'donjons' });
   return l;
 }
 /* ---------- Combat ---------- */
@@ -842,7 +845,7 @@ function resoudreEcho(e, R) {
   if (!gagne) { const cause = causeDefaite(e); R.retour.cause = cause; noter(`${nom}. ${cause ? cause.texte : `L'équipe est tombée ${salleTxt(e.d, C.salles.length)}.`}`); return false; }
   for (let x = de; x <= deg; x++) { const r = recompenseEcho(x, P); Object.entries(r.gain).forEach(([k, n]) => gain(k, n)); if (r.aide) { S.aides[r.aide]++; aides[r.aide] = 1; R.aides[r.aide] = (R.aides[r.aide] || 0) + 1; S.bilan.echos++; } }
   if (num === S.semaine.num) S.semaine.fait = Math.max(S.semaine.fait, deg + 1);
-  R.victoires++; noter(`${nom} : degré ${deg + 1} vaincu${aides.braise ? ', une Braise claire gagnée' : ''}.`); return true;
+  R.victoires++; noter(`${nom}\u00a0: degré ${deg + 1} vaincu${aides.braise ? ', une Braise claire gagnée' : ''}.`); return true;
 }
 function resoudre(e, R) {
   if (e.echo) return resoudreEcho(e, R);

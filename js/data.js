@@ -387,16 +387,16 @@ const AMELIOS = {
 const VOIES = {
   atelier: { g: 'forge', n: "Rythme de l'atelier", ouvre: ['etabli', 2, "l'établi"], o: {
     fournee: { n: 'Fournée', t: 'Une pièce rapide identique à la précédente dans la file prend 2 fois moins de temps.' },
-    couvert: { n: 'Feu couvert', t: 'La forge lente prend 5 fois le temps au lieu de 8.' } } },
+    couvert: { n: 'Feu couvert', t: 'La forge lente prend 5 fois plus de temps, au lieu de 8.' } } },
   reprise: { g: 'forge', n: 'Pièces ratées', ouvre: ['foyer', 3, 'le foyer'], o: {
-    refonte: { n: 'Refonte', t: 'Fondre rend aussi la moitié des matériaux de la pièce.' },
-    trempe: { n: 'Trempe sûre', t: "Retremper garde le meilleur des deux jets, mais coûte 2 fois plus d'essence." } } },
+    refonte: { n: 'Refonte', t: 'Fondre rend aussi la moitié des matériaux autres que le métal.' },
+    trempe: { n: 'Trempe sûre', t: "Retremper ne baisse jamais la ligne, mais coûte 2 fois plus d'essence." } } },
   equipes: { g: 'guilde', n: 'Qui part', ouvre: ['cartes', 1, 'la salle des cartes'], o: {
-    eclaireurs: { n: 'Éclaireurs', t: "+15 % de butin par place vide dans l'équipe." },
-    compagnons: { n: 'Compagnons', t: "Un aventurier qui a au moins 5 niveaux de moins que le meilleur de son équipe gagne 60 % d'expérience en plus." } } },
+    eclaireurs: { n: 'Éclaireurs', t: "+15\u00a0% de butin par place vide dans l'équipe." },
+    compagnons: { n: 'Compagnons', t: "Dans une équipe, 5 niveaux ou plus sous le meilleur\u00a0: +60\u00a0% d'expérience." } } },
   carnet: { g: 'guilde', n: 'Carnet de commandes', ouvre: ['comptoir', 5, 'le comptoir'], des: COMMANDES.des, o: {
     fideles: { n: 'Clients fidèles', t: '5 commandes toutes les 12 h, au lieu de 3 toutes les 4 h.' },
-    exigeants: { n: 'Clients exigeants', t: '3 commandes toutes les 4 h, un cran de qualité plus haut, bien mieux payées.' } } },
+    exigeants: { n: 'Clients exigeants', t: '3 commandes toutes les 4 h\u00a0: une qualité un cran plus haut, payée au moins double.' } } },
 };
 const VOIE_PRIX = 2; /* prix d'un changement, en or du donjon le plus haut */
 const FOURNEE = 0.5, LENT_COUVERT = 5, REFONTE = 0.5, TREMPE_PRIX = 2, ECLAIREURS = 15, COMPAGNONS = { ecart: 5, xp: 1.6 };
@@ -405,9 +405,9 @@ const FIDELES = { nb: 5, duree: 12 * HEURE }, EXIGEANTS = { gain: 2, chef: 4 };
 /* ---------- Aides d'enclume ---------- */
 /* Une par pièce au plus. Elles viennent des échos et des visiteurs. */
 const AIDES = {
-  soufflet: { n: 'Coup de soufflet', t: 'Cette pièce prend 2 fois moins de temps.' },
-  main: { n: 'Main sûre', t: 'Maîtrise +40 pour cette pièce.' },
-  braise: { n: 'Braise claire', t: "La qualité monte d'un cran. Rendue si la pièce sort déjà chef-d'œuvre." },
+  soufflet: { n: 'Coup de soufflet', t: 'Pour une pièce\u00a0: 2 fois moins de temps de forge.' },
+  main: { n: 'Main sûre', t: 'Pour une pièce\u00a0: maîtrise +40, donc de plus belles chances.' },
+  braise: { n: 'Braise claire', t: "Pour une pièce\u00a0: qualité un cran plus haut. Rendue si elle sortait déjà chef-d'œuvre." },
 };
 const SOUFFLET = 0.5, MAIN_SURE = 40;
 
@@ -415,7 +415,7 @@ const SOUFFLET = 0.5, MAIN_SURE = 40;
 /* Une règle de combat par semaine, dans la forme de MECA. st : « res » est la résistance à l'attaque du donjon évoqué. La cible vient d'ECHO_CIBLES. */
 const ECHOS = [
   { n: 'Écorce et colère', phrase: 'Sa peau arrête les coups, sauf au critique. Au 10e tour, il enrage.', l: [{ t: 'garde', st: 'critique', force: 0.24 }, { t: 'rage', des: 10, pas: 0.08 }] },
-  { n: 'Brume et chasse', phrase: "Une brume l'abrite 2 tours sur 4, et il vise le plus fragile.", l: [{ t: 'garde', st: 'precision', force: 0.3, cycle: [2, 4] }, { t: 'fauche', qui: 'fragile', tous: 5, force: 1.4 }] },
+  { n: 'Brume et chasse', phrase: 'Brume 2 tours sur 4. Tous les 5 tours, il vise le plus fragile.', l: [{ t: 'garde', st: 'precision', force: 0.3, cycle: [2, 4] }, { t: 'fauche', qui: 'fragile', tous: 5, force: 1.4 }] },
   { n: 'Miasmes', phrase: "Son souffle ronge l'équipe, un peu plus à chaque tour.", l: [{ t: 'venin', st: 'res', force: 0.2, monte: 0.03 }] },
   { n: 'Ruée', phrase: 'Il appelle les siens deux fois. Prévois de quoi les balayer.', l: [{ t: 'renforts', a: [0.7, 0.35], taille: 0.15, aide: 0.25 }] },
   { n: 'Traque', phrase: 'Tous les 3 tours, il vise le plus fragile.', l: [{ t: 'fauche', qui: 'fragile', tous: 3, force: 1.4 }] },
@@ -432,12 +432,12 @@ const ECHO_DES = 7, ECHO_DUREE = 4 * HEURE, ECHO_DEGRES = { avant: [0.6, 1, 1.6]
 
 /* ---------- Visiteurs ---------- */
 const VISITEURS = {
-  colporteur: { n: 'Le colporteur', t: '« Mon sac est trop lourd. Allège-moi. »' },
-  apprentie: { n: "L'apprentie", t: '« Je peux aider ? Je fais vite, ou je fais bien. »' },
-  collectionneur: { n: 'La collectionneuse', t: "« Il me faut cette pièce. J'ai tout mon temps. »" },
-  filon: { n: 'Le mineur', t: "« Un filon ! Je ne peux porter qu'un sac. »" },
-  maitre: { n: 'Le vieux maître', t: '« Je te laisse mes restes, ou mon geste ? »' },
-  rouille: { n: 'La pièce rouillée', t: '« Trouvée en bas. Tu la sauves ou tu la fonds ? »' },
+  colporteur: { n: 'Le colporteur', t: '«\u00a0Mon sac est trop lourd. Allège-moi.\u00a0»' },
+  apprentie: { n: "L'apprentie", t: '«\u00a0Je peux aider\u00a0? Je fais vite, ou je fais bien.\u00a0»' },
+  collectionneur: { n: 'La collectionneuse', t: "«\u00a0Il me faut cette pièce. J'ai tout mon temps.\u00a0»" },
+  filon: { n: 'Le mineur', t: "«\u00a0Un filon\u00a0! Je ne peux porter qu'un sac.\u00a0»" },
+  maitre: { n: 'Le vieux maître', t: '«\u00a0Je te laisse mes restes, ou mon geste\u00a0?\u00a0»' },
+  rouille: { n: 'La pièce rouillée', t: '«\u00a0Trouvée en bas. Tu la sauves ou tu la fonds\u00a0?\u00a0»' },
 };
 /* repos : entre une réponse et l'arrivée suivante, plus un écart tiré au sort. lot : matériaux ou métal d'un sac. prix : part du prix de la boutique. collection : sur la récompense d'une commande. */
 const VISITES = { des: 5, repos: 18 * HEURE, ecart: 4 * HEURE, lot: 8, prix: 0.5, collection: 1.2, essence: 8, fonte: 3, sauver: 0.5 };

@@ -101,7 +101,7 @@ Avancer son horloge donne des échos en avance, au tricheur seulement : rien n'e
 | Nom | Phrase | Mécaniques |
 | --- | --- | --- |
 | Écorce et colère | Sa peau arrête les coups, sauf au critique. Au 10e tour, il enrage. | `garde` critique, force 0,24 ; `rage` dès 10, pas 0,08 |
-| Brume et chasse | Une brume l'abrite 2 tours sur 4, et il vise le plus fragile. | `garde` précision, force 0,3, cycle [2, 4] ; `fauche` fragile, tous les 5, force 1,4 |
+| Brume et chasse | Brume 2 tours sur 4. Tous les 5 tours, il vise le plus fragile. | `garde` précision, force 0,3, cycle [2, 4] ; `fauche` fragile, tous les 5, force 1,4 |
 | Miasmes | Son souffle ronge l'équipe, un peu plus à chaque tour. | `venin`, force 0,2, monte 0,03 |
 | Ruée | Il appelle les siens deux fois. Prévois de quoi les balayer. | `renforts` à [0,7, 0,35], taille 0,15, aide 0,25 |
 | Traque | Tous les 3 tours, il vise le plus fragile. | `fauche` fragile, tous les 3, force 1,4 |

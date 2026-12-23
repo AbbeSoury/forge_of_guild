@@ -111,7 +111,7 @@ const lenteChoisie = () => choix.lent && lenteOuverte(), aideChoisie = () => (S.
 const nomFile = (f) => nomObjet({ ...f, plus: 0 }) + faconTxt(f) + (f.lent ? ', forge lente' : '') + (f.aide ? `, ${AIDES[f.aide].n}` : '');
 /* La file avance toute seule : on désigne une pièce par sa place et par ce qu'elle est. */
 const cleFile = (f) => [f.set, f.slot, f.type || '', f.facon || '', f.lent || '', f.aide || ''].join('-');
-const chanceQualite = (set, q, lent) => chancesQualite(maitrise(set, lent)).slice(q).reduce((a, b) => a + b, 0);
+const chanceQualite = (set, q, o) => chancesPiece(set, o).slice(q).reduce((a, b) => a + b, 0);
 const vouluTxt = (c) => (c.but === 'qualite' ? `Qualité ${QUALITES[c.val].n} ou mieux` : c.but === 'facon' ? `Façon ${FACONS[c.val].n}` : `Renforcement +${c.val} ou plus`);
 const cleCommande = (c) => [c.set, c.slot, c.type || '', c.but, c.val].join('-');
 /* Pourquoi une commande ne peut pas encore être livrée. */
@@ -133,15 +133,15 @@ function commandes() {
 /* Commande que le plan affiché peut remplir : la chance d'y arriver, ou ce qu'il faut choisir. */
 function plansCommandes() {
   const { set, slot } = choix;
-  return S.commandes.liste.filter((c) => commandesOuvertes() && c.set === set && c.slot === slot && c.type === typeChoisi()).map((c) => `<p class="or">Commande : ${min1(vouluTxt(c)).toLowerCase()}${c.but === 'qualite' ? `, ${pct1(chanceQualite(set, c.val, lenteChoisie()))} de chance par pièce` : c.but === 'plus' ? ', à renforcer une fois forgée' : faconChoisie() === c.val ? ', bien choisie' : ', à choisir plus bas'}.</p>`).join('');
+  return S.commandes.liste.filter((c) => commandesOuvertes() && c.set === set && c.slot === slot && c.type === typeChoisi()).map((c) => `<p class="or">Commande : ${min1(vouluTxt(c)).toLowerCase()}${c.but === 'qualite' ? `, ${pct1(chanceQualite(set, c.val, { lent: lenteChoisie(), aide }))} de chance par pièce` : c.but === 'plus' ? ', à renforcer une fois forgée' : faconChoisie() === c.val ? ', bien choisie' : ', à choisir plus bas'}.</p>`).join('');
 }
 
 /* ---------- Voies ---------- */
 /* Rien tant qu'aucune voie du lieu n'est ouverte. Une voie choisie se replie. */
 function voies(g) {
   const l = etatVoies(g); if (!l.some((v) => v.ouverte)) return '';
-  const option = (v, o) => bt(`voie:${v.cle}:${o.cle}`, `${o.n}${o.pris ? ', choisie' : ''}<small>${o.t}${v.choix && !o.pris ? `<br><span class="or">Changer : ${nb(v.cout.or)} or</span>${v.payable ? '' : `, il manque ${coutTxt(manqueCout(v.cout))}`}` : ''}</small>`, { on: o.pris, off: !o.pris && !v.payable });
-  return `<div id="voies" class="pile li"><h3>Voies</h3>${l.map((v) => { const pris = v.options.find((o) => o.pris), choixV = `<div class="pile voie">${v.options.map((o) => option(v, o)).join('')}</div>`; return !v.ouverte ? `<p class="soft">${v.n}. ${v.ouvre}.</p>` : pris ? pli('voie-' + v.cle, `${v.n} : ${pris.n}`, choixV) : `<div><p><b>${v.n}</b> <span class="or">À choisir</span></p>${choixV}</div>`; }).join('')}</div>`;
+  const option = (v, o) => bt(`voie:${v.cle}:${o.cle}`, `${o.n}${o.pris ? ', ton choix' : ''}<small>${o.t}${v.choix && !o.pris ? `<br><span class="or">Changer\u00a0: ${nb(v.cout.or)} or</span>${v.payable ? '' : `, il manque ${coutTxt(manqueCout(v.cout))}`}` : ''}</small>`, { on: o.pris, off: !o.pris && !v.payable });
+  return `<div id="voies" class="pile li"><h3>Voies\u00a0: choisis ta façon de faire</h3>${l.map((v) => { const pris = v.options.find((o) => o.pris), choixV = `<div class="pile voie">${v.options.map((o) => option(v, o)).join('')}</div>`; return !v.ouverte ? `<p class="soft">${v.n}. ${v.ouvre}.</p>` : pris ? pli('voie-' + v.cle, `${v.n}\u00a0: ${pris.n}`, choixV) : `<div><p><b>${v.n}</b> <span class="or">À choisir</span></p>${choixV}</div>`; }).join('')}</div>`;
 }
 
 /* ---------- Visiteurs ---------- */
@@ -171,12 +171,12 @@ const faibleTxt = (p, h, nom) => {
   return `<div class="annule faible"><p>Point faible${nom ? ` ${de(def(h).n)}` : ''} : ${nomPiece(p.slot, p.type).toLowerCase()}.<br><b class="or">${nomObjet({ ...p, plus: 0 })}, ${p.gain > 1 ? 'bien plus de force' : '+' + pct(p.gain)}</b>${enFile ? ', en cours de forge' : ''}</p>${p.achat ? bt('aller:magasin:marchand', 'Voir le marchand') : bt(`plan:${p.set}:${p.slot}:${p.type || ''}`, 'Voir le plan')}</div>`;
 };
 const pct1 = (x) => (x * 100).toLocaleString('fr-FR', { maximumFractionDigits: x < 0.1 ? 1 : 0 }) + '\u00a0%';
-const tableQualite = (set, lent) => pli('qualites', `Fine ou mieux : ${pct1(chanceQualite(set, 2, lent))}<small class="soft">Toutes les chances de qualité, maîtrise ${maitrise(set, lent)}</small>`, `${chancesQualite(maitrise(set, lent)).map((c, i) => `<div class="qual"><span style="color:${QUALITES[i].c}">${maj(QUALITES[i].n)}</span><div class="bar"><i style="width:${c * 100}%;background:${QUALITES[i].c}"></i></div><b>${pct1(c)}</b></div>`).join('')}<small class="soft">La maîtrise vient de tes outils, de l'enclume et du foyer${lenteOuverte() ? ', de la forge lente' : ''}${nbPoincons() ? ', de tes poinçons' : ''} : plus elle monte, plus les belles qualités sortent.</small>`);
+const tableQualite = (set, o) => pli('qualites', `Fine ou mieux : ${pct1(chanceQualite(set, 2, o))}<small class="soft">Toutes les chances de qualité, maîtrise ${maitrisePiece(set, o)}</small>`, `${chancesPiece(set, o).map((c, i) => `<div class="qual"><span style="color:${QUALITES[i].c}">${maj(QUALITES[i].n)}</span><div class="bar"><i style="width:${c * 100}%;background:${QUALITES[i].c}"></i></div><b>${pct1(c)}</b></div>`).join('')}<small class="soft">La maîtrise vient de tes outils, de l'enclume et du foyer${lenteOuverte() ? ', de la forge lente' : ''}${nbPoincons() ? ', de tes poinçons' : ''} : plus elle monte, plus les belles qualités sortent.</small>`);
 const porteursDe = (type) => { const l = S.heros.map((_, h) => def(h)).filter((x) => x.arme === type).map((x) => x.n); return l.length ? 'pour ' + l.join(', ') : 'personne pour l\'instant'; };
 const connus = (set) => SETS[set].slots.filter((s) => S.plans[set + '-' + s]).length;
 /* ---------- Donjons et écho ---------- */
 /* Le donjon dont on voit le décor : celui de l'écho quand on le regarde. */
-const donjonVu = () => (echoIci() ? S.semaine.d : S.sel), nomVoyage = (e) => (e.echo ? `Écho : ${DONJONS[e.d].n}, degré ${e.echo.deg + 1}` : `${DONJONS[e.d].n}${e.m ? `, menace ${e.m}` : ''}`);
+const donjonVu = () => (echoIci() ? S.semaine.d : S.sel), nomVoyage = (e) => (e.echo ? `Écho\u00a0: ${DONJONS[e.d].n}, degré ${e.echo.deg + 1}` : `${DONJONS[e.d].n}${e.m ? `, menace ${e.m}` : ''}`);
 const resteEcho = ({ reste }) => `encore ${reste >= JOUR ? pl(Math.floor(reste / JOUR), 'jour') : reste >= HEURE ? `${Math.floor(reste / HEURE)} h` : "moins d'une heure"}`;
 const attenteEquipe = () => (!S.heros.some((_, h) => !enRoute(h)) ? 'Tous tes aventuriers sont en donjon.' : 'Choisis au moins un aventurier.');
 /* La réussite de l'équipe choisie, ce qui la freine, et la pièce qui l'aiderait le plus. m : menace, ou degré de l'écho. */
@@ -212,14 +212,14 @@ function ficheDonjon(d) {
 }
 /* L'écho : la fiche d'un donjon, avec trois degrés à la place de la menace, sans butin ni plans. */
 function ficheEcho(E) {
-  const m = degreEcho(), titre = `Écho : ${E.donjon}`, tete = `<div class="face">${vignette(E.d, true)}<div><h2>${icoPetite('echo', 3)} ${titre}</h2><p class="soft">${maj(resteEcho(E))}. Durée ${duree(E.degres[m].dur)}</p></div></div>`;
+  const m = degreEcho(), titre = `Écho\u00a0: ${E.donjon}`, tete = `<div class="face">${vignette(E.d, true)}<div><h2>${icoPetite('echo', 3)} ${titre}</h2><p class="soft">Un donjon vaincu, qui se bat autrement. ${maj(resteEcho(E))}. Durée${duree(E.degres[m].dur)}</p></div></div>`;
   if (E.vaincu) return { corps: `${tete}<p class="ok">Vaincu. Un autre écho arrive lundi.</p>`, barre: '' };
   const regle = `<div class="meca"><b class="nom">${E.regle}</b><p>${E.phrase}</p></div>`;
   if (E.enRoute) return { corps: `${tete}<p class="ok">Degré ${E.enRoute.echo.deg + 1} en cours, retour dans <span data-reste="${E.enRoute.equipe[0]}"></span>.</p>${regle}`, barre: '' };
   const f = estimer(S.equipe, ECHO, m), seul = S.equipe.length > 0, du = E.degres.filter((x) => !x.fait && x.deg <= m), gain = du.reduce((a, x) => { Object.entries(x.gain).forEach(([k, v]) => { a[k] = (a[k] || 0) + v; }); return a; }, {});
   return { corps: `${tete}
       <div class="g3">${E.degres.map((x) => bt('degre:' + x.deg, `Degré ${x.deg + 1}${x.fait ? '<small>vaincu</small>' : ''}`, { on: x.deg === m, off: x.fait })).join('')}</div>
-      <p>Récompense : ${coutIco(gain)}${du.filter((x) => x.aide).map((x) => ` <span class="jeton">${nomAide(x.aide)}</span>`).join('')}<small class="soft">Une fois par semaine${du.length > 1 ? ', degrés plus bas compris' : ''}. Pas de matériaux ni de plans ici.</small></p>
+      <p>Récompense\u00a0: ${coutIco(gain)}${du.filter((x) => x.aide).map((x) => ` <span class="jeton">${nomAide(x.aide)}</span>`).join('')}<small class="soft">Une fois par semaine${du.length > 1 ? ', degrés plus bas compris' : ''}. Plus le degré est haut, plus c'est dur. Ni butin de donjon ni plans ici.</small></p>
       ${bilanEquipe(ECHO, m, f)}${mecaTxt(ECHO, S.equipe, m)}${infosMonstre(E.d)}
       ${choixEquipe()}${seul ? bt('vite', "Équiper vite toute l'équipe<small>avec le meilleur du stock pour cet écho</small>") : ''}`,
     barre: barreEnvoi(`${titre}, degré ${m + 1}`, ECHO, f, bt('defier:' + m, "Envoyer l'équipe", { c: 'go seul', off: !seul })) };
@@ -239,9 +239,9 @@ const ECRANS = {
       ${facons.length > 1 ? `<div><b>Façon</b><div class="g3 sous facons">${facons.map((k) => bt('facon:' + k, `${ico('facon-' + k, 2)}${maj(FACONS[k].n)}`, { on: k === facon })).join('')}</div></div><p class="soft">${FACONS_TXT[facon]}</p>` : ''}
       <div class="ln">${lignes(set, slot).map(ligne).join('')}</div>
       ${pli('bonus', `Bonus de panoplie<small class="soft">${SETS[set].petite ? `Petite panoplie de ${SETS[set].slots.length} pièces, à mélanger avec une grande` : `De 2 à ${SETS[set].slots.length} pièces portées ensemble`}</small>`, SETS[set].slots.slice(1).map((_, i) => `<p><b>${i + 2} pièces :</b> ${bonusTxt(set, i + 2)}</p>`).join(''))}
-      ${tableQualite(set, lent)}
+      ${tableQualite(set, { lent, aide })}
       ${lenteOuverte() ? `<div class="g2">${bt('lent:0', `Rapide<small>${temps(false)}</small>`, { on: !lent })}${bt('lent:1', `Lente<small>${temps(true)}, maîtrise +${LENT_MAITRISE}</small>`, { on: lent })}</div>` : ''}
-      ${aides.length ? `<div>${liste('aide', 'Aide', [['', 'Aucune'], ...aides.map((x) => [x.cle, `${x.n} (${nb(x.nb)})`])], aide)}${aide ? `<p class="soft sous">${icoPetite(aide)} ${AIDES[aide].t}${aide === 'soufflet' ? '' : ' Les chances affichées ne la comptent pas.'}</p>` : ''}</div>` : ''}
+      ${aides.length ? `<div>${liste('aide', "Aide d'enclume",[['', 'Aucune'], ...aides.map((x) => [x.cle, `${x.n} (${nb(x.nb)})`])], aide)}${aide ? `<p class="soft sous">${icoPetite(aide)} ${AIDES[aide].t}</p>` : ''}</div>` : ''}
       <div class="row"><b>Coût</b>${coutIco(cout, true)}</div>${pourquoi ? `<p class="no">${pourquoi}</p>` : ''}
       ${bt('forger', `Forger<small>${facon === 'equilibree' ? '' : `façon ${FACONS[facon].n}, `}${serie ? 'en fournée, ' : ''}${temps(lent)}</small>`, { c: 'go', off: pourquoi || !peutPayer(cout) })}</section>
     <section class="box suite"><h2>Améliorer la forge</h2>${Object.keys(AMELIOS).filter((k) => AMELIOS[k].g === 'forge' && (k !== 'etabli' || am(k) || faconsOuvertes())).map(rangAmelio).join('')}<p class="li">Renforcement des pièces : jusqu'à <b class="or">+${plusMax()}</b>. Les boss gardent d'autres plans de renforcement.</p>${voies('forge')}</section></div>`;
@@ -270,7 +270,7 @@ const ECRANS = {
     const voyages = [...S.exp].sort((a, b) => a.equipe[0] - b.equipe[0]), vu2 = voyageVu(), carte = (e) => bt('scene:' + e.equipe[0], `<span class="equipiers">${e.equipe.map((h) => img(portrait(h), 1.5)).join('')}</span><span><b>${nomVoyage(e)}</b><small>Retour dans <span data-reste="${e.equipe[0]}"></span></small><span class="bar avance"><i data-avance="${e.equipe[0]}"></i></span></span>`, { c: 'voyage', on: e === vu2 });
     return `<div class="colle">${expMax() > 1 || (voyages.length && !vu2) ? `<div class="voyages" role="group" aria-label="Expéditions en cours">${voyages.map(carte).join('')}${voyages.length < expMax() ? bt('scene:prep', `<span class="plus" aria-hidden="true">+</span><span><b>Expédition libre</b><small>${expMax() - voyages.length > 1 ? `${expMax() - voyages.length} équipes peuvent partir` : 'Une équipe peut partir'}</small></span>`, { c: 'voyage', on: !vu2 }) : ''}</div>` : ''}
       ${dernierRetour}
-    <div class="two"><section class="box djs ${djOuvert ? 'ouvert' : ''}"><h2>Donjons</h2>${bt('djs', `${vignette(v)}<span>${ici ? 'Écho : ' : ''}${DONJONS[v].n}<small>${djOuvert ? 'Replier la liste' : 'Changer de donjon'}</small></span>`, { c: 'dj changer', x: `aria-expanded="${djOuvert}"` })}<div class="liste">${E ? bt('echo', `${vignette(E.d)}<span>${icoPetite('echo')} Écho : ${E.donjon}<small>${E.vaincu ? 'Vaincu, ' : E.fait ? `Degré ${E.fait} vaincu, ` : ''}${resteEcho(E)}</small></span>`, { c: 'dj', on: !!ici }) : ''}${DONJONS.map((x, i) => i < S.ouvert ? bt('dj:' + i, `${vignette(i)}<span>${x.n}${S.poincons[i] ? ` ${ico('poincon', 1)}<span class="lecteur">, poinçon posé</span>` : ''}<small>Niveau ${x.niv}, ${duree(x.dur)}<br>${pl(S.victoires[i] || 0, 'victoire')}, plans ${nbPlans(i).trouves} sur ${nbPlans(i).total}</small></span>`, { c: 'dj', on: !ici && i === S.sel }) : i === S.ouvert ? bt('', `???<small>Bats ${DONJONS[i - 1].boss} pour le trouver</small>`, { off: 1 }) : '').join('')}</div></section>
+    <div class="two"><section class="box djs ${djOuvert ? 'ouvert' : ''}"><h2>Donjons</h2>${bt('djs', `${vignette(v)}<span>${ici ? 'Écho\u00a0: ' : ''}${DONJONS[v].n}<small>${djOuvert ? 'Replier la liste' : 'Changer de donjon'}</small></span>`, { c: 'dj changer', x: `aria-expanded="${djOuvert}"` })}<div class="liste">${E ? bt('echo', `${vignette(E.d)}<span>${icoPetite('echo')} Écho\u00a0: ${E.donjon}<small>${E.vaincu ? 'Vaincu, ' : E.fait ? `Degré ${E.fait} vaincu, ` : ''}${resteEcho(E)}</small></span>`, { c: 'dj', on: !!ici }) : ''}${DONJONS.map((x, i) => i < S.ouvert ? bt('dj:' + i, `${vignette(i)}<span>${x.n}${S.poincons[i] ? ` ${ico('poincon', 1)}<span class="lecteur">, poinçon posé</span>` : ''}<small>Niveau ${x.niv}, ${duree(x.dur)}<br>${pl(S.victoires[i] || 0, 'victoire')}, plans ${nbPlans(i).trouves} sur ${nbPlans(i).total}</small></span>`, { c: 'dj', on: !ici && i === S.sel }) : i === S.ouvert ? bt('', `???<small>Bats ${DONJONS[i - 1].boss} pour le trouver</small>`, { off: 1 }) : '').join('')}</div></section>
     <section class="box" id="fiche-dj">${corps}</section></div>
     ${bas}</div>`;
   },
@@ -426,7 +426,7 @@ function parametres() {
 }
 /* Le dernier retour, gardé en haut de Donjons : pourquoi l'équipe est tombée, et le boss qu'elle vient de découvrir. Renvoie la version brève. */
 const decouverte = (x, l = x.rencontre ? [x.d] : []) => l.map((d) => { const M = mecaConnues(d); return `<p class="ok">${M.l.map((y) => icoMeca(y, 2)).join('')} Boss découvert : ${M.n}. ${M.phrase}</p>`; }).join('');
-const aidesTxt = (a = {}) => { const l = Object.entries(a).filter(([, n]) => n); return l.length ? ` Pour ton enclume : ${l.map(([k, n]) => `${n} ${AIDES[k].n}`).join(', ')}.` : ''; };
+const aidesTxt = (a = {}) => { const l = Object.entries(a).filter(([, n]) => n); return l.length ? ` Pour ton enclume\u00a0: ${l.map(([k, n]) => `${n} ${AIDES[k].n}`).join(', ')}.` : ''; };
 function retenirRetour(x) {
   const g = Object.entries(x.gains), D = DONJONS[x.d], butin = `${coutTxt(Object.fromEntries(g.slice(0, 3))) || 'Pas de butin'}${g.length > 3 ? ` et ${pl(g.length - 3, 'autre')}` : ''}.`;
   const nom = x.echo ? `Écho, ${min1(D.n)}, degré ${x.echo.deg + 1}` : D.n, aides = aidesTxt(x.aides);
@@ -578,7 +578,7 @@ function fenetreLivrer(c, vers = 'livrer:', titre = 'Livrer une commande') {
 /* Fin de l'histoire et bilan. S'ouvre une fois après la citadelle, une fois au dernier poinçon, puis depuis Guilde. */
 let maitreAVoir = false;
 function victoire() {
-  const b = bilan(), maitre = maitreGuilde(), l = [['Jours écoulés', b.jours], ['Victoires', b.victoires], ['Monstres tués', b.monstres], ['Pièces passées par la forge', b.pieces], ["Chefs-d'œuvre forgés", b.chefs], ['Commandes livrées', b.livrees], ['Échos vaincus', b.echos || null]].filter(([, v]) => v !== null);
+  const b = bilan(), maitre = maitreGuilde(), l = [['Jours écoulés', b.jours], ['Victoires', b.victoires], ['Monstres tués', b.monstres], ['Pièces passées par la forge', b.pieces], ["Chefs-d'œuvre forgés", b.chefs], ['Commandes livrées', b.livrees], ['Échos vaincus au degré 3', b.echos || null]].filter(([, v]) => v !== null);
   ouvrir(`<h2>${maitre ? 'Maître de la guilde' : 'Le feu est revenu'}</h2><div class="final">${typeof spriteFerrand === 'function' ? img(spriteFerrand(), 4) : ''}${img(sprite(FORGERON), 4)}</div>
     <p>${maitre ? "Seize poinçons, tous à toi. La marque de Ferrand, c'est de l'histoire ancienne." : "Ferrand a posé son marteau. La chaleur remonte, et toute la guilde vient se réchauffer chez toi. En bas, ses poinçons n'attendent que le tien."}</p>
     <div class="final">${S.heros.map((h, i) => `<div>${img(portrait(i), 2)}<small><b>${def(i).n}</b><br>niveau ${h.niv}</small></div>`).join('')}</div>
@@ -654,18 +654,18 @@ let aRetirer = null;
 /* Répondre au visiteur : ce qui coûte, détruit ou se perd demande confirmation. id : la pièce livrée, ou « oui ». */
 function repondreVisiteur(cle, i, id) {
   const v = visiteurPresent(), o = v && v.cle === cle && v.offres.find((x) => x.i === +i); if (!v || v.cle !== cle || (+i >= 0 && !(o && o.payable))) { dlg.close(); return 0; }
-  if (!id && +i < 0) { confirmer('Laisser passer ?', `<p>${v.n} repart avec ses offres. Un autre visiteur viendra dans un jour environ.</p>`, `repondre:${cle}:-1:oui`, 'Laisser passer', 'Attendre'); return 1; }
-  if (!id && o.livre) { fenetreLivrer({ ...o.livre, gain: o.gain }, `repondre:${cle}:${i}:`, 'Livrer la collectionneuse'); return 1; }
-  if (!id && Object.keys(o.cout).length) { confirmer(o.piece ? 'Sauver cette pièce ?' : 'Acheter ce lot ?', `<p>Tu reçois <b class="or">${prendTxt(o)}</b>.</p><p>Tu paies ${coutIco(o.cout)}</p>`, `repondre:${cle}:${i}:oui`, o.piece ? 'La sauver' : 'Acheter', 'Annuler'); return 1; }
-  const r = repondre(+i, o && o.livre ? +id : undefined); dlg.close(); if (!r) dire("Cette offre n'est plus possible. Rien n'a été dépensé."); else if (o) dire(`${r.livree ? `Livré : ${nomObjet(r.livree)}. ` : ''}Tu reçois ${prendTxt(o)}.${r.piece ? ` ${porteur(r.piece.id) >= 0 ? `${def(porteur(r.piece.id)).n} s'en équipe.` : 'La pièce est au stock.'}` : ''}`); else dire(`${v.n} repart.`); return 0;
+  if (!id && +i < 0) { confirmer('Laisser passer\u00a0?', `<p>Adieu à ces deux offres. Un autre visiteur viendra dans un jour environ.</p>`, `repondre:${cle}:-1:oui`, 'Laisser passer', 'Attendre'); return 1; }
+  if (!id && o.livre) { fenetreLivrer({ ...o.livre, gain: o.gain }, `repondre:${cle}:${i}:`, 'Livrer à la collectionneuse'); return 1; }
+  if (!id && Object.keys(o.cout).length) { confirmer(o.piece ? 'Sauver cette pièce\u00a0?' : 'Acheter ce lot\u00a0?', `<p>Tu reçois <b class="or">${prendTxt(o)}</b>.</p><p>Tu paies ${coutIco(o.cout)}</p>`, `repondre:${cle}:${i}:oui`, o.piece ? 'La sauver' : 'Acheter', 'Annuler'); return 1; }
+  const r = repondre(+i, o && o.livre ? +id : undefined); dlg.close(); if (!r) dire("Cette offre n'est plus possible. Rien n'a été dépensé."); else if (o) dire(`${r.livree ? `Livré\u00a0: ${nomObjet(r.livree)}. ` : ''}Tu reçois ${prendTxt(o)}.${r.piece ? ` ${porteur(r.piece.id) >= 0 ? `${def(porteur(r.piece.id)).n} s'en équipe.` : 'La pièce est au stock.'}` : ''}`); else dire(`${v.n}\u00a0: offres refusées.`); return 0;
 }
 const versPlan = (set, slot, type, facon) => { choix = { ...choix, set: +set, slot, type: type || choix.type, facon: facon || 'equilibree' }; onglet = 'forge'; dlg.close(); apres = () => { $('plans').scrollIntoView(); $('plan').focus({ preventScroll: true }); }; };
 const ACTIONS = {
   /* Le premier choix est gratuit, mais on ne revient pas à « aucune ». */
   voie: (k, cle, sur) => {
     const v = etatVoies().find((x) => x.cle === k), o = v.options.find((x) => x.cle === cle); if (!v.ouverte || o.pris || !v.payable) { if (sur) dlg.close(); return 0; }
-    if (!sur) { confirmer(`${v.n} : ${o.n} ?`, `<p>${o.t}</p><p>${v.choix ? `Tu quittes ${v.options.find((x) => x.pris).n} et tu paies <b class="or">${nb(v.cout.or)} or</b>.` : "Ce premier choix est gratuit. Tu pourras passer à l'autre voie contre de l'or, mais pas revenir à aucune."}</p>`, `voie:${k}:${cle}:oui`, v.choix ? 'Changer' : 'Choisir', 'Annuler'); return 1; }
-    if (choisirVoie(k, cle)) dire(`${v.n} : ${o.n}.`); dlg.close(); return 0;
+    if (!sur) { confirmer(`${v.n}\u00a0: ${o.n}\u00a0?`, `<p>${o.t}</p><p>${v.choix ? `Tu quittes ${v.options.find((x) => x.pris).n} et tu paies <b class="or">${nb(v.cout.or)} or</b>.` : "Ce premier choix est gratuit. Ensuite, changer coûte de l'or, et tu ne peux plus revenir à aucun choix."}</p>`, `voie:${k}:${cle}:oui`, v.choix ? 'Changer' : 'Choisir', 'Annuler'); return 1; }
+    if (choisirVoie(k, cle)) dire(`${v.n}\u00a0: ${o.n}.`); dlg.close(); return 0;
   },
   repondre: repondreVisiteur, echo: () => { voirEcho(); }, degre: (m) => { echoDeg = +m; },
   defier: (m, sur) => {
@@ -756,7 +756,7 @@ const ACTIONS = {
   fermer: () => { if (gele === 'illisible') { illisible(); return 1; } dlg.close(); return 1; },
   gear: (h, s, vue) => { fenetreObjet(+h, s, vue); return 1; }, vue: (v) => { fenetre[2] = v; return 2; }, toutvoir: () => { fenetre[3] = true; return 2; },
   plus: (id) => { const o = S.objets[id], c = coutPlus(o); if (o.plus < plusMax() && peutPayer(c)) { payer(c); o.plus++; dire(`Renforcée : ${nomObjet(o)}.`); } return 2; },
-  retremper: (id, st) => { const o = S.objets[id], a = valeurLigne(o, st); if (retremper(o, st)) { const b = valeurLigne(o, st); dire(a === b && voie('reprise') === 'trempe' ? `Pas mieux : la ligne reste à ${nb(a)}.` : `${STATS[st].n} : ${fleche(nb(a), nb(b))}.`); } return 2; },
+  retremper: (id, st) => { const o = S.objets[id], a = valeurLigne(o, st); if (retremper(o, st)) { const b = valeurLigne(o, st); dire(a === b && voie('reprise') === 'trempe' ? `Pas mieux\u00a0: la ligne reste à ${nb(a)}.` : `${STATS[st].n} : ${fleche(nb(a), nb(b))}.`); } return 2; },
   mettre: (h, id) => { porter(h, id); return 2; },
   retirer: (h, s) => { const o = S.objets[S.heros[h].gear[s]]; delete S.heros[h].gear[s]; if (o) { const v = voyageDe(o.id); dire(v ? `Retiré : ${nomObjet(o)}. La pièce est en route, elle revient dans ${duree(retourPrevu(v) - Date.now())}.` : `Retiré : ${nomObjet(o)}, de retour au stock.`); } return 2; },
 };
