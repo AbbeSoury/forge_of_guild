@@ -32,6 +32,7 @@ Les joueurs donnent leur avis par le bouton « Donner mon avis », dans les para
 - **Codex** : tuer des monstres révèle leurs faiblesses (100 et 250), puis donne des bonus permanents contre eux (500, 2 000 et 5 000). Il s'ouvre en haut à droite, à gauche de l'écrou ; un second toucher le referme.
 - **Menace** : chaque donjon vaincu peut être refait en plus dur, pour plus de butin et d'expérience.
 - **Façons** : à l'enclume, tu choisis ce que la pièce gagne et ce qu'elle perd. La forge lente donne de meilleures chances de qualité.
+- **Écran de la forge** : le carnet de plans, la pièce sur l'enclume et ses réglages. Les commandes, les améliorations (Atelier) et le visiteur ont chacun leur volet.
 - **Commandes** : la guilde demande trois pièces toutes les 4 heures, contre une récompense.
 - **Poinçons** : vaincre un donjon en menace 4 y pose ta marque, avec un petit bonus permanent. Il y en a seize, après le dernier boss compris.
 - **Voies** : quatre choix exclusifs, deux pour la forge et deux pour la guilde, qui s'ouvrent avec les améliorations. Le premier est gratuit, en changer se paie.

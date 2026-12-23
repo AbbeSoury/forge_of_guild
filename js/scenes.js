@@ -38,32 +38,19 @@ function banniere(x, a, l, h, c = '#c2432a') { rect(x, c, a, 5, l, h); rect(x, '
 
 /* ---------- Les lieux ---------- */
 const LIEUX = {
+  /* Le foyer, le forgeron et l'enclume forment un groupe. L'établi et le râtelier remplissent la place qui reste. */
   forge(x, L, H, t) {
-    const k = calme.matches ? 0 : Math.floor(t / 130), actif = S.file.length > 0, F = Math.max(118, Math.round(L * 0.5));
+    const sol = H - 10, actif = S.file.length > 0, bouge = actif && !calme.matches, large = L > 250, X = large ? 12 : Math.max(0, (L - 142) >> 1), E = 172, F = X + 58, pied = sol + 5;
     fond(x, 'forge', L, H, (f) => {
-      murPierre(f, L, 50, '#1d5257', '#246166', '#194a4f'); poutre(f, L); for (let a = 70; a < L; a += 136) { rect(f, '#4a2f20', a, 4, 5, 46); rect(f, '#6b4226', a, 4, 2, 46); }
-      plancher(f, L, 50, H, '#5b3a26', '#7d5535', '#472a1a');
-      /* fenêtre sur le donjon */
-      rect(f, '#4a2f20', F, 8, 40, 24); rect(f, '#8fd3e2', F + 2, 10, 36, 20); rect(f, '#fdf6e3', F + 28, 12, 5, 5); rect(f, '#4f8ea6', F + 2, 22, 36, 8);
-      for (let i = 0; i < 36; i++) { const h = Math.round(Math.max(8 - Math.abs(i - 8), 15 - Math.abs(i - 20) * 1.1, 9 - Math.abs(i - 32), 3)); rect(f, '#356f7a', F + 2 + i, 30 - h, 1, h); if (h > 11) rect(f, '#fdf6e3', F + 2 + i, 30 - h, 1, h - 11); }
-      rect(f, '#4a2f20', F + 19, 10, 2, 20); banniere(f, F + 52, 16, 20);
-      [['epee', 78], ['marteau', 87], ['lance', 97]].forEach(([a, p]) => f.drawImage(sprite(ARMES[a], { c: '#c4ccd6', d: '#7f8a9c' }), p, 10));
-      /* réserve de charbon et de lingots, quand il y a la place */
-      if (L > 250) { rect(f, '#4a2f20', L - 40, 44, 30, 12); rect(f, '#6b4226', L - 40, 44, 30, 2); [0, 1, 2].forEach((i) => f.drawImage(spriteMat([M.charbon, 'fer', 'acier'][i]), L - 39 + i * 9, 34)); }
-      /* foyer */
-      rect(f, '#565b6b', 16, 4, 16, 16); rect(f, '#747a8c', 16, 4, 4, 16); rect(f, '#565b6b', 6, 20, 38, 32); rect(f, '#8b8f9c', 4, 18, 42, 4); rect(f, '#747a8c', 6, 22, 5, 30); rect(f, '#1c1420', 12, 28, 26, 24); rect(f, '#8b8f9c', 4, 51, 42, 3);
+      murPierre(f, L, sol, '#33262b', '#403037', '#2a1f24'); poutre(f, L); plancher(f, L, sol, H, '#5b3a26', '#8a5a34', '#472a1a'); if (!large) return;
+      for (const a of [E - 10, ...Array.from({ length: Math.ceil(L / 76) }, (_, i) => E + 78 + i * 76)]) { rect(f, '#4a2f20', a, 4, 5, sol - 4); rect(f, '#6b4226', a, 4, 2, sol - 4); }
+      f.drawImage(sprite(RATELIER), 0, 0, 44, 18, E + 3, 5, 44, 18); debout(f, sprite(ETABLI), E, sol + 4);
     });
-    const haut = actif ? 17 : 7;
-    for (let i = 0; i < 24; i++) { const c = 1 - Math.abs(i - 11.5) / 13, h = Math.max(1, haut * c * (0.6 + 0.6 * bruit(i, k))); x.fillStyle = '#d9402f'; x.fillRect(13 + i, 51 - h, 1, h); x.fillStyle = '#ff7b2e'; x.fillRect(13 + i, 51 - h * 0.7, 1, h * 0.7); x.fillStyle = '#ffd95a'; x.fillRect(13 + i, 51 - h * 0.35, 1, h * 0.35); }
-    lueur(x, 25, 42, actif ? 58 : 34);
-    /* forgeron et enclume */
-    const bas = actif && !calme.matches && t % 1300 > 650, X = 66, Y = 50;
-    ombre(x, 48, 53, 16); x.drawImage(sprite(FORGERON), 48, 38);
-    rect(x, '#1c1420', X - 1, Y - 1, 20, 5); rect(x, '#8b8f9c', X, Y, 18, 3); rect(x, '#c4ccd6', X, Y, 18, 1); rect(x, '#565b6b', X + 5, Y + 3, 8, 3); rect(x, '#565b6b', X + 3, Y + 6, 12, 2);
-    if (actif) rect(x, bas ? '#fff3b0' : '#ff7b2e', X + 5, Y - 2, 9, 2);
-    if (bas) { rect(x, '#fdf6e3', 60, 46, 5, 3); rect(x, '#6b4226', 64, 45, 9, 2); rect(x, '#1c1420', 71, 41, 7, 8); rect(x, '#8b8f9c', 72, 42, 5, 6); } else { rect(x, '#fdf6e3', 61, 42, 3, 6); rect(x, '#6b4226', 63, 33, 2, 10); rect(x, '#1c1420', 60, 28, 9, 7); rect(x, '#8b8f9c', 61, 29, 7, 5); }
-    if (bas && t % 1300 < 900) for (let i = 0; i < 9; i++) { const u = (t % 1300 - 650) / 200 + 0.3, g = Math.floor(t / 1300) % 89; rect(x, i % 2 ? '#ffd95a' : '#ff7b2e', X + 9 + (bruit(i, g) - 0.5) * 30 * u, Y - 3 - bruit(i + 9, g) * 16 * u, 1, 1); }
-    rangee(x, presents(), 92, Math.min(L - 96, 200), 60, t);
+    const bas = bouge && t % 1300 > 650, u = (t % 1300 - 650) / 220 + 0.3, g = Math.floor(t / 1300) % 89;
+    debout(x, sprite(!actif ? GRAND_FOYER_BRAISES : bouge && Math.floor(t / 180) % 2 ? GRAND_FOYER_2 : GRAND_FOYER), X, sol + 1); lueur(x, X + 21, sol - 14, actif ? 62 : 34);
+    ombre(x, F + 2, pied - 1, 26); ombre(x, F + 34, pied - 1, 44); debout(x, sprite(bas ? FORGERON_GRAND_2 : FORGERON_GRAND), F, pied); debout(x, sprite(ENCLUME_BASSE, {}, true), F + 32, pied + 2);
+    if (actif) { rect(x, bas ? '#fff3b0' : '#ff7b2e', F + 36, pied - 20, 12, 1); rect(x, '#ffd95a', F + 38, pied - 20, 6, 1); lueur(x, F + 42, pied - 19, 16); }
+    if (bas && t % 1300 < 950) for (let i = 0; i < 12; i++) rect(x, i % 2 ? '#ffd95a' : '#ff7b2e', F + 42 + (bruit(i, g) - 0.5) * 36 * u, pied - 22 - bruit(i + 9, g) * 18 * u, 1, 1);
   },
   /* Les étagères portent les vraies pièces libres et les matériaux que l'on possède ; à droite, le marchand à son comptoir. */
   magasin(x, L, H, t) {
