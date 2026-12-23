@@ -40,7 +40,7 @@ Rien n'est perdu à l'absence : ni série de connexions, ni notification, ni vis
 - **Trempe sûre** : un jet plus bas laisse la ligne telle quelle, l'essence est dépensée et `retrempes` monte. Message : « Pas mieux : la ligne reste à 42. »
 - **Éclaireurs** : le bonus s'ajoute à `f.butin` dans `force`, pour une équipe de 1 ou 2 (+30 ou +15). Il suit les règles du butin, plans et or compris, et il est copié au départ dans `e.butin`.
 - **Compagnons** : jugé au retour, sur les niveaux d'avant le gain. Se multiplie avec le terrain, le talent et `freinXp`.
-- **Exigeants** : `but` vaut toujours `qualite`, `val` vaut `min(4, qualiteDemandee(set) + 1)`. La récompense est × 2, ou × 4 si un chef-d'œuvre est demandé.
+- **Exigeants** : `but` vaut toujours `qualite`, `val` vaut `min(4, qualiteDemandee(set) + 1)`. La récompense est × 2, ou × 4 si un chef-d'œuvre est demandé. Avec les réglages actuels, `qualiteDemandee` ne dépasse jamais « fine » (il faudrait 35 % de superbes, la forge au maximum en sort 32 %) : on demande au plus une superbe, et le × 4 ne sert pas.
 - **Changer de carnet** : les commandes affichées restent jusqu'à leur échéance, puis le tirage suivant prend la nouvelle règle. La commande gardée reste.
 
 ## 3. Aides d'enclume
@@ -89,12 +89,12 @@ Avancer son horloge donne des échos en avance, au tricheur seulement : rien n'e
 
 | | Degré 1 | Degré 2 | Degré 3 |
 | --- | --- | --- | --- |
-| Avant la citadelle | 0,95 | 1,25 | 1,6 |
+| Avant la citadelle | 0,6 | 1 | 1,6 |
 | Après la citadelle | 1,7 | 2,6 | 3,8, soit la menace 4 |
 
 - **Durée** : `min(DONJONS[P].dur, 4 h)`, raccourcie comme d'habitude par la force.
 - **Pas de statistique indispensable** : la règle de combat pose déjà la question. Tout est affiché avant le départ, seules les faiblesses suivent le codex.
-- Un seul écho en route à la fois. Il occupe une expédition ordinaire et ne s'enchaîne pas. On ne relance pas un degré déjà réussi (`deg < S.semaine.fait` refusé, degrés de 0 à 2). Une défaite n'enlève rien, on réessaie quand on veut.
+- Un seul écho en route à la fois : `partir` renvoie `null` si le départ est refusé. Il occupe une expédition ordinaire et ne s'enchaîne pas. On ne relance pas un degré déjà réussi (`deg < S.semaine.fait` refusé, degrés de 0 à 2). Une défaite n'enlève rien, on réessaie quand on veut.
 
 ### Les huit règles (`ECHOS`)
 
@@ -170,7 +170,7 @@ Avancer son horloge donne des échos en avance, au tricheur seulement : rien n'e
 - **Durée** : la durée mesurée avec la limite de 2 heures (22 à 28 jours à 5 visites), **un jour et demi d'écart au plus**, pour chaque option seule, pour les combinaisons extrêmes (Fournée et Refonte, Feu couvert et Trempe sûre) et avec échos et visiteurs. Si c'est trop, baisser d'abord les visiteurs, puis Refonte, puis Fournée. Ne pas toucher à `REF`.
 - **Sans choix, sans écho, sans visiteur** : `COURBE`, `FORCE`, `COMPENSE`, `seuils` et les réussites affichées restent identiques au chiffre près.
 - **Visiteurs** : tous ensemble, 3 % au plus des ressources d'une journée. **Échos** : trois Braises claires environ avant la citadelle.
-- **Écho** : une équipe qui vient de vaincre `P` réussit le degré 1 à 70 % ou plus, le degré 3 à 40 % au plus. Après la citadelle, le degré 3 vaut une menace 4 à 10 points près. L'élément de l'équipe fera varier ces chiffres : les mesurer en moyenne sur les 16 donjons évoqués.
+- **Écho** : une équipe qui vient de vaincre `P` réussit le degré 1 à 70 % ou plus, le degré 3 à 40 % au plus. Après la citadelle, le degré 3 vaut une menace 4 à 10 points près. L'élément de l'équipe fera varier ces chiffres : les mesurer en moyenne sur les donjons évoqués. Mesuré avec le stock du joueur simulé : 0,95 au degré 1 donnait 25 à 55 % aux rangs 7 et 9 à 13, d'où 0,6 (64 à 100 % ; sous 70 % aux rangs 12 et 13, à revoir par l'équilibreur).
 - **Exigeants** : récompense revendue × chance d'atteindre la qualité, forge lente comprise, inférieure au prix des ingrédients.
 
 ## 8. Par métier

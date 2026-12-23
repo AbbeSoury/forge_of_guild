@@ -34,6 +34,10 @@ Les joueurs donnent leur avis par le bouton « Donner mon avis », dans les para
 - **Façons** : à l'enclume, tu choisis ce que la pièce gagne et ce qu'elle perd. La forge lente donne de meilleures chances de qualité.
 - **Commandes** : la guilde demande trois pièces toutes les 4 heures, contre une récompense.
 - **Poinçons** : vaincre un donjon en menace 4 y pose ta marque, avec un petit bonus permanent. Il y en a seize, après le dernier boss compris.
+- **Voies** : quatre choix exclusifs, deux pour la forge et deux pour la guilde, qui s'ouvrent avec les améliorations. Le premier est gratuit, en changer se paie.
+- **Écho de la semaine** : un donjon déjà vaincu revient le lundi avec une autre façon de combattre, en trois degrés. Chaque degré se gagne une fois par semaine.
+- **Visiteurs** : environ un par jour, avec deux offres au choix. Il attend le joueur aussi longtemps qu'il faut.
+- **Aides d'enclume** : soufflet, main sûre et braise, gagnés avec les échos et les visiteurs, une par pièce.
 - **Lieux** : chaque écran a son décor et ses couleurs, et celui des donjons prend les teintes du donjon affiché. Le combat se regarde en grand en haut de l'écran Donjons.
 - **Paramètres** : l'écrou en haut à droite ouvre le journal, le compte en ligne, l'export, l'import et l'avis.
 - **Une pièce, une équipe** : une pièce retirée à un aventurier en route n'est disponible qu'à son retour.
@@ -52,10 +56,10 @@ Les joueurs donnent leur avis par le bouton « Donner mon avis », dans les para
 | `firebase/` | Les règles de la base en ligne et le réglage du simulateur |
 | `test/regles.js` | Vérifie les règles |
 | `test/nuage.js` | Vérifie la sauvegarde en ligne |
-| `test/calibrer.js` | Recalcule la difficulté des donjons (`FORCE`, `COURBE`, `COMPENSE` et `seuils` dans `data.js`) |
+| `test/calibrer.js` | Recalcule la difficulté des donjons (`FORCE`, `COURBE`, `COMPENSE`, `COMPENSE_ECHO` et `seuils` dans `data.js`) |
 | `test/simuler.js` | Simule un joueur jusqu'au dernier donjon pour vérifier la progression |
 
-Les tests se lancent avec Node, par exemple `node test/simuler.js 5 1 60` (visites par jour, graine, jours au maximum, puis jours joués après la citadelle).
+Les tests se lancent avec Node, par exemple `node test/simuler.js 5 1 60` (visites par jour, graine, jours au maximum, puis jours joués après la citadelle). On peut y ajouter `voies=fournee,refonte` pour imposer des voies, et `echo=non` ou `visiteurs=non` pour s'en passer.
 
 ## La sauvegarde en ligne
 

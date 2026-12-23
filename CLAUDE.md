@@ -26,7 +26,7 @@ Ces choix viennent du propriétaire du jeu. On ne les change pas sans le lui dem
 - `js/core.js` et `js/nuage.js` ne touchent jamais au DOM : les tests les chargent dans Node.
 - Les noms et les commentaires du code sont en français, dans le style compact des fichiers existants.
 - Une partie enregistrée doit toujours se rouvrir. Tout changement de la forme de `S`, ou de l'ordre de `DONJONS`, `SETS` ou `MATS` (les parties les désignent par leur numéro), demande une étape dans `migrer()` et son test.
-- `FORCE`, `COURBE`, `COMPENSE` et les `seuils` de `js/data.js` sont calculés par `test/calibrer.js` : on ne les écrit pas à la main.
+- `FORCE`, `COURBE`, `COMPENSE`, `COMPENSE_ECHO` et les `seuils` de `js/data.js` sont calculés par `test/calibrer.js` : on ne les écrit pas à la main.
 
 ## Vérifier
 
