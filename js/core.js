@@ -719,19 +719,20 @@ const bilanAVoir = () => !!S.victoires[DONJONS.length - 1] && !S.bilan.vu;
 /* jours : null si le début ou la fin est inconnu. */
 const bilan = () => { const { debut, fin, chefs, livrees } = S.bilan, somme = (l) => l.reduce((a, b) => a + b, 0); return { jours: debut && fin ? Math.max(1, Math.round((fin - debut) / (24 * HEURE))) : null, victoires: somme(Object.values(S.victoires)), monstres: somme(S.codex), pieces: S.nid - 1, chefs, livrees, reste: DONJONS.length - nbPoincons(), prochain: prochainPoincon() }; };
 
-const rapportVide = () => ({ nb: 0, victoires: 0, gains: {}, faits: [], plans: [], recits: [], poincons: [], rencontres: [], dit: [], retour: null, change: false });
-/* Fait passer le temps jusqu'à "t", page ouverte ou fermée. */
-function avancer(t) {
+const rapportVide = () => ({ nb: 0, victoires: 0, gains: {}, faits: [], plans: [], recits: [], poincons: [], rencontres: [], dit: [], repos: 0, retour: null, change: false });
+/* Fait passer le temps jusqu'à "t", page ouverte ou fermée. geste : date du dernier geste du joueur, si la page est ouverte.
+   Une équipe n'enchaîne plus ENCHAINE_MAX après la dernière nouvelle du joueur, mais elle finit toujours son voyage. */
+function avancer(t, geste = t) {
   /* L'horloge de l'appareil a reculé : on décale les échéances d'autant, sinon tout resterait bloqué. */
   if (t < S.t) { const recul = S.t - t; S.exp.forEach((e) => { e.debut -= recul; e.fin -= recul; }); S.boutique.fin -= recul; S.recrues.fin -= recul; S.commandes.fin -= recul; ['debut', 'fin'].forEach((k) => { if (S.bilan[k]) S.bilan[k] -= recul; }); }
-  const R = rapportVide(), depuis = Math.min(S.t, t); let la = depuis; S.t = t;
+  const R = rapportVide(), depuis = Math.min(S.t, t), limite = Math.min(depuis, geste) + ENCHAINE_MAX; let la = depuis; S.t = t;
   /* Forge et expéditions avancent dans l'ordre des dates : une pièce ne sert qu'une fois finie. */
   const forgerJusqua = (x) => { while (S.file.length) { const f = S.file[0], reste = Math.max(0, f.besoin - f.fait); if (la + reste > x) { f.fait += x - la; break; } la += reste; S.file.shift(); finirForge(f, R); } la = x; };
   for (let garde = 0; garde < 20000; garde++) {
     const e = S.exp.filter((x) => x.fin <= t).sort((a, b) => a.fin - b.fin)[0]; if (!e) break;
     forgerJusqua(Math.max(la, e.fin)); S.exp.splice(S.exp.indexOf(e), 1); resoudre(e, R);
-    if (e.boucle && e.fin < depuis + ENCHAINE_MAX) partir(e.d, e.m, e.equipe, true, e.fin);
-    else { if (e.boucle) noter(`${DONJONS[e.d].n} : l'équipe se repose après ${ENCHAINE_MAX / HEURE} h sans nouvelles de toi.`); if (!S.equipe.some((h) => !enRoute(h))) S.equipe = [...e.equipe]; }
+    if (e.boucle && e.fin < limite) partir(e.d, e.m, e.equipe, true, e.fin);
+    else { if (e.boucle) { R.repos++; noter(`${DONJONS[e.d].n} : l'équipe se repose après ${ENCHAINE_MAX / HEURE} h sans nouvelles de toi.`); } if (!S.equipe.some((h) => !enRoute(h))) S.equipe = [...e.equipe]; }
   }
   forgerJusqua(t); if (t >= S.boutique.fin) R.change = true;
   garnirBoutique(t); if (garnirBureau(t)) R.change = true; if (garnirCommandes(t)) R.change = true;
