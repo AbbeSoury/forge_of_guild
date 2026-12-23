@@ -16,6 +16,7 @@ Les joueurs donnent leur avis par le bouton « Donner mon avis », dans les para
 
 ## Le jeu en bref
 
+- **Premiers pas** : six étapes guidées pour une nouvelle partie, de la première pièce au premier niveau. La consigne reste en haut, le bouton à toucher est entouré, et on peut passer. « Comment jouer », dans les paramètres, redit l'essentiel.
 - **Statistiques** : quatre éléments (terre, feu, eau et agilité), vitalité, précision, critique, quatre résistances et butin.
 - **Donjons** : seize, de 30 secondes à 12 heures. Une équipe peut enchaîner les voyages, jusqu'à 2 heures sans nouvelles du joueur. Les monstres et leur boss craignent chacun un élément, attaquent avec un autre, et le donjon exige des statistiques précises à partir du troisième.
 - **Combats** : quatre salles puis le boss, tour par tour. Les coups varient, un aventurier à zéro tombe et ne frappe plus, et l'équipe perd quand tous sont à terre. Elle rentre alors plus tôt, avec un butin réduit. La réussite affichée est mesurée sur 400 combats joués avec l'équipe.

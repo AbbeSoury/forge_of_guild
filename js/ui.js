@@ -312,7 +312,7 @@ const ECRANS = {
       <div class="st">${Object.entries(STATS).map(([k, s]) => `<div><span class="stat" style="color:${s.c}">${icoSt(k)} ${s.n}</span><b>${nb(st[k])}${s.u || ''}</b></div>`).join('')}</div>
       ${competences(h)}
       ${pli('aide-stats', 'À quoi servent ces statistiques', '<p class="soft">Un élément frappe fort les monstres qui le craignent. Critique : chaque point ajoute 1 % de dégâts. Précision : elle ne frappe pas plus fort, mais certains donjons en exigent un minimum.</p>')}
-      <h3>Points à répartir : <span class="or">${H.pts}</span></h3><div class="pt">${Object.entries(POINT).map(([k, v]) => bt('pt:' + k, `<span class="stat">${icoSt(k)} ${STATS[k].n}</span><small>+${v.toLocaleString('fr-FR')} par point (${nb(H.alloc[k] || 0)})</small>`, { off: !H.pts })).join('')}</div>
+      <h3>Points à répartir : <span class="or">${H.pts}</span></h3><div class="pt" id="points">${Object.entries(POINT).map(([k, v]) => bt('pt:' + k, `<span class="stat">${icoSt(k)} ${STATS[k].n}</span><small>+${v.toLocaleString('fr-FR')} par point (${nb(H.alloc[k] || 0)})</small>`, { off: !H.pts })).join('')}</div>
       <div class="row">${bt('pas', `Placer par ${pas}`, {})}${bt('redis', `Tout redistribuer<small>${!dep ? 'aucun point placé' : c.or ? coutIco(c) : 'offert, une seule fois'}</small>`, { off: !dep || !peutPayer(c) })}${dep ? manqueTxt(c) : ''}</div>
       <div class="li">${bt('renvoyer:' + h, `Renvoyer ${D.n}`, { off: !peutRenvoyer() })}${peutRenvoyer() ? '' : `<small class="soft">${S.exp.length ? "Impossible tant qu'une équipe est en donjon." : 'La guilde garde au moins deux aventuriers.'}</small>`}</div></section>
     <section class="box"><h2>Équipement</h2>${liste('pour', 'Équiper pour', [...(echoAFaire() ? [[ECHO, `Écho, degré ${degreEcho() + 1}`]] : []), ...DONJONS.slice(0, S.ouvert).map((x, i) => [i, x.n])], cible())}${choixBut()}${bt('vite:' + h, `Équiper vite<small>${butIci(cible()) === 'butin' ? 'pour le butin de ce donjon' : `avec le meilleur du stock pour ${cible() === ECHO ? 'cet écho' : 'ce donjon'}`}</small>`, { c: 'go' })}${message ? `<p class="ok">${message}</p>` : ''}${faible ? faibleTxt(faible, h) : S.victoires[0] ? "<p class=\"soft\">Rien de mieux à forger pour l'instant.</p>" : ''}${enRoute(h) ? '<p class="soft">En donjon : un changement compte au prochain départ, et une pièce retirée revient avec l\'équipe.</p>' : ''}${Object.keys(SLOTS).map((s) => { const o = gear[s]; return `<div class="li obj">${o ? icone(s, o.set, 2.5, o.type) : img(sprite(s === 'arme' && D.arme !== 'epee' ? ARMES[D.arme] : OBJETS[s], { c: '#3f7376', d: '#2f5f62', w: '#3f7376', y: '#3f7376', Y: '#2f5f62', i: '#3f7376', b: '#2f5f62', f: '#2f5f62' }), s === 'arme' && D.arme !== 'epee' ? 3.4 : 2.5)}<div>${o ? `<b>${nomObjet(o)}</b>${lignesObjet(o)}<small>${qualiteTxt(o)}</small>` : `<b>${nomPiece(s, D.arme)}</b><br><span class="soft">Rien d'équipé</span>`}</div><div class="duo">${bt(`gear:${h}:${s}`, o ? 'Changer' : 'Choisir')}${o ? bt(`gear:${h}:${s}:ameliorer`, 'Améliorer') : ''}</div></div>`; }).join('')}
@@ -414,6 +414,41 @@ function conseil() {
   if (lenteOuverte() && !S.file.length) return conseilVers('Tu pars ? Choisis la forge lente : plus longue, mais de meilleures chances de belle qualité.', 'forge', 'Voir la forge');
   return conseilVers(`Objectif : vaincre ${DONJONS[S.ouvert - 1].boss}, dans ${min1(DONJONS[S.ouvert - 1].n)}.`, 'donjons', 'Voir les donjons');
 }
+/* Les premiers pas : une consigne à la fois, et le bouton à toucher mis en valeur. cible : ce bouton, absent quand il n'y a qu'à attendre. fixe : il est toujours à l'écran. */
+function guide() {
+  const n = etapeTuto(); if (!n || n > TUTO) return null;
+  const pas = (onglet, t, cible, o = {}) => ({ n, onglet, t, cible, ...o }), bonne = forgeable(choix.set, choix.slot) && peutPayer(coutForge(choix.set, choix.slot)), f = S.file[0];
+  /* Seul, un débutant perd presque toujours : on complète l'équipe avant de l'envoyer. */
+  const absent = S.heros.findIndex((_, h) => !enRoute(h) && !S.equipe.includes(h)), envoyer = (t) => (absent < 0 || S.equipe.length >= EQUIPE_MAX ? pas('donjons', t, 'partir:1', { fixe: 1 }) : pas('donjons', `À plusieurs, on revient vivant. Ajoute ${def(absent).n} à l'équipe.`, 'eq:' + absent));
+  if (n === 1) return bonne ? pas('forge', choix.slot === 'arme' && choix.type === def(0).arme ? `Touche « Forger » : ${choix.type === 'marteau' ? 'ce marteau' : 'cette arme'} est pour ${def(0).n}.` : 'Touche « Forger » pour lancer cette pièce.', 'forger', { fixe: 1 }) : pas('forge', "Choisis une pièce de l'apprenti dans le carnet.", 'plan:0:arme');
+  if (n === 2) return pas('forge', `${nomFile(f)} : le fer chauffe. La pièce ira toute seule à un aventurier qui n'en a pas.`);
+  if (n === 3) return envoyer('Ta pièce est prête. Envoie ton équipe chasser les rats.');
+  if (n === 4) return pas('donjons', `Le combat se joue tout seul : ${SALLES - 1} salles, puis le boss. Ton équipe revient avec du butin.`);
+  if (n === 5) {
+    const slot = ['armure', 'heaume', 'bottes', 'anneau', 'arme'].find((s) => forgeable(0, s) && peutPayer(coutForge(0, s)) && S.heros.some((h) => !h.gear[s]));
+    if (choix.slot !== 'arme' && bonne) return pas('forge', 'Touche « Forger ». Mieux tes aventuriers sont équipés, plus ils vont loin.', 'forger', { fixe: 1 });
+    return slot ? pas('forge', `Ton équipe a rapporté du fer. Forge une autre pièce : choisis ${{ armure: "l'armure", heaume: 'le heaume', bottes: 'les bottes', anneau: "l'anneau", arme: "l'arme" }[slot]} dans le carnet.`, `plan:0:${slot}`) : S.exp.length ? pas('donjons', "Il te manque du fer pour forger. Ton équipe en rapporte à chaque retour.") : envoyer('Il te manque du fer pour forger. Renvoie ton équipe en chercher.');
+  }
+  const h = S.heros.findIndex((x) => x.pts); if (h >= 0) return pas('heros', `${def(h).n} passe niveau ${S.heros[h].niv} et gagne des points. Place-les : son élément favori est un bon choix (${STATS[def(h).el].n.toLowerCase()}).`, fiche === h ? '#points' : 'fiche:' + h, { h });
+  return S.exp.length ? pas('donjons', "Chaque combat donne de l'expérience. Au prochain niveau, tu auras des points à placer. En attendant, tu peux forger.") : envoyer("Chaque combat donne de l'expérience. Renvoie ton équipe : elle repartira toute seule.");
+}
+const cibleGuide = (G) => G && G.cible && (G.onglet !== onglet ? $('tabs').querySelector(`[data-a="onglet:${G.onglet}"]`) : G.onglet === 'forge' && voletF !== 'forger' ? parCle('voletf:forger', $('view')) : parCle(G.cible, $('view')));
+/* Sur un écran très bas, même la barre du bas peut être hors de vue. */
+const enVue = (G) => G.fixe && innerHeight > 560;
+const ALLER = { forge: 'Voir la forge', donjons: 'Voir le donjon', heros: "Voir l'aventurier" };
+function bandeauGuide(G) {
+  const la = G.onglet === onglet && (onglet !== 'forge' || voletF === 'forger'), bouton = !la ? bt('guide', ALLER[G.onglet]) : G.cible && !enVue(G) ? bt('guide', 'Me montrer') : '';
+  return `<div class="etape"><b>Premiers pas, ${G.n} sur ${TUTO}</b>${crans(G.n, TUTO)}${bt('passer', 'Passer')}</div>${img(sprite(FORGERON), 2)}<span>${G.t}</span>${bouton}`;
+}
+let etapeDite = 0;
+/* L'essentiel, relu à la fin des premiers pas et dans les paramètres. */
+const essentiel = () => `<div class="pile">${[
+  ['enclume', 'Forge', "Une pièce neuve va à un aventurier qui n'en a pas. Pour remplacer une ancienne, ouvre Aventuriers et touche « Équiper vite »."],
+  ['donjon', 'Donjons', "Chaque monstre craint un élément : la fiche du donjon le montre. Bats le boss pour ouvrir le donjon suivant et trouver des plans."],
+  ['banniere', 'Guilde', "Le bureau de recrutement fait venir de nouveaux aventuriers. À trois, l'équipe va plus loin."],
+  ['comptoir', 'Magasin', "Vends ce qui ne sert plus. Les arcs et les bâtons ne se forgent pas, ils s'achètent ici."],
+].map(([i, n, t]) => `<div class="face">${img(spriteIcone(i), 2.5)}<p><b>${n}</b><br>${t}</p></div>`).join('')}<p class="soft">Page fermée, ta forge finit sa file et tes équipes enchaînent les voyages pendant ${ENCHAINE_MAX / HEURE}\u00a0h.</p></div>`;
+const finTuto = () => { S.tuto = 0; afficher(); ouvrir(`<h2>Tu connais le métier</h2><p>Forger, envoyer, récolter, forger mieux : tout le jeu tient là-dedans.</p>${essentiel()}<p>En haut de l'écran, le vieux forgeron te dira toujours quoi faire ensuite.</p><div class="bas pile">${bt('fermer', 'Au travail', { c: 'go' })}</div>`); };
 /* Dans la forge, un conseil sans précision mène au volet Forger. */
 const VOLETSF = { commandes: 'commandes', visiteur: 'visiteur', voie: 'atelier', atelier: 'atelier' };
 const dejaLa = (vers) => { const [k, x, y] = vers.split(':'); if (k === 'forge' && (VOLETSF[x] || 'forger') !== voletF) return false; return onglet === k && !y && (!x || (x === 'echo' ? !!echoIci() : !!VOLETSF[x]) || (k === 'heros' ? fiche === +x : k === 'donjons' ? S.sel === +x : k === 'magasin' ? volet === x : !choix.set && choix.slot === 'arme' && choix.type === x)); };
@@ -454,7 +489,7 @@ function journal() {
 function parametres() {
   ouvrir(`<h2>Paramètres</h2><section><h3>Journal</h3><ul id="jl" tabindex="0" aria-label="Journal"></ul></section>
     <section><h3>Ma partie</h3><div class="g2">${bt('compte', '', { id: 'compte' })}${bt('exporter', 'Exporter ma partie')}${bt('importer', 'Importer une partie')}${bt('reset', 'Recommencer')}</div></section>
-    <section><h3>Le jeu</h3><div class="g2">${bt('avis', 'Donner mon avis')}</div></section>${bt('fermer', 'Fermer', { c: 'go' })}`); journal(); peindre();
+    <section><h3>Le jeu</h3><div class="g2">${bt('essentiel', 'Comment jouer')}${bt('avis', 'Donner mon avis')}</div></section>${bt('fermer', 'Fermer', { c: 'go' })}`); journal(); peindre();
 }
 /* Le dernier retour, gardé en haut de Donjons : pourquoi l'équipe est tombée, et le boss qu'elle vient de découvrir. Renvoie la version brève. */
 const decouverte = (x, l = x.rencontre ? [x.d] : []) => l.map((d) => { const M = mecaConnues(d); return `<p class="ok">${M.l.map((y) => icoMeca(y, 2)).join('')} Boss découvert : ${M.n}. ${M.phrase}</p>`; }).join('');
@@ -478,13 +513,15 @@ function annoncer(R) {
 }
 
 function afficher() {
-  sauver(); plusTard = false; const foc = dlg.open ? null : memoFocus(document), place = onglet === vuOnglet ? memoPlace() : [], c = conseil(); vuOnglet = onglet; document.documentElement.dataset.onglet = onglet;
+  sauver(); plusTard = false; const foc = dlg.open ? null : memoFocus(document), place = onglet === vuOnglet ? memoPlace() : [], c = conseil(), G = guide(); vuOnglet = onglet; document.documentElement.dataset.onglet = onglet;
   const res = (k, v, nom) => `<span title="${nb(v)} ${nom}">${icoRes(k)} <b>${nbBarre(v, k)}</b><span class="nomres"> ${nom}</span></span>`;
   $('res').innerHTML = res('or', S.or, 'or') + MK.filter((m, i) => i <= am('foyer') || S.metal[m]).map((m) => res(m, S.metal[m], m)).join('') + (S.essence ? res('essence', S.essence, 'essence') : '');
-  const voir = aVoir(); $('tabs').innerHTML = Object.entries(ONGLETS).map(([k, n]) => `<button data-a="onglet:${k}" ${onglet === k ? 'aria-current="page"' : ''}>${img(iconeOnglet(k), 2)}<span>${n}</span>${voir[k] ? '<i class="point"></i><span class="lecteur">, à voir</span>' : ''}</button>`).join('');
+  /* Pendant les premiers pas, un seul point orange : celui de la consigne. */
+  const voir = G ? { [G.onglet]: !!G.cible } : aVoir(); $('tabs').innerHTML = Object.entries(ONGLETS).map(([k, n]) => `<button data-a="onglet:${k}" ${onglet === k ? 'aria-current="page"' : ''}>${img(iconeOnglet(k), 2)}<span>${n}</span>${voir[k] ? '<i class="point"></i><span class="lecteur">, à voir</span>' : ''}</button>`).join('');
   if (onglet === 'codex') $('codex').setAttribute('aria-current', 'page'); else $('codex').removeAttribute('aria-current');
   ambiance(); $('hud').innerHTML = onglet === 'donjons' ? hud() : onglet === 'forge' ? hudForge() : ''; $('scene').setAttribute('aria-label', SCENES_TXT[onglet]);
-  $('hint').innerHTML = `${img(sprite(FORGERON), 2)}<span>${c.t}</span>${dejaLa(c.vers) ? '' : bt('aller:' + c.vers, c.b)}`; const rayon = () => $('view').querySelector('.rayon'), y = rayon() ? rayon().scrollTop : 0; $('view').innerHTML = ECRANS[onglet](); if (rayon()) rayon().scrollTop = y; journal();
+  $('hint').classList.toggle('tuto', !!G); $('hint').innerHTML = G ? bandeauGuide(G) : `${img(sprite(FORGERON), 2)}<span>${c.t}</span>${dejaLa(c.vers) ? '' : bt('aller:' + c.vers, c.b)}`; const rayon = () => $('view').querySelector('.rayon'), y = rayon() ? rayon().scrollTop : 0; $('view').innerHTML = ECRANS[onglet](); if (rayon()) rayon().scrollTop = y; journal();
+  { const x = cibleGuide(G); if (x) x.classList.add('guide'); if (G && G.n !== etapeDite) $('annonce').textContent = G.t; etapeDite = G ? G.n : 0; }
   rendrePlace(place); rendreFocus(foc, document); touche = null; vivant();
 }
 let vuOnglet = '', plusTard = false;
@@ -630,7 +667,7 @@ function rapport(R, ms) {
   ouvrir(`<h2>Pendant ton absence</h2><p>Durée : ${duree(ms)}.</p>${R.nb ? `<p>${pl(R.nb, 'expédition')}, dont ${R.victoires} réussie${R.victoires > 1 ? 's' : ''}.</p>${x.cause ? `<p>Dernière expédition, ${x.echo ? `écho, degré ${x.echo.deg + 1}, ` : ''}${min1(DONJONS[x.d].n)}. ${x.cause.texte}</p>` : ''}${decouverte(x, R.rencontres)}<p>Butin : <b class="or">${coutTxt(R.gains) || 'rien'}</b>${aidesTxt(R.aides) && `.${aidesTxt(R.aides)}`}</p>` : ''}${R.repos ? `<p class="soft">${reposTxt()}</p>` : ''}${R.recits.length ? `<div class="recit">${R.recits.map((x) => `<p><b>${DONJONS[x.d].n}${x.quoi === 'victoire' ? ', victoire' : ', nouveau donjon'}</b><br>${x.texte}</p>`).join('')}</div>` : ''}${R.poincons.length ? `<p class="or">${ico('poincon')} Ton poinçon est posé : ${R.poincons.map((d) => min1(DONJONS[d].n)).join(', ')}.</p>` : ''}${R.plans.length ? `<p class="ok">Plans trouvés : ${R.plans.join(', ')}.</p>` : ''}${R.faits.length ? `<p>Pièces terminées : ${R.faits.join(', ')}.</p>` : ''}${bt('fermer', 'Reprendre le marteau', { c: 'go' })}`);
 }
 const HERO_INTRO = (i) => ({ habit: HABITS[HEROS[i].classe], ...HEROS[i], arme: CLASSES[HEROS[i].classe].arme });
-const intro = () => ouvrir(`<h2>Bienvenue à la guilde</h2><div class="row">${img(sprite(FORGERON), 4)}${img(heros(HERO_INTRO(0)), 4)}${img(heros(HERO_INTRO(1)), 4)}</div><p>Te voilà forgeron de la guilde. Un escalier s'est ouvert sous la cave et le feu de ta forge baisse : équipe la guilde et va voir ce qui l'aspire. Brune et Éloi descendent avec ce que tu forges, et leur butin te sert à forger mieux. La forge et les expéditions continuent quand la page est fermée.</p>${bt('fermer', 'Allumer la forge', { c: 'go' })}`);
+const intro = () => ouvrir(`<h2>Bienvenue à la guilde</h2><div class="row">${img(sprite(FORGERON), 4)}${img(heros(HERO_INTRO(0)), 4)}${img(heros(HERO_INTRO(1)), 4)}</div><p>Te voilà forgeron de la guilde. Un escalier s'est ouvert sous la cave, et le feu de ta forge baisse.</p><p>Brune et Éloi descendent voir ce qui l'aspire. Forge leur équipement : leur butin te servira à forger mieux.</p>${bt('fermer', 'Allumer la forge', { c: 'go' })}${bt('passer', 'Je connais déjà le jeu')}`);
 
 /* La partie est ouverte ailleurs : cet onglet s'arrête pour ne pas écraser l'autre. */
 function pause() {
@@ -764,6 +801,12 @@ const ACTIONS = {
     if (!sur && c.or) { confirmer(`Prendre ${n} ?`, `<p>${def(+h).n} oublie ${la.n}. Tu paies <b class="or">${nb(c.or)} or</b>.</p>`, `comp:${h}:${rang}:${cle}:oui`, 'Changer', 'Annuler'); return 1; }
     dlg.close(); if (choisirComp(+h, +rang, cle)) dire(`${def(+h).n} apprend : ${n}.`); return 0;
   },
+  guide: () => {
+    const G = guide(); if (!G) return 0; onglet = G.onglet; if (onglet === 'forge') { voletF = 'forger'; petites = false; } if (G.h !== undefined) fiche = G.h;
+    apres = () => { const x = !enVue(G) && cibleGuide(guide()); if (!x) { haut(); return; } x.scrollIntoView({ block: 'center' }); const b = x.matches('button') ? x : x.querySelector('button'); if (b) b.focus({ preventScroll: true }); };
+  },
+  passer: () => { S.tuto = 0; if (dlg.open) dlg.close(); dire("Premiers pas terminés. L'essentiel reste dans les paramètres : « Comment jouer »."); },
+  essentiel: () => { ouvrir(`<h2>Comment jouer</h2><p>Forge des pièces, envoie ton équipe en donjon, et sers-toi du butin pour forger mieux.</p>${essentiel()}<div class="bas pile">${bt('fermer', 'Fermer', { c: 'go' })}</div>`); return 1; },
   recharger: () => { location.reload(); return 1; }, neuve: () => { gele = ''; oublierLignee(); S.intro = 1; afficher(); intro(); return 1; },
   reset: () => { confirmer('Tout recommencer ?', "<p>Ta partie en cours sera effacée" + (lien ? ', ici et en ligne' : '') + ". Tu peux d'abord l'exporter en texte.</p>", 'oui', 'Effacer', 'Garder ma partie'); return 1; },
   oui: () => { mettreAncien(null); S = nouvellePartie(); S.intro = 1; auDebut(); avancer(Date.now()); afficher(); intro(); return 1; },
@@ -846,6 +889,7 @@ setInterval(() => {
   if (plusTard && !occupe()) afficher(); else { vivant(); if (++tics % 30 === 0) sauver(); }
   if (long && !gele) rapport(R, absent);
   if (!dlg.open && !occupe() && !gele) { const a = annonceBoss(); if (a) fenetreAnnonce(a); }
+  if (etapeTuto() > TUTO && !dlg.open && !occupe() && !gele) finTuto();
   /* La fin de l'histoire attend que le rapport d'absence, ou toute autre fenêtre, soit fermé. */
   if ((bilanAVoir() || maitreAVoir) && !dlg.open && !occupe() && !gele) victoire();
 }, 150);
