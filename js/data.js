@@ -306,7 +306,7 @@ const ANCIENS_DONJONS = [0, 2, 4, 5, 7, 9, 11, 13];
 const FORCE = [{ pv: 29, att: 72 }, { pv: 180, att: 340 }, { pv: 374, att: 662 }, { pv: 433, att: 1181 }, { pv: 678, att: 1785 }, { pv: 564, att: 1758 }, { pv: 726, att: 1450 }, { pv: 1176, att: 3621 }, { pv: 1692, att: 4668 }, { pv: 2082, att: 10200 }, { pv: 2040, att: 8559 }, { pv: 2164, att: 11191 }, { pv: 4010, att: 16455 }, { pv: 4159, att: 19018 }, { pv: 6783, att: 20673 }, { pv: 8358, att: 24714 }];
 
 const MENACE_MAX = 4, MENACE_DUR = [1, 1.7, 2.4, 3.1, 3.8]; /* difficulté multipliée à chaque menace */
-const EQUIPE_MAX = 3, ENCHAINE_MAX = 12 * HEURE;
+const EQUIPE_MAX = 3, ENCHAINE_MAX = 2 * HEURE;
 const FILE_BASE = 6, FILE_ETABLI = 3, LENT_DUREE = 8, LENT_MAITRISE = 40; /* file de forge, et forge lente */
 const POINCON_MAITRISE = 2, POINCON_LIGNES = 0.01; /* bonus permanents de chaque poinçon */
 const PTS_NIVEAU = 3, PLUS_BASE = 2, PLUS_EFFET = 0.07;

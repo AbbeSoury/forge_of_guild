@@ -370,11 +370,13 @@ function retenirRetour(x) {
   return `${t}${x.cause ? '' : ` ${butin}`}${x.rencontre ? ` Boss découvert : ${mecaConnues(x.d).n}.` : ''}`;
 }
 /* Ce que le temps vient d'apporter. Une équipe qui enchaîne ne prévient que si elle trouve un plan : son butin s'affiche dans Donjons. */
+const reposTxt = () => `Après ${ENCHAINE_MAX / HEURE} h sans nouvelles de toi, tes équipes n'enchaînent plus : renvoie-les en donjon.`;
 function annoncer(R) {
   const x = R.retour, l = [...R.dit];
   if (x) { const t = retenirRetour(x); if (!x.boucle || x.rencontre || R.recits.length || R.poincons.length) l.push(t); }
   l.push(...R.recits.filter((y) => y.quoi === 'victoire').map((y) => y.texte), ...R.poincons.map((d) => `Ton poinçon est posé : ${min1(DONJONS[d].n)}.`));
   if (R.plans.length) l.push(`Plan trouvé : ${R.plans.join(', ')}.`);
+  if (R.repos) l.push(reposTxt());
   if (l.length) dire(l.slice(-3).join(' '));
 }
 
@@ -526,7 +528,7 @@ function fenetreEquiper(id) {
 function rapport(R, ms) {
   const x = R.retour; if (x) { retenirRetour(x); if (onglet === 'donjons') afficher(); }
   if (!R.nb && !R.faits.length) return;
-  ouvrir(`<h2>Pendant ton absence</h2><p>Durée : ${duree(ms)}.</p>${R.nb ? `<p>${pl(R.nb, 'expédition')}, dont ${R.victoires} réussie${R.victoires > 1 ? 's' : ''}.</p>${x.cause ? `<p>Dernière expédition, ${min1(DONJONS[x.d].n)}. ${x.cause.texte}</p>` : ''}${decouverte(x, R.rencontres)}<p>Butin : <b class="or">${coutTxt(R.gains) || 'rien'}</b></p>` : ''}${R.recits.length ? `<div class="recit">${R.recits.map((x) => `<p><b>${DONJONS[x.d].n}${x.quoi === 'victoire' ? ', victoire' : ', nouveau donjon'}</b><br>${x.texte}</p>`).join('')}</div>` : ''}${R.poincons.length ? `<p class="or">${ico('poincon')} Ton poinçon est posé : ${R.poincons.map((d) => min1(DONJONS[d].n)).join(', ')}.</p>` : ''}${R.plans.length ? `<p class="ok">Plans trouvés : ${R.plans.join(', ')}.</p>` : ''}${R.faits.length ? `<p>Pièces terminées : ${R.faits.join(', ')}.</p>` : ''}${bt('fermer', 'Reprendre le marteau', { c: 'go' })}`);
+  ouvrir(`<h2>Pendant ton absence</h2><p>Durée : ${duree(ms)}.</p>${R.nb ? `<p>${pl(R.nb, 'expédition')}, dont ${R.victoires} réussie${R.victoires > 1 ? 's' : ''}.</p>${x.cause ? `<p>Dernière expédition, ${min1(DONJONS[x.d].n)}. ${x.cause.texte}</p>` : ''}${decouverte(x, R.rencontres)}<p>Butin : <b class="or">${coutTxt(R.gains) || 'rien'}</b></p>` : ''}${R.repos ? `<p class="soft">${reposTxt()}</p>` : ''}${R.recits.length ? `<div class="recit">${R.recits.map((x) => `<p><b>${DONJONS[x.d].n}${x.quoi === 'victoire' ? ', victoire' : ', nouveau donjon'}</b><br>${x.texte}</p>`).join('')}</div>` : ''}${R.poincons.length ? `<p class="or">${ico('poincon')} Ton poinçon est posé : ${R.poincons.map((d) => min1(DONJONS[d].n)).join(', ')}.</p>` : ''}${R.plans.length ? `<p class="ok">Plans trouvés : ${R.plans.join(', ')}.</p>` : ''}${R.faits.length ? `<p>Pièces terminées : ${R.faits.join(', ')}.</p>` : ''}${bt('fermer', 'Reprendre le marteau', { c: 'go' })}`);
 }
 const HERO_INTRO = (i) => ({ habit: HABITS[HEROS[i].classe], ...HEROS[i], arme: CLASSES[HEROS[i].classe].arme });
 const intro = () => ouvrir(`<h2>Bienvenue à la guilde</h2><div class="row">${img(sprite(FORGERON), 4)}${img(heros(HERO_INTRO(0)), 4)}${img(heros(HERO_INTRO(1)), 4)}</div><p>Te voilà forgeron de la guilde. Un escalier s'est ouvert sous la cave et le feu de ta forge baisse : équipe la guilde et va voir ce qui l'aspire. Brune et Éloi descendent avec ce que tu forges, et leur butin te sert à forger mieux. La forge et les expéditions continuent quand la page est fermée.</p>${bt('fermer', 'Allumer la forge', { c: 'go' })}`);
@@ -701,10 +703,12 @@ document.addEventListener('focusout', (e) => { if (e.target.tagName === 'SELECT'
 S = charger() || nouvellePartie(); $('reglages').insertAdjacentHTML('afterbegin', img(spriteIcone('reglages'), 2)); boucleScene(0);
 { const parti = Date.now() - S.t, R = avancer(Date.now()), premier = !S.intro; S.intro = 1; if (R.poincons.length && maitreGuilde()) maitreAVoir = true; if (repare) noter(`Ta partie était abîmée : elle a été réparée${copie ? ', et une copie est gardée' : ''}.`); afficher(); if (gele === 'illisible') illisible(); else if (gele) { /* déjà en pause */ } else if (premier) intro(); else if (parti > MIN) rapport(R, parti); }
 document.addEventListener('toggle', (e) => { if (e.target.id) { if (e.target.open) ouverts.add(e.target.id); else ouverts.delete(e.target.id); } }, true);
-let tics = 0;
+/* Une page ouverte mais délaissée compte comme une absence. */
+let tics = 0, geste = Date.now();
+['pointerdown', 'keydown', 'wheel'].forEach((x) => addEventListener(x, () => { geste = Date.now(); }, { capture: true, passive: true }));
 setInterval(() => {
   if (gele) return;
-  const avant = S.t, R = avancer(Date.now()), absent = Date.now() - avant, long = absent > 5 * MIN && !dlg.open;
+  const avant = S.t, R = avancer(Date.now(), geste), absent = Date.now() - avant, long = absent > 5 * MIN && !dlg.open;
   if (R.poincons.length && maitreGuilde()) maitreAVoir = true;
   if (R.change) { plusTard = true; if (!long) annoncer(R); }
   if (plusTard && !occupe()) afficher(); else { vivant(); if (++tics % 30 === 0) sauver(); }

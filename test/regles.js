@@ -27,7 +27,13 @@ require('./charger')(`
   verifier('les améliorations de la forge augmentent la maîtrise', (() => { const a = maitrise(0); S.am = { outils: 1, enclume: 1, foyer: 1 }; const b = maitrise(0); S.am = {}; return a === 0 && b === 27; })());
   { const o = S.objets[1]; S.essence = 1e6; hasard = Math.random; const [a, b] = QUALITES[o.q].jets; let ok = true; for (let i = 0; i < 20; i++) { S.essence = 1e9; retremper(o, 'feu'); ok = ok && o.jets.feu >= a && o.jets.feu <= b; } verifier('retremper reste dans la fourchette de la qualité', ok); }
   hasard = () => 0; partir(0, 0, [0, 1], true, S.t); const t0 = S.t; avancer(t0 + 48 * HEURE);
-  verifier("l'enchaînement s'arrête après la limite d'absence", S.exp.length === 0 && S.victoires[0] * 18 * SEC < 13 * HEURE && S.victoires[0] > 100);
+  verifier("l'enchaînement s'arrête après la limite d'absence", S.exp.length === 0 && S.victoires[0] * 18 * SEC < 2.1 * HEURE && S.victoires[0] > 100);
+  { const seule = (d, pas, geste) => { S = nouvellePartie(0); hasard = () => 0.5; partir(d, 0, [0], true, 0); let repos = 0, nb = 0; for (let t = pas; t <= 24 * HEURE; t += pas) { const R = avancer(t, geste && geste(t)); repos += R.repos; nb += R.nb; } return { repos, nb, reste: S.exp.length }; };
+    const longue = seule(DONJONS.length - 1, 24 * HEURE); verifier("une expédition longue se termine pendant l'absence, sans repartir", longue.nb === 1 && longue.repos === 1 && !longue.reste);
+    const ouverte = seule(0, MIN, () => 0), fermee = seule(0, 24 * HEURE); verifier('une page ouverte mais délaissée enchaîne autant que fermée', ouverte.nb === fermee.nb && ouverte.repos === 1 && !ouverte.reste);
+    verifier("une page où l'on joue enchaîne sans limite", seule(0, MIN, (t) => t).reste === 1);
+    verifier("un geste au retour n'efface pas l'absence", seule(0, 24 * HEURE, (t) => t).nb === fermee.nb); }
+  S = nouvellePartie(t0); hasard = () => 0; partir(0, 0, [0, 1], true, S.t); avancer(t0 + 48 * HEURE);
   verifier('la victoire ouvre le donjon suivant et donne des plans', S.ouvert === 2 && plansManquants(0).length === 0 && plusMax() === 3);
   S.heros[0].niv = 60; verifier("un héros trop fort n'apprend presque plus rien", freinXp(0, 0, 0) === 0.05);
 
@@ -52,7 +58,7 @@ require('./charger')(`
     verifier('éveiller renforce une seule fois', eveiller(o) && valeurLigne(o, st) > a && !eveiller(o)); verifier('sublimer monte la qualité contre un éclat', sublimer(o) && o.q === 2 && !sublimer(o)); }
 
   /* Version 4.1 : temps, sauvegarde, argent */
-  { const essai = (pas) => { S = nouvellePartie(0); hasard = () => 0.5; S.heros.forEach((h) => { h.niv = 2; }); S.metal.fer = 100; lancerForge(0, 'arme', 'marteau'); S.file[0].besoin = HEURE; partir(0, 0, [0], true, 0); let nb = 0; for (let t = pas; t <= 3 * HEURE; t += pas) nb += avancer(t).nb; return JSON.stringify([nb, S.or, S.victoires, S.heros.map((h) => [h.niv, h.xp]), S.exp, S.metal]); };
+  { const essai = (pas) => { S = nouvellePartie(0); hasard = () => 0.5; S.heros.forEach((h) => { h.niv = 2; }); S.metal.fer = 100; lancerForge(0, 'arme', 'marteau'); S.file[0].besoin = HEURE; partir(0, 0, [0], true, 0); let nb = 0; for (let t = pas; t <= 3 * HEURE; t += pas) nb += avancer(t, 0).nb; return JSON.stringify([nb, S.or, S.victoires, S.heros.map((h) => [h.niv, h.xp]), S.exp, S.metal]); };
     verifier("une absence donne la même chose que le jeu ouvert", essai(3 * HEURE) === essai(10 * SEC)); }
   { S = nouvellePartie(48 * HEURE); S.am.bureau = 1; garnirBureau(S.t); partir(0, 0, [0], false, S.t); const duree0 = S.exp[0].fin - S.t; avancer(24 * HEURE);
     verifier("une horloge reculée ne bloque ni les expéditions ni les arrivages", S.exp[0].fin - S.t === duree0 && S.boutique.fin - S.t === ARRIVAGE && S.recrues.fin - S.t === CANDIDATS_DUREE); }
