@@ -43,8 +43,8 @@ const crans = (n, max) => `<span class="crans" aria-hidden="true">${Array.from({
 /* Dit ce qu'il manque pour payer ; vide si on peut. */
 const manqueTxt = (c, debut = 'Il manque') => { const m = manqueCout(c); return Object.keys(m).length ? `<small class="no">${debut} ${coutTxt(m)}</small>` : ''; };
 
-let onglet, choix, fiche, vueScene, echoVu, echoDeg, lot = 1, message, volet, filtre, tri = 'rang', lotQ = 0, lotIds = [], vus, pour, djOuvert, dernierRetour, lotAchat = 1, avantCodex;
-const auDebut = () => { onglet = 'forge'; choix = { set: 0, slot: 'arme', type: 'marteau', facon: 'equilibree', lent: false, aide: '' }; echoVu = false; echoDeg = 0; fiche = 0; message = ''; volet = 'pieces'; avantCodex = { onglet: 'forge', y: 0 }; filtre = 'tout'; vus = TRANCHE; pour = null; djOuvert = false; dernierRetour = ''; vueScene = null; };
+let onglet, choix, fiche, vueScene, echoVu, echoDeg, lot = 1, message, volet, filtre, tri = 'rang', lotQ = 0, lotIds = [], vus, pour, djOuvert, dernierRetour, lotAchat = 1, avantCodex, voletF, petites, toutes;
+const auDebut = () => { onglet = 'forge'; voletF = 'forger'; petites = toutes = false; choix = { set: 0, slot: 'arme', type: 'marteau', facon: 'equilibree', lent: false, aide: '' }; echoVu = false; echoDeg = 0; fiche = 0; message = ''; volet = 'pieces'; avantCodex = { onglet: 'forge', y: 0 }; filtre = 'tout'; vus = TRANCHE; pour = null; djOuvert = false; dernierRetour = ''; vueScene = null; };
 const TRANCHE = 30, TRIS = { rang: { n: 'Rang', f: (a, b) => SETS[b.set].rang - SETS[a.set].rang || jetMoyen(b) - jetMoyen(a) }, qualite: { n: 'Qualité', f: (a, b) => b.q - a.q || jetMoyen(b) - jetMoyen(a) }, recent: { n: 'Plus récent', f: (a, b) => b.id - a.id }, prix: { n: 'Moins cher', f: (a, b) => prixObjet(a) - prixObjet(b) } };
 auDebut();
 /* L'écho regardé dans Donjons : S.sel garde le dernier vrai donjon. echoAFaire : null une fois ses trois degrés vaincus. */
@@ -54,7 +54,7 @@ const cible = () => { const d = pour === null ? (echoVu ? ECHO : S.sel) : pour; 
 /* L'écho ne rapporte pas de butin : on n'y cherche que la force. */
 const butIci = (d) => (d === ECHO ? 'force' : S.but), lieuTxt = (d) => (d === ECHO ? "l'écho de la semaine" : min1(DONJONS[d].n)), dansLieu = (d) => (d === ECHO ? `${lieuTxt(d)}, degré ${degreEcho() + 1}` : lieuTxt(d));
 /* Volets dépliés, gardés d'un redessin à l'autre. */
-const ouverts = new Set(['commandes']), pli = (id, titre, corps) => `<details id="${id}" ${ouverts.has(id) ? 'open' : ''}><summary>${titre}</summary>${corps}</details>`;
+const ouverts = new Set(), pli = (id, titre, corps) => `<details id="${id}" ${ouverts.has(id) ? 'open' : ''}><summary>${titre}</summary>${corps}</details>`;
 const liste = (id, nom, l, v) => `<label class="champ"><b>${nom}</b><select id="${id}">${l.map(([k, n]) => `<option value="${k}" ${String(k) === String(v) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
 const equipeTxt = (l) => l.map((h) => def(h).n).join(', ').replace(/, ([^,]*)$/, ' et $1');
 const cessionTxt = (r) => (r.objets.length === 1 ? nomObjet(r.objets[0]) : r.objets.length ? pl(r.objets.length, 'pièce') : coutTxt(r.mats));
@@ -122,18 +122,14 @@ function attenteCommande(c) {
 }
 function commande(c, i) {
   const l = piecesCommande(c), k = `${i}:${cleCommande(c)}`;
-  return `<div class="li commande"><div class="face">${icone(c.slot, c.set, 2.5, c.type)}<div><b>${nomObjet({ ...c, plus: 0 })}</b><br>${vouluTxt(c)}<small>Récompense : <b class="or">${coutIco(c.gain)}</b></small></div></div>
+  return `<div class="commande"><div class="face">${icone(c.slot, c.set, 2.5, c.type)}<div><b>${nomObjet({ ...c, plus: 0 })}</b><br>${vouluTxt(c)}<small>Récompense : <b class="or">${coutIco(c.gain)}</b></small></div></div>
     <div class="trio">${bt('livraison:' + k, `Livrer<small>${l.length ? `${pl(l.length, 'pièce')} au choix` : attenteCommande(c)}</small>`, { c: 'go', off: !l.length })}${bt('voircommande:' + k, 'Voir le plan')}${bt('garder:' + k, c.garde ? 'Gardée' : 'Garder', { on: c.garde })}</div></div>`;
 }
-function commandes() {
-  const l = S.commandes.liste, n = l.filter((c) => piecesCommande(c).length).length;
-  return `<section class="box fiche">${pli('commandes', `<span class="titre">${ico('commande', 2)} Commandes de la guilde<small class="${n ? 'ok' : 'soft'}">${n ? `${n} prête${n > 1 ? 's' : ''} à livrer` : l.length ? `${pl(l.length, 'commande')} en attente` : 'Tout est livré'}</small></span>`,
-    `<div class="pile">${l.map(commande).join('')}<p class="soft li">Nouvelles commandes dans <span data-commandes></span>. Tu peux en garder une : elle reste jusqu'à sa livraison.</p></div>`)}</section>`;
-}
+const vueCommandes = () => `<section class="box" id="commandes"><h2 tabindex="-1">Commandes de la guilde</h2>${S.commandes.liste.length ? `<div class="colonnes">${S.commandes.liste.map(commande).join('')}</div>` : '<p>Tout est livré.</p>'}<p class="soft li">Nouvelles commandes dans <span data-commandes></span>. Tu peux en garder une : elle reste jusqu'à sa livraison.</p></section>`;
 /* Commande que le plan affiché peut remplir : la chance d'y arriver, ou ce qu'il faut choisir. */
 function plansCommandes() {
   const { set, slot } = choix;
-  return S.commandes.liste.filter((c) => commandesOuvertes() && c.set === set && c.slot === slot && c.type === typeChoisi()).map((c) => `<p class="or">Commande : ${min1(vouluTxt(c)).toLowerCase()}${c.but === 'qualite' ? `, ${pct1(chanceQualite(set, c.val, { lent: lenteChoisie(), aide: aideChoisie() }))} de chance par pièce` : c.but === 'plus' ? ', à renforcer une fois forgée' : faconChoisie() === c.val ? ', bien choisie' : ', à choisir plus bas'}.</p>`).join('');
+  return S.commandes.liste.filter((c) => commandesOuvertes() && c.set === set && c.slot === slot && c.type === typeChoisi()).map((c) => `<p class="or">Commande : ${min1(vouluTxt(c)).toLowerCase()}${c.but === 'qualite' ? `, ${pct1(chanceQualite(set, c.val, { lent: lenteChoisie(), aide: aideChoisie() }))} de chance par pièce` : c.but === 'plus' ? ', à renforcer une fois forgée' : faconChoisie() === c.val ? ', bien choisie' : ', à choisir dans les façons'}.</p>`).join('');
 }
 
 /* ---------- Voies ---------- */
@@ -224,27 +220,61 @@ function ficheEcho(E) {
       ${choixEquipe()}${seul ? bt('vite', "Équiper vite toute l'équipe<small>avec le meilleur du stock pour cet écho</small>") : ''}`,
     barre: barreEnvoi(`${titre}, degré ${m + 1}`, ECHO, f, bt('defier:' + m, "Envoyer l'équipe", { c: 'go seul', off: !seul })) };
 }
+/* ---------- L'écran de la forge ---------- */
+/* Quatre volets : forger, les commandes, l'atelier que l'on améliore, et le visiteur quand il y en a un. */
+function voletsForge() {
+  const v = visiteurPresent(), l = S.commandes.liste, pretes = l.some((c) => piecesCommande(c).length), point = (t) => `<i class="point"></i><span class="lecteur">, ${t}</span>`;
+  const volet = (k, i, t, plus = '') => bt('voletf:' + k, `${i}<span>${t}</span>${plus}`, { on: voletF === k });
+  return `<div class="voletsf">${volet('forger', img(spriteIcone('enclume'), 2), 'Forger')}${commandesOuvertes() ? volet('commandes', ico('commande', 2), 'Commandes', l.length ? `<b class="nbr ${pretes ? 'pret' : ''}">${l.length}${pretes ? '<span class="lecteur">, à livrer</span>' : ''}</b>` : '') : ''}${volet('atelier', img(spriteIcone('outils'), 2), 'Atelier', voiesAChoisir('forge').length ? point('voie à choisir') : '')}${v ? volet('visiteur', img(heros(ALLURES[v.cle]), 1.5), 'Visiteur', point("t'attend")) : ''}</div>`;
+}
+/* Posé sur le décor : la pièce qui chauffe et la file. */
+function hudForge() {
+  const f = S.file[0]; if (!f) return '<div class="chauffe"><p><b>L\'enclume est libre.</b><br><span class="soft">Choisis une pièce à forger.</span></p></div>';
+  return `<div class="chauffe"><div class="face"><span class="tuile">${icone(f.slot, f.set, 2.5, f.type)}</span><p class="x"><b>${nomFile(f)}</b><br><span class="soft">Reste <span id="freste"></span></span></p></div>${bt('file', `<b>File <span class="soft">${S.file.length} sur ${fileMax()}</span></b>${S.file.slice(1, 6).map((x) => icone(x.slot, x.set, 1.5, x.type)).join('')}`, { c: 'suivantes' })}<div class="bar"><i id="fbar"></i></div></div>`;
+}
+const fenetreFile = () => ouvrir(`<h2>La file de l'enclume</h2>${S.file.map((x, i) => `<div class="li obj file">${icone(x.slot, x.set, 2, x.type)}<div><b>${nomFile(x)}</b><small>${i ? `${duree(x.besoin)}${x.serie ? ', en fournée' : ''}` : "sur l'enclume"}</small></div>${bt(`annulerForge:${i}:${cleFile(x)}`, 'Retirer')}</div>`).join('')}<p class="soft">File : ${S.file.length} sur ${fileMax()}. Retirer une pièce rend tous ses matériaux${S.file.some((x) => x.aide) ? ' et son aide' : ''}.</p>${bt('fermer', 'Fermer', { c: 'go' })}`);
+/* Le carnet : une ligne par panoplie, la plus récente en haut. Un plan à trouver n'est qu'une silhouette. */
+const nomCourt = (s) => maj(s.n.replace(/^(du |des |de la |de l'|de |d')/, ''));
+function carnetPlans() {
+  const dispo = SETS.map((s, i) => [s, i]).filter(([s]) => s.don < S.ouvert), l = dispo.filter(([s]) => !!s.petite === petites).sort((a, b) => b[0].rang - a[0].rang || b[1] - a[1]), tete = l.slice(0, 4), ici = l.find(([, i]) => i === choix.set);
+  /* Au téléphone, le carnet montre d'abord les quatre dernières et celle que l'on forge. */
+  const plie = !toutes && l.length > 5, hors = (x) => plie && !tete.includes(x) && x !== ici;
+  const plan = (s, i, k) => { const su = S.plans[i + '-' + k], voulu = commandesOuvertes() && S.commandes.liste.some((c) => c.set === i && c.slot === k), on = i === choix.set && k === choix.slot, nom = `${SLOTS[k].n} ${s.n}`; return bt(`plan:${i}:${k}`, `${icone(k, i, 2, k === 'arme' ? choix.type : undefined)}${voulu ? '<i class="sceau"></i>' : ''}`, { on, c: su ? '' : 'manque', x: `title="${nom}" aria-label="${nom}${su ? '' : ', plan à trouver'}${voulu ? ', commandée par la guilde' : ''}"` }); };
+  return `<section class="carnet"><div class="page"><h2 class="lecteur">Plans de forge</h2>${dispo.some(([s]) => s.petite) ? `<div class="g2">${bt('petites:0', 'Grandes panoplies', { on: !petites })}${bt('petites:1', 'Petites panoplies', { on: petites })}</div>` : ''}
+    <div class="rayon">${l.map((x) => { const [s, i] = x; return `<div class="rang ${hors(x) ? 'hors' : ''}"><div><b>${nomCourt(s)}</b><small>${connus(i)} sur ${s.slots.length}, ${s.metal}</small></div><div class="cases">${s.slots.map((k) => plan(s, i, k)).join('')}</div></div>`; }).join('')}</div>
+    ${plie ? bt('toutes', `Voir les ${l.length} panoplies`, { c: 'deplier' }) : ''}${commandesOuvertes() && S.commandes.liste.length ? '<p class="soft legende"><i class="sceau"></i>Commandée par la guilde</p>' : ''}</div></section>`;
+}
+/* Les armes que quelqu'un porte d'abord, les autres repliées. */
+function choixArmes() {
+  if (choix.slot !== 'arme') return ''; const l = Object.keys(ARMES_TYPES).filter((k) => ARMES_TYPES[k].forge), portee = (k) => S.heros.some((_, h) => def(h).arme === k), vues = l.filter((k) => portee(k) || k === choix.type), autres = l.filter((k) => !vues.includes(k));
+  const arme = (k) => bt('type:' + k, `${ARMES_TYPES[k].n}<small>${portee(k) ? porteursDe(k) : 'sans porteur'}</small>`, { on: k === choix.type });
+  return `<div class="g2">${vues.map(arme).join('')}</div>${autres.length ? pli('armes', `Autres armes<small class="soft">${autres.map((k) => ARMES_TYPES[k].n.toLowerCase()).join(', ')}. Arcs et bâtons s'achètent chez le marchand.</small>`, `<div class="g2 sous">${autres.map(arme).join('')}</div>`) : ''}`;
+}
+function vueForger() {
+  const { set, slot } = choix, s = SETS[set], type = typeChoisi(), cout = coutForge(set, slot), facons = faconsIci(), facon = faconChoisie(), lent = lenteChoisie(), aide = aideChoisie(), aides = aidesEnStock(), temps = (l) => duree(tempsPiece(set, slot, type, { facon, lent: l, aide })), serie = enSerie({ set, slot, ...(type ? { type } : {}), facon, lent }), nom = `${nomPiece(slot, choix.type)} ${s.n}`;
+  const pourquoi = !S.plans[set + '-' + slot] ? `Ce plan tombe sur ${s.petite ? 'les monstres' : DONJONS[s.don].boss}, dans ${min1(DONJONS[s.don].n)}.` : !forgeable(set, slot) ? `Améliore le foyer pour travailler : ${s.metal}.` : S.file.length >= fileMax() ? `La file est pleine : ${fileMax()} pièces.${am('etabli') < AMELIOS.etabli.max && faconsOuvertes() ? " Améliore l'établi pour l'allonger." : ''}` : '';
+  const ligne = (st) => { const o = { set, slot, type, plus: 0 }, fourche = (x) => `${nb(valeurLigne(x, st, 0))} à ${nb(valeurLigne(x, st, 1))}${STATS[st].u || ''}`, avant = fourche(o), apres = fourche({ ...o, facon }); return `<span class="stat" style="color:${STATS[st].c}">${icoSt(st)} ${avant === apres ? avant : `${avant} → <b>${apres}</b>`} ${STATS[st].n.toLowerCase()}</span>`; };
+  return `<div class="etabli" id="plans">${carnetPlans()}
+    <section class="box vedette"><div class="socle"><span class="chaude">${icone(slot, set, 6, type)}</span>${img(sprite(GRANDE_ENCLUME), 3, 'billot')}</div><h3 id="plan" class="nom" tabindex="-1">${nom}</h3><div class="ln">${lignes(set, slot).map(ligne).join('')}</div>${plansCommandes()}
+      ${pli('bonus', `Bonus de panoplie<small class="soft">${s.petite ? `Petite panoplie de ${s.slots.length} pièces, à mélanger avec une grande` : `De 2 à ${s.slots.length} pièces portées ensemble`}</small>`, s.slots.slice(1).map((_, i) => `<p><b>${i + 2} pièces :</b> ${bonusTxt(set, i + 2)}</p>`).join(''))}</section>
+    <section class="box"><h2>Comment ?</h2>${choixArmes()}
+      ${facons.length > 1 ? `<div><b>Façon</b><div class="g2 sous facons">${facons.map((k) => bt('facon:' + k, `${ico('facon-' + k, 1.5)}${maj(FACONS[k].n)}`, { on: k === facon })).join('')}</div></div><p class="soft">${FACONS_TXT[facon]}</p>` : ''}
+      ${lenteOuverte() ? `<div class="g2">${bt('lent:0', `Rapide<small>${temps(false)}</small>`, { on: !lent })}${bt('lent:1', `Lente<small>${temps(true)}, maîtrise +${LENT_MAITRISE}</small>`, { on: lent })}</div>` : ''}
+      ${aides.length ? `<div>${liste('aide', "Aide d'enclume", [['', 'Aucune'], ...aides.map((x) => [x.cle, `${x.n} (${nb(x.nb)})`])], aide)}${aide ? `<p class="soft sous">${icoPetite(aide)} ${AIDES[aide].t}</p>` : ''}</div>` : ''}
+      <div><div class="spectre" aria-hidden="true">${chancesPiece(set, { lent, aide }).map((c, i) => `<i style="flex-grow:${c};background:${QUALITES[i].c}"></i>`).join('')}</div>${tableQualite(set, { lent, aide })}</div></section></div>
+    <div class="barre feu">${icone(slot, set, 2, type)}<div><b>${nom}</b>${pourquoi ? `<p class="no">${pourquoi}</p>` : coutIco(cout, true)}</div>${bt('forger', `Forger<small>${facon === 'equilibree' ? '' : `façon ${FACONS[facon].n}, `}${serie ? 'en fournée, ' : ''}${temps(lent)}</small>`, { c: 'go', off: pourquoi || !peutPayer(cout) })}</div>`;
+}
+const MACHINES = { foyer: [GRAND_FOYER, 3], enclume: [GRANDE_ENCLUME, 3], outils: [RATELIER, 3.5], etabli: [ETABLI, 3] };
+function machine(k) {
+  const u = AMELIOS[k], l = am(k), c = l < u.max && u.cout(l), [g, t] = MACHINES[k];
+  return `<section class="box machine"><div class="dessin">${img(sprite(g), t)}</div><div><h2>${u.n}</h2><p class="soft">Niveau ${u.zero ? l : l + 1}</p>${u.zero ? crans(l, u.max) : crans(l + 1, u.max + 1)}<p>${u.fx(l)}</p>${c ? `<p class="ok">Ensuite : ${u.fx(l + 1)}</p>${manqueTxt(c)}` : ''}</div>${c ? bt('am:' + k, `Améliorer<small>${coutIco(c)}</small>`, { off: !peutPayer(c) }) : '<b class="or">Maximum</b>'}</section>`;
+}
+const vueAtelier = () => `<div class="machines">${Object.keys(MACHINES).filter((k) => k !== 'etabli' || am(k) || faconsOuvertes()).map(machine).join('')}</div><section class="box"><p>Renforcement des pièces : jusqu'à <b class="or">+${plusMax()}</b>. Les boss gardent d'autres plans de renforcement.</p>${voies('forge')}</section>`;
+
 const ECRANS = {
   forge() {
-    const f = S.file[0], suite = S.file.slice(1), { set, slot } = choix, type = typeChoisi(), a = S.plans[set + '-' + slot], cout = coutForge(set, slot), m = SETS[set].metal, facons = faconsIci(), facon = faconChoisie(), lent = lenteChoisie(), aide = aideChoisie(), aides = aidesEnStock(), temps = (l) => duree(tempsPiece(set, slot, type, { facon, lent: l, aide })), serie = enSerie({ set, slot, ...(type ? { type } : {}), facon, lent });
-    const pourquoi = !a ? `Ce plan tombe sur ${SETS[set].petite ? 'les monstres' : DONJONS[SETS[set].don].boss}, dans ${min1(DONJONS[SETS[set].don].n)}.` : !forgeable(set, slot) ? `Améliore le foyer pour travailler : ${m}.` : S.file.length >= fileMax() ? `La file est pleine : ${fileMax()} pièces.${am('etabli') < AMELIOS.etabli.max && faconsOuvertes() ? " Améliore l'établi pour l'allonger." : ''}` : '';
-    const ligne = (st) => { const o = { set, slot, type, plus: 0 }, fourche = (x) => `${nb(valeurLigne(x, st, 0))} à ${nb(valeurLigne(x, st, 1))}${STATS[st].u || ''}`, avant = fourche(o), apres = fourche({ ...o, facon }); return `<span class="stat" style="color:${STATS[st].c}">${icoSt(st)} ${avant === apres ? avant : `${avant} → <b>${apres}</b>`} ${STATS[st].n.toLowerCase()}</span>`; };
-    return `${visiteur()}<div class="two forge"><section class="box"><h2>Sur l'enclume</h2>${f ? `<div class="face"><span class="tuile">${icone(f.slot, f.set, 3, f.type)}</span><p class="x"><b>${nomFile(f)}</b><br>Reste <span id="freste"></span></p>${bt(`annulerForge:0:${cleFile(f)}`, 'Retirer')}</div><div class="bar"><i id="fbar"></i></div>` : "<p>L'enclume est libre. Choisis un plan à forger.</p>"}
-      ${suite.length ? pli('file', `En attente : ${pl(suite.length, 'pièce')}<small class="soft">Ensuite : ${nomFile(suite[0])}</small>`, `${suite.map((x, i) => `<div class="li obj file">${icone(x.slot, x.set, 2, x.type)}<div><b>${nomFile(x)}</b><small>${duree(x.besoin)}${x.serie ? ', en fournée' : ''}</small></div>${bt(`annulerForge:${i + 1}:${cleFile(x)}`, 'Retirer')}</div>`).join('')}<p class="soft li">File : ${S.file.length} sur ${fileMax()}. Retirer une pièce rend tous ses matériaux${S.file.some((x) => x.aide) ? ' et son aide' : ''}.</p>`) : ''}</section>
-    ${commandesOuvertes() ? commandes() : ''}
-    <section class="box plans" id="plans"><h2>Plans de forge</h2><label class="row"><b>Panoplie</b><select id="set" class="x">${[['Grandes panoplies', false], ['Petites panoplies, à mélanger', true]].map(([nom, p]) => `<optgroup label="${nom}">${SETS.map((s, i) => (!!s.petite === p && s.don < S.ouvert ? `<option value="${i}" ${i === set ? 'selected' : ''}>Panoplie ${s.n} (${connus(i)} sur ${s.slots.length})</option>` : '')).join('')}</optgroup>`).join('')}</select></label>
-      <div class="g5">${SETS[set].slots.map((k) => [k, SLOTS[k]]).map(([k, s]) => bt('slot:' + k, `${icone(k, set, 2.5, k === 'arme' ? choix.type : undefined)}${s.n}<small>${S.plans[set + '-' + k] ? 'connu' : 'à trouver'}</small>`, { on: k === slot })).join('')}</div>
-      ${slot === 'arme' ? `<div class="g3">${Object.entries(ARMES_TYPES).filter(([, y]) => y.forge).map(([k, y]) => bt('type:' + k, `${y.n}<small>${porteursDe(k)}</small>`, { on: k === choix.type })).join('')}</div><p class="soft">La forge ne fait ni les arcs ni les bâtons : ils s'achètent chez le marchand.</p>` : ''}
-      <h3 id="plan" tabindex="-1">${nomPiece(slot, choix.type)} ${SETS[set].n}</h3>${plansCommandes()}
-      ${facons.length > 1 ? `<div><b>Façon</b><div class="g3 sous facons">${facons.map((k) => bt('facon:' + k, `${ico('facon-' + k, 2)}${maj(FACONS[k].n)}`, { on: k === facon })).join('')}</div></div><p class="soft">${FACONS_TXT[facon]}</p>` : ''}
-      <div class="ln">${lignes(set, slot).map(ligne).join('')}</div>
-      ${pli('bonus', `Bonus de panoplie<small class="soft">${SETS[set].petite ? `Petite panoplie de ${SETS[set].slots.length} pièces, à mélanger avec une grande` : `De 2 à ${SETS[set].slots.length} pièces portées ensemble`}</small>`, SETS[set].slots.slice(1).map((_, i) => `<p><b>${i + 2} pièces :</b> ${bonusTxt(set, i + 2)}</p>`).join(''))}
-      ${tableQualite(set, { lent, aide })}
-      ${lenteOuverte() ? `<div class="g2">${bt('lent:0', `Rapide<small>${temps(false)}</small>`, { on: !lent })}${bt('lent:1', `Lente<small>${temps(true)}, maîtrise +${LENT_MAITRISE}</small>`, { on: lent })}</div>` : ''}
-      ${aides.length ? `<div>${liste('aide', "Aide d'enclume",[['', 'Aucune'], ...aides.map((x) => [x.cle, `${x.n} (${nb(x.nb)})`])], aide)}${aide ? `<p class="soft sous">${icoPetite(aide)} ${AIDES[aide].t}</p>` : ''}</div>` : ''}
-      <div class="row"><b>Coût</b>${coutIco(cout, true)}</div>${pourquoi ? `<p class="no">${pourquoi}</p>` : ''}
-      ${bt('forger', `Forger<small>${facon === 'equilibree' ? '' : `façon ${FACONS[facon].n}, `}${serie ? 'en fournée, ' : ''}${temps(lent)}</small>`, { c: 'go', off: pourquoi || !peutPayer(cout) })}</section>
-    <section class="box suite"><h2>Améliorer la forge</h2>${Object.keys(AMELIOS).filter((k) => AMELIOS[k].g === 'forge' && (k !== 'etabli' || am(k) || faconsOuvertes())).map(rangAmelio).join('')}<p class="li">Renforcement des pièces : jusqu'à <b class="or">+${plusMax()}</b>. Les boss gardent d'autres plans de renforcement.</p>${voies('forge')}</section></div>`;
+    if ((voletF === 'visiteur' && !visiteurPresent()) || (voletF === 'commandes' && !commandesOuvertes())) voletF = 'forger';
+    return voletsForge() + { forger: vueForger, commandes: vueCommandes, atelier: vueAtelier, visiteur }[voletF]();
   },
   /* Tout ce qui s'échange avec de l'or : ses pièces, ses matériaux, et ce que vend le marchand. */
   magasin() {
@@ -379,12 +409,14 @@ function conseil() {
   if (faconsOuvertes() && ![...Object.values(S.objets), ...S.file].some((o) => o.facon) && S.ouvert < FACONS_DES + 3) return conseilVers("Nouveau à l'enclume : les façons. Choisis ce que ta pièce gagne, et ce qu'elle perd.", 'forge', 'Voir la forge');
   if (commandesOuvertes() && !S.bilan.livrees && S.commandes.liste.length) return conseilVers('La guilde passe commande. Forge la pièce, livre-la, touche ta récompense.', 'forge:commandes', 'Voir les commandes');
   const m4 = S.menace.findIndex((m, d) => m >= MENACE_MAX && !S.poincons[d]); if (m4 >= 0 && !nbPoincons()) return conseilVers(`Menace ${MENACE_MAX} ouverte. Une victoire y pose ton poinçon.`, 'donjons:' + m4, 'Voir le donjon');
-  if (!am('etabli') && faconsOuvertes() && peutPayer(AMELIOS.etabli.cout(0))) return conseilVers("Améliore l'établi : ta file s'allonge et la forge lente s'ouvre.", 'forge', 'Voir la forge');
+  if (!am('etabli') && faconsOuvertes() && peutPayer(AMELIOS.etabli.cout(0))) return conseilVers("Améliore l'établi : ta file s'allonge et la forge lente s'ouvre.", 'forge:atelier', "Voir l'atelier");
   const k = Object.keys(AMELIOS).find((x) => am(x) < AMELIOS[x].max && peutPayer(AMELIOS[x].cout(am(x)))); if (k) return conseilVers(`Tu peux payer une amélioration : ${AMELIOS[k].n.toLowerCase()}.`, AMELIOS[k].g, 'Voir la ' + AMELIOS[k].g);
   if (lenteOuverte() && !S.file.length) return conseilVers('Tu pars ? Choisis la forge lente : plus longue, mais de meilleures chances de belle qualité.', 'forge', 'Voir la forge');
   return conseilVers(`Objectif : vaincre ${DONJONS[S.ouvert - 1].boss}, dans ${min1(DONJONS[S.ouvert - 1].n)}.`, 'donjons', 'Voir les donjons');
 }
-const dejaLa = (vers) => { const [k, x, y] = vers.split(':'); return onglet === k && !y && (!x || (x === 'echo' ? !!echoIci() : x === 'visiteur') || (k === 'heros' ? fiche === +x : k === 'donjons' ? S.sel === +x : k === 'magasin' ? volet === x : x === 'commandes' ? ouverts.has(x) && S.bilan.livrees > 0 : !choix.set && choix.slot === 'arme' && choix.type === x)); };
+/* Dans la forge, un conseil sans précision mène au volet Forger. */
+const VOLETSF = { commandes: 'commandes', visiteur: 'visiteur', voie: 'atelier', atelier: 'atelier' };
+const dejaLa = (vers) => { const [k, x, y] = vers.split(':'); if (k === 'forge' && (VOLETSF[x] || 'forger') !== voletF) return false; return onglet === k && !y && (!x || (x === 'echo' ? !!echoIci() : !!VOLETSF[x]) || (k === 'heros' ? fiche === +x : k === 'donjons' ? S.sel === +x : k === 'magasin' ? volet === x : !choix.set && choix.slot === 'arme' && choix.type === x)); };
 
 /* ---------- Focus et défilement d'un redessin à l'autre ---------- */
 const CIBLES = '[data-a],select,summary';
@@ -451,8 +483,8 @@ function afficher() {
   $('res').innerHTML = res('or', S.or, 'or') + MK.filter((m, i) => i <= am('foyer') || S.metal[m]).map((m) => res(m, S.metal[m], m)).join('') + (S.essence ? res('essence', S.essence, 'essence') : '');
   const voir = aVoir(); $('tabs').innerHTML = Object.entries(ONGLETS).map(([k, n]) => `<button data-a="onglet:${k}" ${onglet === k ? 'aria-current="page"' : ''}>${img(iconeOnglet(k), 2)}<span>${n}</span>${voir[k] ? '<i class="point"></i><span class="lecteur">, à voir</span>' : ''}</button>`).join('');
   if (onglet === 'codex') $('codex').setAttribute('aria-current', 'page'); else $('codex').removeAttribute('aria-current');
-  ambiance(); $('hud').innerHTML = onglet === 'donjons' ? hud() : ''; $('scene').setAttribute('aria-label', SCENES_TXT[onglet]);
-  $('hint').innerHTML = `${img(sprite(FORGERON), 2)}<span>${c.t}</span>${dejaLa(c.vers) ? '' : bt('aller:' + c.vers, c.b)}`; $('view').innerHTML = ECRANS[onglet](); journal();
+  ambiance(); $('hud').innerHTML = onglet === 'donjons' ? hud() : onglet === 'forge' ? hudForge() : ''; $('scene').setAttribute('aria-label', SCENES_TXT[onglet]);
+  $('hint').innerHTML = `${img(sprite(FORGERON), 2)}<span>${c.t}</span>${dejaLa(c.vers) ? '' : bt('aller:' + c.vers, c.b)}`; const rayon = () => $('view').querySelector('.rayon'), y = rayon() ? rayon().scrollTop : 0; $('view').innerHTML = ECRANS[onglet](); if (rayon()) rayon().scrollTop = y; journal();
   rendrePlace(place); rendreFocus(foc, document); touche = null; vivant();
 }
 let vuOnglet = '', plusTard = false;
@@ -463,7 +495,7 @@ const aVoir = () => ({
   heros: S.heros.some((x, h) => x.pts || compAChoisir(h)), guilde: voiesAChoisir('guilde').length > 0 || Object.keys(AMELIOS).some((k) => AMELIOS[k].g === 'guilde' && am(k) < AMELIOS[k].max && peutPayer(AMELIOS[k].cout(am(k)))),
 });
 const SCENES_TXT = {
-  forge: "Ta forge : le foyer, ton forgeron à l'enclume et les aventuriers présents à la guilde", magasin: 'Le magasin : tes plus belles pièces libres et tes matériaux sur les étagères, et le marchand à son comptoir',
+  forge: "Ta forge : le foyer, ton forgeron à l'enclume et l'établi", magasin: 'Le magasin : tes plus belles pièces libres et tes matériaux sur les étagères, et le marchand à son comptoir',
   donjons: "Le donjon : ton équipe face aux monstres", heros: "La cour d'entraînement : tes aventuriers", codex: 'La bibliothèque : les portraits des monstres rencontrés', guilde: 'La grande salle de la guilde',
 };
 /* Chaque lieu a ses couleurs, écrites dans style.css. Un donjon prend celles de son décor. */
@@ -659,7 +691,12 @@ function repondreVisiteur(cle, i, id) {
   if (!id && Object.keys(o.cout).length) { confirmer(o.piece ? 'Sauver cette pièce\u00a0?' : 'Acheter ce lot\u00a0?', `<p>Tu reçois <b class="or">${prendTxt(o)}</b>.</p><p>Tu paies ${coutIco(o.cout)}</p>`, `repondre:${cle}:${i}:oui`, o.piece ? 'La sauver' : 'Acheter', 'Annuler'); return 1; }
   const r = repondre(+i, o && o.livre ? +id : undefined); dlg.close(); if (!r) dire("Cette offre n'est plus possible. Rien n'a été dépensé."); else if (o) dire(`${r.livree ? `Livré\u00a0: ${nomObjet(r.livree)}. ` : ''}Tu reçois ${prendTxt(o)}.${r.piece ? ` ${porteur(r.piece.id) >= 0 ? `${def(porteur(r.piece.id)).n} s'en équipe.` : 'La pièce est au stock.'}` : ''}`); else dire(`${v.n}\u00a0: offres refusées.`); return 0;
 }
-const versPlan = (set, slot, type, facon) => { choix = { ...choix, set: +set, slot, type: type || choix.type, facon: facon || 'equilibree' }; onglet = 'forge'; dlg.close(); apres = () => { $('plans').scrollIntoView(); $('plan').focus({ preventScroll: true }); }; };
+/* Depuis le carnet, on garde ses réglages et sa place. D'ailleurs, on arrive sur la pièce, et le carnet montre sa ligne. */
+const versPlan = (set, slot, type, facon) => {
+  const ici = onglet === 'forge' && voletF === 'forger' && type === undefined; choix = { ...choix, set: +set, slot, type: type || choix.type, ...(ici ? {} : { facon: facon || 'equilibree' }) }; if (ici) return;
+  onglet = 'forge'; voletF = 'forger'; petites = !!SETS[set].petite; dlg.close();
+  apres = () => { $('plans').scrollIntoView(); $('plan').focus({ preventScroll: true }); const l = $('plans').querySelector('.rayon'), b = l.querySelector('[aria-pressed=true]'); if (b) l.scrollTop += b.getBoundingClientRect().top - l.getBoundingClientRect().top - 60; };
+};
 const ACTIONS = {
   /* Le premier choix est gratuit, mais on ne revient pas à « aucune ». */
   voie: (k, cle, sur) => {
@@ -676,7 +713,7 @@ const ACTIONS = {
   },
   facon: (k) => { choix.facon = k; }, lent: (x) => { choix.lent = x === '1'; }, but: (k) => { S.but = k; }, plan: versPlan, bilan: () => { victoire(); return 1; },
   annulerForge: (i, cle, sur) => {
-    if (sur) dlg.close(); const f = sur ? aRetirer : S.file[i], n = S.file.indexOf(f); if (n < 0 || cleFile(f) !== cle) return 0;
+    if (sur || dlg.open) dlg.close(); const f = sur ? aRetirer : S.file[i], n = S.file.indexOf(f); if (n < 0 || cleFile(f) !== cle) return 0;
     if (!sur && f.fait > MIN) { aRetirer = f; confirmer('Retirer cette pièce ?', `<p><b>${nomFile(f)}</b> : tu récupères tous ses matériaux${f.aide ? ' et ton aide' : ''}, mais les ${duree(f.fait)} de travail sont perdues.</p>`, `annulerForge:${i}:${cle}:oui`, 'Retirer', 'Continuer'); return 1; }
     const c = retirerFile(n); if (c) dire(`Retiré de la file : ${nomObjet({ ...f, plus: 0 })}. Tu récupères ${coutTxt(c)}${f.aide ? ` et ton aide, ${AIDES[f.aide].n}` : ''}.`); return 0;
   },
@@ -686,7 +723,7 @@ const ACTIONS = {
   voircommande: (i, cle) => { const c = commandeDe(i, cle); if (c) versPlan(c.set, c.slot, c.type, c.but === 'facon' ? c.val : ''); },
   /* Un second toucher referme le codex : on retrouve l'écran quitté, à la même hauteur. */
   codex: () => { if (onglet === 'codex') { const { y } = avantCodex; onglet = avantCodex.onglet; apres = () => scrollTo(0, y); } else { avantCodex = { onglet, y: scrollY }; onglet = 'codex'; apres = haut; } },
-  onglet: (k) => { onglet = k; vus = TRANCHE; apres = haut; }, slot: (k) => { choix.slot = k; }, type: (k) => { choix.type = k; },
+  onglet: (k) => { onglet = k; vus = TRANCHE; apres = haut; }, voletf: (k) => { voletF = k; }, petites: (x) => { petites = x === '1'; }, toutes: () => { toutes = true; }, file: () => { fenetreFile(); return 1; }, type: (k) => { choix.type = k; },
   forger: () => { if (!lancerForge(choix.set, choix.slot, choix.type, { facon: faconChoisie(), lent: lenteChoisie(), aide: aideChoisie() || undefined })) return; choix.aide = ''; const f = S.file[S.file.length - 1]; dire(`${S.file.length > 1 ? "Dans la file d'attente" : "Sur l'enclume"} : ${nomFile(f)}, ${duree(f.besoin)} de forge.`); },
   am: (k) => { if (am(k) >= AMELIOS[k].max) return; const c = AMELIOS[k].cout(am(k)); if (!peutPayer(c)) return; payer(c); S.am[k] = am(k) + 1; const t = `${AMELIOS[k].n} : niveau ${am(k) + (AMELIOS[k].zero ? 0 : 1)}.`; noter(t); dire(t); if (k === 'bureau') garnirBureau(Date.now()); },
   recruter: (i, n) => { const c = S.recrues.liste[i]; if (c && c.def.n === n && recruter(+i)) dire(`${n} rejoint la guilde.`); },
@@ -744,7 +781,7 @@ const ACTIONS = {
     const s = importee.s; confirmer('Remplacer ta partie ?', `<p>Partie du ${resume(s)}</p>${importee.repare ? '<p class="no">Il manquait des morceaux : cette partie a été réparée.</p>' : ''}<p>${gele ? 'Elle prendra la place de la partie illisible.' : "Ta partie actuelle sera remplacée. Exporte-la d'abord si tu veux y revenir."}</p>`, 'remplacer', 'Remplacer', 'Annuler'); return 1;
   },
   remplacer: () => { remplacer(); },
-  aller: (k, x, y) => { onglet = k; vus = TRANCHE; if (k === 'heros' && x) fiche = +x; if (k === 'magasin' && x) volet = x; if (x === 'echo') voirEcho(); else if (k === 'donjons' && x) { echoVu = false; S.sel = +x; S.selM = S.menace[x]; vueScene = 'prep'; pour = null; djOuvert = false; } if (k === 'forge' && x && !['commandes', 'visiteur', 'voie'].includes(x)) choix = { ...choix, set: 0, slot: 'arme', type: x, facon: 'equilibree' }; if (x === 'commandes') ouverts.add(x); dlg.close(); const ou = x === 'commandes' || x === 'visiteur' ? x : x === 'voie' ? 'voies' : k === 'donjons' && x ? 'fiche-dj' : y ? 'comps' : ''; apres = () => { if (ou && $(ou)) { $(ou).scrollIntoView(); if (x === 'commandes') parCle('#commandes>summary', $('view')).focus({ preventScroll: true }); const b = y && $('comps').querySelector('button.go'); if (b) b.focus({ preventScroll: true }); } else haut(); const w = x === 'voie' && $('voies').querySelector('.voie button'); if (w) w.focus({ preventScroll: true }); }; }, lot: (n) => { lot = n === 'tout' ? n : lotAchat = +n; },
+  aller: (k, x, y) => { onglet = k; vus = TRANCHE; if (k === 'heros' && x) fiche = +x; if (k === 'magasin' && x) volet = x; if (x === 'echo') voirEcho(); else if (k === 'donjons' && x) { echoVu = false; S.sel = +x; S.selM = S.menace[x]; vueScene = 'prep'; pour = null; djOuvert = false; } if (k === 'forge') voletF = VOLETSF[x] || 'forger'; if (k === 'forge' && x && !VOLETSF[x]) { petites = false; choix = { ...choix, set: 0, slot: 'arme', type: x, facon: 'equilibree' }; } dlg.close(); const ou = x === 'commandes' || x === 'visiteur' ? x : x === 'voie' ? 'voies' : k === 'donjons' && x ? 'fiche-dj' : y ? 'comps' : ''; apres = () => { if (ou && $(ou)) { $(ou).scrollIntoView(); if (x === 'commandes') $('commandes').querySelector('h2').focus({ preventScroll: true }); const b = y && $('comps').querySelector('button.go'); if (b) b.focus({ preventScroll: true }); } else haut(); const w = x === 'voie' && $('voies').querySelector('.voie button'); if (w) w.focus({ preventScroll: true }); }; }, lot: (n) => { lot = n === 'tout' ? n : lotAchat = +n; },
   acheter: (k) => { const n = lotAchat; if (acheter(k, n)) dire(`Acheté : ${nb(n)} ${nomRes(k, n)}. Il te reste ${nb(S.or)} or.`); },
   vendre: (k, sur) => {
     const n = Math.min(stock(k), lot === 'tout' ? Infinity : lot); if (!n) return 0;
@@ -779,7 +816,7 @@ document.addEventListener('click', (e) => {
   if (r === 2 && fenetre) { const y = dlg.scrollTop, foc = memoFocus(dlg); fenetreObjet(...fenetre); dlg.scrollTop = y; rendreFocus(foc, dlg); }
 });
 const LISTES = {
-  aide: (v) => { choix.aide = v; }, pour: (v) => { pour = +v; message = ''; }, set: (v) => { choix.set = +v; if (!SETS[choix.set].slots.includes(choix.slot)) choix.slot = SETS[choix.set].slots[0]; },
+  aide: (v) => { choix.aide = v; }, pour: (v) => { pour = +v; message = ''; },
   filtre: (v) => { filtre = v; vus = TRANCHE; }, tri: (v) => { tri = v; vus = TRANCHE; }, lotq: (v) => { lotQ = +v; },
 };
 document.addEventListener('change', (e) => { listeLa = 0; if (LISTES[e.target.id]) { LISTES[e.target.id](e.target.value); afficher(); } });

@@ -1,6 +1,7 @@
 /* ---------- Couleurs ---------- */
 /* Chaque lieu a les siennes. Dans Donjons, ui.js prend celles du décor du donjon affiché. L'orange de la forge reste partout le bouton principal. */
 :root{color-scheme:dark;--bg:#16383c;--deep:#0b2327;--panel:#1f4d52;--in:#174045;--line:#5b9896;--ink:#fbf6e6;--soft:#bfdcd6;--feu:#ff9a4d;--or:#ffe08a;--ok:#9df0b8;--no:#ffb3a6;--choix:#fdeec4;--encre:#24150f;--tete:60px;--menu:0px;--rail:206px}
+[data-onglet=forge]{--bg:#211a1f;--deep:#120d11;--panel:#382b2f;--in:#281e23;--line:#8f6f66;--soft:#e0cdc4}
 [data-onglet=magasin]{--bg:#2f2016;--deep:#1b110b;--panel:#47321f;--in:#372618;--line:#a07a52;--soft:#e0ccae}
 [data-onglet=heros]{--bg:#1b2843;--deep:#0f182b;--panel:#2b3d60;--in:#202f4d;--line:#7490c0;--soft:#c9d6ec}
 [data-onglet=codex]{--bg:#212c1c;--deep:#121a0f;--panel:#354629;--in:#283620;--line:#86a46a;--soft:#d5e2c4}
@@ -9,7 +10,7 @@
 /* ---------- Base ---------- */
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;background:var(--bg)}
-html{scroll-padding-top:calc(var(--tete) + 12px);scroll-padding-bottom:calc(var(--menu) + 16px)}[data-onglet=donjons]{scroll-padding-bottom:calc(var(--menu) + 110px)}[hidden]{display:none!important}
+html{scroll-padding-top:calc(var(--tete) + 12px);scroll-padding-bottom:calc(var(--menu) + 16px)}[data-onglet=donjons],[data-onglet=forge]{scroll-padding-bottom:calc(var(--menu) + 110px)}[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 "Nunito Sans",Verdana,sans-serif;overflow-x:clip;padding-left:var(--rail);padding-bottom:calc(var(--menu) + env(safe-area-inset-bottom))}
 h1,h2,h3,p{margin:0}
 h1,h2,.titre,nav button,.gros b,.nom{font-family:"Jersey 10","Arial Narrow",Verdana,sans-serif;font-weight:400;letter-spacing:.3px}
@@ -85,9 +86,30 @@ summary>small,summary>span>small{padding-left:1em}.fiche summary>span>small{padd
 .recit{display:grid;gap:10px;color:var(--soft);border-left:4px solid var(--feu);padding-left:14px;font-style:italic}.recit b{font-style:normal;color:var(--ink)}
 
 /* ---------- Forge ---------- */
-.forge{grid-template-rows:auto auto 1fr}.trio{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px;margin-top:10px}.trio button{padding:6px 4px;line-height:1.2}
-.facons button{display:flex;flex-direction:column;align-items:center;justify-content:center}.palier{margin-top:4px;opacity:.85}.file{margin-top:12px}
-@media(min-width:1040px){.forge>.plans{grid-column:2;grid-row:1/span 3}.forge>.box:not(.plans){grid-column:1}.forge>.suite{align-self:start}}
+.trio{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px;margin-top:10px}.trio button{padding:6px 4px;line-height:1.2}
+.palier{margin-top:4px;opacity:.85}.file{margin-top:12px}
+/* Des rivets aux coins des panneaux, et ce qui chauffe posé sur le décor. */
+[data-onglet=forge] #view .box{--rivet:linear-gradient(#8b7a76,#8b7a76);background-image:var(--rivet),var(--rivet),var(--rivet),var(--rivet);background-size:4px 4px;background-repeat:no-repeat;background-position:6px 6px,calc(100% - 6px) 6px,6px calc(100% - 6px),calc(100% - 6px) calc(100% - 6px)}
+.chauffe{position:absolute;right:20px;bottom:18px;width:min(400px,38%);background:#120d11e8;box-shadow:0 -3px 0 #5a3a2a,0 3px 0 #5a3a2a,-3px 0 0 #5a3a2a,3px 0 0 #5a3a2a;padding:12px;display:grid;gap:10px}
+.chauffe .face{gap:12px}.chauffe .face p{line-height:1.3}.chauffe .face>.tuile{min-width:52px;min-height:52px}.chauffe .bar{height:12px;order:1}.chauffe .suivantes{order:2;display:flex;gap:6px;align-items:center;text-align:left;padding:4px 10px}.suivantes b{flex:1}
+.voletsf{display:flex;gap:10px}.voletsf button{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:10px;font:22px/1 "Jersey 10","Arial Narrow",Verdana,sans-serif;letter-spacing:.3px;min-height:50px;padding:4px 8px}
+.voletsf .point{top:50%;right:8px;margin-top:-5px}.nbr{font-weight:400;background:var(--deep);color:var(--ink);padding:1px 7px}.nbr.pret{background:var(--feu);color:var(--encre)}
+.etabli{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr) minmax(0,1fr);gap:18px}
+.vedette{text-align:center;justify-items:center}.vedette .nom{font-size:32px;line-height:1}.vedette .ln{justify-content:center;font-size:17px}.vedette details{justify-self:stretch;text-align:left}
+.socle{display:grid;justify-items:center;align-content:end;width:100%;height:186px;background:radial-gradient(ellipse at 50% 62%,#ff9a4d55,#ff9a4d14 45%,transparent 66%)}.chaude{position:relative;z-index:1;margin-bottom:-6px;filter:drop-shadow(0 0 10px #ff9a4d88)}
+.facons button{display:flex;align-items:center;gap:8px;padding:4px 10px;text-align:left}.spectre{display:flex;height:16px;gap:2px;background:#0a0608}.spectre i{flex:0 0 3px}
+.barre.feu{flex-wrap:nowrap;justify-content:start;gap:16px}.barre.feu>.px{width:36px!important;height:36px!important;object-fit:contain}.barre.feu>div{flex:1}.barre.feu b{display:block}.barre.feu .go{flex:0 1 300px;font-size:19px;line-height:1.15}
+/* Le carnet de plans : du papier et de l'encre, donc ses propres couleurs. */
+.carnet{background:#5b2f22;padding:8px;box-shadow:0 -3px 0 #2c150f,0 3px 0 #2c150f,-3px 0 0 #2c150f,3px 0 0 #2c150f}
+.page{height:100%;background:#ecdcb8;color:#2e1c12;padding:12px;display:grid;gap:10px;align-content:start;box-shadow:inset 12px 0 10px -10px #6b4a2a88}.page .soft,.page small{color:#5d4330}
+.page button{background:#f6ead0;color:#2e1c12;--b:#a5814f;padding-inline:4px}.page [aria-pressed=true]{background:#7a3410!important;--b:#3d1707;color:#fff3dd}
+.rayon{max-height:452px;overflow-y:auto;padding:3px 7px 3px 3px;scrollbar-color:#a5814f transparent}.rang{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0}.rang+.rang{border-top:2px solid #d3bd8f}.rang b{display:block;line-height:1.15}
+.cases{display:grid;grid-template-columns:repeat(5,44px);gap:8px}.cases button{position:relative;width:44px;height:44px;padding:0;line-height:0}.cases .px{max-width:32px;max-height:32px;object-fit:contain}
+.cases .manque{box-shadow:none;border:2px dashed #a5814f;background:transparent}.manque .px{filter:brightness(0);opacity:.5}.cases .manque[aria-pressed=true] .px{filter:brightness(0) invert(1);opacity:.7}
+.sceau{position:absolute;right:-5px;top:-5px;width:14px;height:14px;background:#c2432a;box-shadow:0 0 0 2px #5c1710}.legende{display:flex;gap:10px;align-items:center;font-size:14px}.legende .sceau{position:static}.deplier{display:none}
+.machines,.colonnes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:22px}.colonnes{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px}
+.machine{grid-template-columns:190px minmax(0,1fr);gap:16px 18px;align-items:center}.machine>div{display:grid;gap:6px}.machine>.dessin{height:160px;place-items:end center;background:var(--in);box-shadow:inset 0 -6px 0 #5b3a26}.machine>button{grid-column:1/-1}
+@media(min-width:1000px) and (max-width:1239px){.etabli{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.carnet{grid-row:1/span 2}}
 
 /* Voies et visiteur */
 .visiteur .face{gap:12px}
@@ -121,7 +143,7 @@ dialog{border:0;box-shadow:0 -4px 0 var(--feu),0 4px 0 var(--feu),-4px 0 0 var(-
 dialog::backdrop{background:#0a0608d0}.in{padding:22px;display:grid;gap:16px}.in section{display:grid;gap:10px}
 #jl{list-style:none;margin:0;padding:12px 14px;background:var(--deep);color:var(--soft);max-height:min(38vh,320px);overflow:auto}#jl li+li{border-top:2px solid var(--in);margin-top:6px;padding-top:6px}#jl:empty::before{content:"Rien pour l'instant."}
 #toast{position:fixed;z-index:4;inset:auto 12px calc(var(--menu) + 14px + env(safe-area-inset-bottom)) calc(var(--rail) + 12px);max-width:560px;margin:auto;display:flex;align-items:center;gap:12px;background:var(--choix);color:var(--encre);padding:12px 16px;font-weight:700;box-shadow:0 -3px 0 #1c1420,0 3px 0 #1c1420,-3px 0 0 #1c1420,3px 0 0 #1c1420;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .15s,transform .15s}#toast.la{opacity:1;transform:none}#toast p{flex:1}#toast.la button{pointer-events:auto;color:var(--ink)}
-[data-onglet=donjons] body>#toast{bottom:calc(var(--menu) + 100px + env(safe-area-inset-bottom))}dialog #toast{left:12px;bottom:14px}
+[data-onglet=donjons] body>#toast,[data-onglet=forge] body>#toast{bottom:calc(var(--menu) + 100px + env(safe-area-inset-bottom))}dialog #toast{left:12px;bottom:14px}
 
 /* ---------- Tablette et téléphone : le menu passe en bas, sous le pouce ---------- */
 @media(max-width:999px){
@@ -129,6 +151,8 @@ dialog::backdrop{background:#0a0608d0}.in{padding:22px;display:grid;gap:16px}.in
 nav{top:auto;right:0;bottom:0;width:auto;padding:4px 4px calc(4px + env(safe-area-inset-bottom));overflow:visible;box-shadow:0 -3px 0 #0006}
 #tabs{grid-template-columns:repeat(5,auto);gap:3px;max-width:720px;margin:auto}#res{font-size:15px;line-height:18px}#res .px{margin-block:-2px}
 nav button{flex-direction:column;justify-content:center;gap:3px;height:54px;min-width:0;padding:2px 0;font-size:19px;letter-spacing:0;text-align:center}.point{top:3px;right:calc(50% - 20px);margin:0}
+.chauffe{position:static;width:auto;box-shadow:none;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:8px 14px}.chauffe>p,.chauffe .bar{grid-column:1/-1;order:2}.chauffe .suivantes{order:1}
+.etabli{grid-template-columns:minmax(0,1fr)}.vedette{order:-1}.rayon{max-height:none}.hors{display:none}.deplier{display:block}
 .changer{display:flex}.djs:not(.ouvert) .liste{display:none}.piece .duo{grid-template-columns:1fr 1fr}
 }
 @media(max-width:640px){
@@ -138,6 +162,11 @@ nav button{flex-direction:column;justify-content:center;gap:3px;height:54px;min-
 .offres{grid-template-columns:1fr 1fr}.offres button{padding-inline:6px}.offres>:nth-child(3):last-child{grid-column:1/-1}
 #hint{min-height:76px;padding-block:10px;font-size:15px;line-height:1.3}#hint button{max-width:42%;padding-inline:8px;margin:0 0 0 auto}
 #view,.two,.colle{gap:18px}.box{padding:16px 13px}.g3{gap:8px}.voyages{gap:8px}
+.chauffe .face{gap:10px;font-size:15px}.chauffe .face>.tuile{min-width:44px;min-height:44px;height:44px}.chauffe .suivantes b{font-size:14px;line-height:1.2}.chauffe .suivantes .soft{display:block}.chauffe .suivantes .px:nth-of-type(n+3){display:none}
+.voletsf{gap:7px}.voletsf button{flex-direction:column;gap:3px;font-size:18px;min-height:54px;padding:4px 0}.voletsf .point{top:3px;right:calc(50% - 20px);margin:0}.voletsf .px{width:24px!important;height:24px!important;object-fit:contain}.nbr{position:absolute;right:3px;top:3px;font-size:16px;padding:0 5px}
+.etabli{gap:16px}.vedette{grid-template-columns:92px minmax(0,1fr);gap:4px 14px;text-align:left;justify-items:start;align-items:center}.socle{grid-row:1/span 2;height:96px;align-content:center}.billot{display:none}.chaude{margin:0}.chaude .px{width:84px!important;height:84px!important;object-fit:contain}.vedette .nom{font-size:27px;align-self:end}.vedette .ln{justify-content:start;font-size:15px;gap:2px 12px}.vedette>p,.vedette>details{grid-column:1/-1}
+.barre.feu>.px{display:none}.barre.feu b{font-size:14px;line-height:1.2}.barre.feu .cout{flex-direction:column;font-size:14px}.barre.feu .go{flex:0 0 184px;font-size:17px}
+.carnet{margin-inline:-4px;padding:6px}.page{padding:10px 8px}.cases{gap:7px}.machine{grid-template-columns:104px minmax(0,1fr)}.machine>.dessin{height:104px;align-self:start}.machine .dessin .px{width:96px!important;height:auto!important}
 .g5{gap:6px}.g5 button{font-size:12.5px;letter-spacing:-.3px;padding-inline:0}.g5 .px{width:32px!important;height:32px!important}.g5 small{font-size:12px}.facons button{font-size:14px}
 .obj{grid-template-columns:36px 1fr}.obj.large{grid-template-columns:54px 1fr}.obj>button,.obj>.duo{grid-column:1/-1}.duo{grid-template-columns:1fr 1fr}.obj.file{grid-template-columns:36px 1fr auto}.obj.file>button{grid-column:auto}
 .mat{column-gap:10px}.qte{font-size:14px}.qte b,b.qte{font-size:17px}.lots{gap:8px}.volets button{font-size:20px;padding-inline:0;overflow-wrap:anywhere}.volets small{font-size:13px}
@@ -145,9 +174,9 @@ nav button{flex-direction:column;justify-content:center;gap:3px;height:54px;min-
 .poincons{grid-template-columns:1fr 1fr}.poincons button{padding:6px;gap:6px;font-size:14px}.poincons small{font-size:13px}.poincons span{overflow-wrap:anywhere}
 .in .comp{grid-template-columns:1fr}.nomactif{display:none}
 .barre{padding:10px 12px;gap:8px}.barre p{line-height:1.3}.barre button{padding-inline:6px}.barre>.envoi{flex-basis:100%}.in{padding:18px 16px}
-[data-onglet=donjons]{scroll-padding-bottom:calc(var(--menu) + 130px)}[data-onglet=donjons] body>#toast{bottom:calc(var(--menu) + 126px + env(safe-area-inset-bottom))}
+[data-onglet=donjons],[data-onglet=forge]{scroll-padding-bottom:calc(var(--menu) + 130px)}[data-onglet=donjons] body>#toast{bottom:calc(var(--menu) + 126px + env(safe-area-inset-bottom))}
 }
-@media(max-width:380px){nav{padding-inline:2px}#tabs{gap:2px}nav button{font-size:18px;border-width:0}#res{gap:0 12px;font-size:14px}}
+@media(max-width:380px){.voletsf{gap:5px}.voletsf button{font-size:16px;letter-spacing:0;border-width:0}.barre.feu .go{flex-basis:128px}nav{padding-inline:2px}#tabs{gap:2px}nav button{font-size:18px;border-width:0}#res{gap:0 12px;font-size:14px}}
 @media(max-width:340px){nav button{font-size:16px}.volets button{font-size:18px}.lots{gap:5px}.lots button{min-width:42px;padding-inline:2px}.qte{font-size:13px}.qte b,b.qte{font-size:16px}#res{gap:0 8px;font-size:13px}#res .px{width:15px!important;height:15px!important}}
 @media(max-height:480px){.barre{padding-block:4px}.barre small{display:none}nav{padding-block:4px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}button:active:not(:disabled){transform:none}}
