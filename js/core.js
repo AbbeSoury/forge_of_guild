@@ -837,7 +837,7 @@ const salleTxt = (d, n) => (n === SALLES ? `face au boss, ${DONJONS[d].boss}` : 
 function bonusCompagnons(equipe) { const n = equipe.map((h) => S.heros[h].niv), haut = Math.max(...n); return n.map((x) => (voie('equipes') === 'compagnons' && x <= haut - COMPAGNONS.ecart ? COMPAGNONS.xp : 1)); }
 /* Un écho rapporte l'or et l'expérience du rang du départ, au prorata de sa durée, et ses récompenses de la semaine. Il ne touche ni au codex, ni aux victoires, ni aux plans. */
 function resoudreEcho(e, R) {
-  const { num, deg, de, rang: P, i } = e.echo, D = DONJONS[P], C = combatDe(e), gagne = C.gagne, part = partCombat(e), duree = Math.min(1, ECHO_DUREE / D.dur), gains = {}, aides = {}, nom = `Écho, ${DONJONS[e.d].n}`;
+  const { num, deg, de, rang: P, i } = e.echo, D = DONJONS[P], C = combatDe(e), gagne = C.gagne, part = partCombat(e), duree = Math.min(1, ECHO_DUREE / D.dur), gains = {}, aides = {}, nom = `Écho, ${DONJONS[e.d].n.replace(/^L/, 'l')}`;
   const gain = (c, n) => { if (n > 0) { ajouter(c, n); R.gains[c] = (R.gains[c] || 0) + n; gains[c] = (gains[c] || 0) + n; } }, bonus = bonusCompagnons(e.equipe);
   R.nb++; R.change = true; R.retour = { d: e.d, gagne, salle: C.salles.length, boucle: false, gains, echo: { deg, i }, aides };
   gain('or', Math.floor(D.or * duree * (gagne ? 1 : 0.2 * part) * (1 + e.butin / 100) * (1 + 0.1 * am('comptoir')) + hasard()));

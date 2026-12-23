@@ -227,7 +227,7 @@ const FAMILLES = {
   fauche: { n: 'Coup spécial', reg: ['qui', 'tous', 'force'], dit: 'Son coup spécial a fait {p} % des dégâts reçus.' },
   soif: { n: 'Soif', reg: ['force'], dit: "Ses soins ont annulé {p} % des dégâts de l'équipe." },
 };
-const RAGE_MAX = 2.5, CAUSE_MIN = 0.15; /* plafond de la rage ; part à partir de laquelle une mécanique explique une défaite */
+const RAGE_MAX = 2.5, CAUSE_MIN = 0.1; /* plafond de la rage ; part à partir de laquelle une mécanique explique une défaite */
 /* Une entrée par donjon : nom, phrase (70 caractères au plus) et mécaniques, un seul exemplaire de chaque famille.
    st et cible : la statistique qui pare la mécanique, et combien il en faut pour la parer toute.
    garde : force, part des dégâts arrêtée ; cycle [a, b], active a tours sur b ; jusqua, dernier tour actif.

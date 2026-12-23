@@ -133,7 +133,7 @@ function commandes() {
 /* Commande que le plan affiché peut remplir : la chance d'y arriver, ou ce qu'il faut choisir. */
 function plansCommandes() {
   const { set, slot } = choix;
-  return S.commandes.liste.filter((c) => commandesOuvertes() && c.set === set && c.slot === slot && c.type === typeChoisi()).map((c) => `<p class="or">Commande : ${min1(vouluTxt(c)).toLowerCase()}${c.but === 'qualite' ? `, ${pct1(chanceQualite(set, c.val, { lent: lenteChoisie(), aide }))} de chance par pièce` : c.but === 'plus' ? ', à renforcer une fois forgée' : faconChoisie() === c.val ? ', bien choisie' : ', à choisir plus bas'}.</p>`).join('');
+  return S.commandes.liste.filter((c) => commandesOuvertes() && c.set === set && c.slot === slot && c.type === typeChoisi()).map((c) => `<p class="or">Commande : ${min1(vouluTxt(c)).toLowerCase()}${c.but === 'qualite' ? `, ${pct1(chanceQualite(set, c.val, { lent: lenteChoisie(), aide: aideChoisie() }))} de chance par pièce` : c.but === 'plus' ? ', à renforcer une fois forgée' : faconChoisie() === c.val ? ', bien choisie' : ', à choisir plus bas'}.</p>`).join('');
 }
 
 /* ---------- Voies ---------- */
@@ -212,10 +212,10 @@ function ficheDonjon(d) {
 }
 /* L'écho : la fiche d'un donjon, avec trois degrés à la place de la menace, sans butin ni plans. */
 function ficheEcho(E) {
-  const m = degreEcho(), titre = `Écho\u00a0: ${E.donjon}`, tete = `<div class="face">${vignette(E.d, true)}<div><h2>${icoPetite('echo', 3)} ${titre}</h2><p class="soft">Un donjon vaincu, qui se bat autrement. ${maj(resteEcho(E))}. Durée${duree(E.degres[m].dur)}</p></div></div>`;
+  const m = degreEcho(), titre = `Écho\u00a0: ${E.donjon}`, tete = `<div class="face">${vignette(E.d, true)}<div><h2>${icoPetite('echo', 3)} ${titre}</h2><p class="soft">Un donjon vaincu, qui se bat autrement. ${maj(resteEcho(E))}.</p></div></div>`;
   if (E.vaincu) return { corps: `${tete}<p class="ok">Vaincu. Un autre écho arrive lundi.</p>`, barre: '' };
-  const regle = `<div class="meca"><b class="nom">${E.regle}</b><p>${E.phrase}</p></div>`;
-  if (E.enRoute) return { corps: `${tete}<p class="ok">Degré ${E.enRoute.echo.deg + 1} en cours, retour dans <span data-reste="${E.enRoute.equipe[0]}"></span>.</p>${regle}`, barre: '' };
+  const regle = (M) => `<div class="meca"><b class="nom">${M.n}</b><p>${M.phrase}</p></div>`;
+  if (E.enRoute) return { corps: `${tete}<p class="ok">Degré ${E.enRoute.echo.deg + 1} en cours, retour dans <span data-reste="${E.enRoute.equipe[0]}"></span>.</p>${regle(mecaVoyage(E.enRoute))}`, barre: '' };
   const f = estimer(S.equipe, ECHO, m), seul = S.equipe.length > 0, du = E.degres.filter((x) => !x.fait && x.deg <= m), gain = du.reduce((a, x) => { Object.entries(x.gain).forEach(([k, v]) => { a[k] = (a[k] || 0) + v; }); return a; }, {});
   return { corps: `${tete}
       <div class="g3">${E.degres.map((x) => bt('degre:' + x.deg, `Degré ${x.deg + 1}${x.fait ? '<small>vaincu</small>' : ''}`, { on: x.deg === m, off: x.fait })).join('')}</div>
