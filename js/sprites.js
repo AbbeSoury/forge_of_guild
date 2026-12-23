@@ -873,6 +873,11 @@ const ICONES_STATS = {
   rage: grille('.ooooooo. orrrrrrRo oorrrrRoo ororrroRo orworowRo orrrrrRRo orwowowRo .orrrRRo. ..ooooo..'),
   fauche: grille('..oooooo. .owwwwmco owwmoooco owmo..oco owo..odo. .o...odo. ....odo.. ....odo.. .....o...'),
   soif: grille('.ooooooo. orrrrrrRo orrRRRrRo owwooowWo owwo.owWo .owo.owo. .oro..o.. orrRo.... .ooo.....'),
+  /* La forge et l'écho de la semaine. */
+  soufflet: grille('ooo...... oycooo... oodcccoo. ..oqBqcoo ..oqBqomw ..oqBqdoo oodcddoo. oddooo... ooo......'),
+  main: grille('.oooooo.. omwmmMMo. omMMMMGo. .oocdooo. .osssSsso .oSSSSsso .osssSsSo .ooooSSSo ..odoooo.'),
+  braise: grille('..y...f.. ....y.... ..ooooo.. .oRfffRo. oRfyyfRRo ofywyffRo oRfyfRfRo .oRRfRRo. ..ooooo..'),
+  echo: grille('.ooooo... ommmMMox. omiiiMo.x omioiMo.x omoooMo.x omoooMo.x omioiMo.x omioiMox. ooooooo..'),
 };
 /* Canvas 14 x 14 d'une petite icône. */
 const spriteIcone = (k) => sprite(ICONES[k]);

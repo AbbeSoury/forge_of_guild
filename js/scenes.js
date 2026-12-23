@@ -136,16 +136,18 @@ const COUP = 480; /* durée d'un coup à l'écran */
 /* Où se tiennent les deux camps, selon la largeur. */
 const places = (L) => ({ pas: L < 172 ? 18 : 25, g: Math.round(Math.max(5, (L - 172) * 0.3)), d: Math.round(Math.max(4, (L - 172) * 0.3)) });
 function eclats(x, a, y, u, g, c) { for (let i = 0; i < 7; i++) { const r = 3 + u * 12 * (0.5 + bruit(i, g)), an = bruit(i + 7, g) * 6.3; rect(x, i % 2 ? '#fdf6e3' : c, a + Math.cos(an) * r, y + Math.sin(an) * r * 0.8, u < 0.5 ? 2 : 1, u < 0.5 ? 2 : 1); } }
+/* Un écho est un souvenir : le même décor, comme à travers une brume. */
+const voileEcho = (x, L, H) => { x.globalAlpha = 0.22; rect(x, '#bfd8ff', 0, 0, L, H); x.globalAlpha = 1; };
 function dessinerCombat(x, L, H, e, t) {
   const E = etatCombat(e, t), { salle, u } = E, D = DONJONS[e.d], sol = H - 5, P = places(L), marche = u < 0.25, boss = salle === SALLES - 1, pas = calme.matches ? 0 : Math.floor(t / 150);
-  decorDonjon(x, D.mob, L, H, Math.round((salle + Math.min(1, u / 0.25)) * 90), pas);
+  decorDonjon(x, D.mob, L, H, Math.round((salle + Math.min(1, u / 0.25)) * 90), pas); if (e.echo) voileEcho(x, L, H);
   /* Ceux qui tiennent debout frappent à tour de rôle, puis les monstres ; un aventurier à zéro reste à terre. */
   const vifs = e.equipe.map((_, i) => i).filter((i) => E.pv[i] > 0), fini = marche || E.monstres <= 0 || !vifs.length, tour = Math.floor(t / COUP) % (vifs.length + 1), z = (t % COUP) / COUP, frappe = !fini && !calme.matches, riposte = frappe && tour === vifs.length, elan = z < 0.3 ? z / 0.3 : Math.max(0, 1 - (z - 0.3) / 0.4);
   const cibleM2 = vifs[Math.floor(t / COUP / (vifs.length + 1)) % vifs.length], touche = z > 0.3 && z < 0.5, X = (i) => P.g + (e.equipe.length - 1 - i) * P.pas;
   const n = boss ? 1 : 2, app = marche ? Math.round((1 - u / 0.25) * 90) : 0, vol = D.mob === 'chauvesouris' && !boss ? 8 : 0, pose = (pas >> 2) % 2, blesse = frappe && !riposte && touche;
   const M = spriteMonstre(D.mob, { boss, retourne: true, pose }), l1 = boss ? M.width : M.width + 30, mx = L - P.d - l1 + app;
   /* Les renforts se tiennent devant leur boss et prennent les coups à sa place. Un boss pas encore découvert ne montre rien. */
-  const R = boss && E.renforts > 0 && S.rencontres[e.d] ? spriteMonstre(D.mob, { retourne: true, pose }) : null, front = R ? mx - R.width + 4 : mx;
+  const R = boss && E.renforts > 0 && mecaVoyage(e) ? spriteMonstre(D.mob, { retourne: true, pose }) : null, front = R ? mx - R.width + 4 : mx;
   for (let i = 0; i < n; i++) {
     if (E.monstres <= 0 || (!boss && i === 1 && E.monstres <= 0.5)) continue;
     const pris = blesse && i === 0 && !R, a = mx + i * 30 - (riposte ? elan * 9 : 0) + (pris ? 2 : 0); ombre(x, a + 2, sol - 1, M.width - 4);
@@ -164,7 +166,7 @@ function dessinerCombat(x, L, H, e, t) {
 }
 /* Avant le départ : l'équipe choisie devant le donjon choisi, et le boss qui l'attend. */
 function dessinerDepart(x, L, H, t) {
-  const D = DONJONS[S.sel], P = places(L), sol = H - 5, pas = calme.matches ? 0 : Math.floor(t / 150), pose = (pas >> 2) % 2; decorDonjon(x, D.mob, L, H, 0, pas);
+  const D = DONJONS[donjonVu()], P = places(L), sol = H - 5, pas = calme.matches ? 0 : Math.floor(t / 150), pose = (pas >> 2) % 2; decorDonjon(x, D.mob, L, H, 0, pas); if (echoIci()) voileEcho(x, L, H);
   const B = spriteMonstre(D.mob, { boss: true, retourne: true, pose }), m = spriteMonstre(D.mob, { retourne: true, pose: 1 - pose }), bx = L - P.d - B.width; ombre(x, bx + 2, sol - 1, B.width - 4); debout(x, B, bx, sol);
   if (L > 180) { ombre(x, bx - m.width - 2, sol - 1, m.width - 4); debout(x, m, bx - m.width - 4, sol - (D.mob === 'chauvesouris' ? 8 : 0)); }
   S.equipe.forEach((h, i) => { const X = P.g + (S.equipe.length - 1 - i) * P.pas; ombre(x, X + 1, sol - 1, 15); debout(x, portrait(h), X, sol - souffle(t, h)); });
