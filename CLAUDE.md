@@ -8,6 +8,7 @@ Ces choix viennent du propriétaire du jeu. On ne les change pas sans le lui dem
 
 - Le jeu tourne dans un navigateur et s'adresse au joueur en le tutoyant.
 - C'est un jeu idle : on progresse en son absence, mais on peut aussi jouer activement. Les premiers donjons durent environ 30 secondes, les derniers des heures.
+- L'absence est limitée : après 2 heures sans geste du joueur, page ouverte ou fermée, les équipes n'enchaînent plus. Le voyage en cours se termine, et la forge finit sa file.
 - La profondeur vient de l'optimisation, dans l'esprit de Dofus : terre, feu, eau et agilité, des statistiques indispensables pour certains donjons, des panoplies que l'on mélange.
 - La progression est lente : facile au début, puis de plus en plus dure.
 - La forge produit tout ce qui se forge. Les arcs ne se forgent pas, ils s'achètent. Un aventurier ne porte que l'arme de sa classe.
