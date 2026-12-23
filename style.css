@@ -89,6 +89,11 @@ summary>small,summary>span>small{padding-left:1em}.fiche summary>span>small{padd
 .facons button{display:flex;flex-direction:column;align-items:center;justify-content:center}.palier{margin-top:4px;opacity:.85}.file{margin-top:12px}
 @media(min-width:1040px){.forge>.plans{grid-column:2;grid-row:1/span 3}.forge>.box:not(.plans){grid-column:1}.forge>.suite{align-self:start}}
 
+/* Voies et visiteur */
+.visiteur .face{gap:12px}
+.voie{gap:12px;margin-top:8px}.voie button{text-align:left}#voies,#visiteur{scroll-margin-top:4px}
+.offres{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.offres .cout{justify-content:center}.offres .jeton{white-space:normal}
+
 /* ---------- Donjons ---------- */
 .colle{display:flex;flex-direction:column;gap:22px}.voyages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
 .voyage{display:flex;align-items:center;gap:12px;text-align:left;line-height:1.25}.voyage>span:last-child{flex:1;display:block}.equipiers{display:flex}.equipiers .px+.px{margin-left:-14px}.voyage .avance{height:6px;margin-top:6px}.plus{font:36px/1 "Jersey 10",sans-serif;width:40px;text-align:center}
@@ -97,7 +102,7 @@ summary>small,summary>span>small{padding-left:1em}.fiche summary>span>small{padd
 .infos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.infos>div{background:var(--in);padding:8px 12px}.infos small+.soft{font-size:15px}
 .seuil{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding-top:8px}.seuil .bar{grid-column:1/-1}.seuil small{grid-column:1/-1}
 .plansdj{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}.plansd{gap:10px}.plan{display:grid;justify-items:center;align-content:start;text-align:center;gap:2px;padding:8px 2px;border:2px dashed var(--line);font-size:15px;line-height:1.2}.plan .px{height:32px!important;object-fit:contain;opacity:.4;filter:grayscale(1)}.plan.la{border:2px solid #6fdc8c;background:var(--in)}.plan.la .px{opacity:1;filter:none}.plan.la small{color:var(--ok)}
-.barre{position:sticky;bottom:calc(var(--menu) + env(safe-area-inset-bottom));z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:var(--deep);box-shadow:0 -3px 0 var(--feu);padding:12px 16px;margin-inline:-6px}.barre>div{flex:1 1 260px}.barre>.envoi{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;flex:1 1 300px;max-width:560px}
+.barre{position:sticky;bottom:calc(var(--menu) + env(safe-area-inset-bottom));z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:var(--deep);box-shadow:0 -3px 0 var(--feu);padding:12px 16px;margin-inline:-6px}.barre>div{flex:1 1 260px}.barre>.envoi{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;flex:1 1 300px;max-width:560px}.envoi>.seul{grid-column:1/-1}
 .barre.partie{position:static;flex-wrap:nowrap;box-shadow:none;margin:0}.barre.partie>div{flex:1}.barre.partie button{flex:none}.row.li>.x{flex-basis:110px}
 
 .meca{display:grid;gap:10px;background:var(--in);padding:12px}.meca .nom{display:block}.meca summary{padding-block:8px}.mico{display:flex;gap:4px;flex:none}.mico:empty{display:none}
@@ -130,6 +135,7 @@ nav button{flex-direction:column;justify-content:center;gap:3px;height:54px;min-
 :root{--tete:58px}h1{display:none}h2{font-size:28px}.w{padding-inline:14px}header .w{padding-inline:12px 10px;gap:8px}
 #res{justify-content:start;gap:0 14px;font-size:15px}.outils{gap:8px}.nomres{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .camps{padding:8px 12px;gap:10px;font-size:14px}.salles{gap:4px;padding-top:5px}.salles i{width:9px;height:9px}.camp .bar{height:10px}.bandeau{padding:8px 12px;line-height:1.3}.bandeau button{max-width:112px;line-height:1.2}
+.offres{grid-template-columns:1fr 1fr}.offres button{padding-inline:6px}.offres>:nth-child(3):last-child{grid-column:1/-1}
 #hint{min-height:76px;padding-block:10px;font-size:15px;line-height:1.3}#hint button{max-width:42%;padding-inline:8px;margin:0 0 0 auto}
 #view,.two,.colle{gap:18px}.box{padding:16px 13px}.g3{gap:8px}.voyages{gap:8px}
 .g5{gap:6px}.g5 button{font-size:12.5px;letter-spacing:-.3px;padding-inline:0}.g5 .px{width:32px!important;height:32px!important}.g5 small{font-size:12px}.facons button{font-size:14px}

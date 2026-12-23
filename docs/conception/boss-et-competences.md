@@ -74,7 +74,7 @@ Valeurs réglées par la mesure (`js/data.js` fait foi). « Réussir » se lit :
 - `venin`, `fauche`, `rage` : vie perdue à cause d'elle, divisée par toute la vie perdue face au boss. Pour la rage, seulement ce qui dépasse le coup normal. Pour la fauche, tout le coup spécial, hors part de rage.
 - `garde`, `soif`, `renforts` : dégâts retenus, soignés ou envoyés sur la bande, divisés par tous les dégâts que l'équipe aurait portés.
 
-La plus forte, si elle atteint 0,15, est nommée au journal et dans « Dernier retour » : « Vaincue face à la Gelée mère. L'acide a fait 38 % des dégâts. Ce qui aide : résistance eau. » Sinon, la phrase actuelle. Une défaite avant le boss garde aussi la phrase actuelle.
+La plus forte, si elle atteint 0,1, est nommée au journal et dans « Dernier retour » : « Vaincue face à la Gelée mère. L'acide a fait 38 % des dégâts. Ce qui aide : résistance eau. » Sinon, la phrase actuelle. Une défaite avant le boss garde aussi la phrase actuelle.
 
 | Famille | « Ce qui aide » |
 | --- | --- |

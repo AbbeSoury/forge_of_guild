@@ -227,7 +227,7 @@ const FAMILLES = {
   fauche: { n: 'Coup spécial', reg: ['qui', 'tous', 'force'], dit: 'Son coup spécial a fait {p} % des dégâts reçus.' },
   soif: { n: 'Soif', reg: ['force'], dit: "Ses soins ont annulé {p} % des dégâts de l'équipe." },
 };
-const RAGE_MAX = 2.5, CAUSE_MIN = 0.15; /* plafond de la rage ; part à partir de laquelle une mécanique explique une défaite */
+const RAGE_MAX = 2.5, CAUSE_MIN = 0.1; /* plafond de la rage ; part à partir de laquelle une mécanique explique une défaite */
 /* Une entrée par donjon : nom, phrase (70 caractères au plus) et mécaniques, un seul exemplaire de chaque famille.
    st et cible : la statistique qui pare la mécanique, et combien il en faut pour la parer toute.
    garde : force, part des dégâts arrêtée ; cycle [a, b], active a tours sur b ; jusqua, dernier tour actif.
@@ -373,7 +373,7 @@ const AMELIOS = {
   foyer: { g: 'forge', n: 'Foyer', max: 4, fx: (l) => `Meilleur métal : ${MK[l]}. Maîtrise +${MAITRISE.foyer} par niveau au-dessus du métal forgé`, cout: (l) => [{ or: 200, fer: 60 }, { or: 5000, acier: 180 }, { or: 45000, mithril: 160 }, { or: 250000, adamant: 120 }][l] },
   enclume: { g: 'forge', n: 'Enclume', max: 10, fx: (l) => `Temps de forge : ${Math.round(100 * 0.88 ** l)} %. Maîtrise +${MAITRISE.enclume * l}`, cout: geo(40, 2.1) },
   outils: { g: 'forge', n: 'Outils', max: 8, fx: (l) => `Maîtrise +${MAITRISE.outils * l}`, cout: geo(80, 2.3) },
-  etabli: { g: 'forge', n: 'Établi', max: 4, zero: 1, sansRare: 1, icone: 'etagere', fx: (l) => `File de ${FILE_BASE + FILE_ETABLI * l} pièces${l ? `. Forge lente : ${LENT_DUREE} fois plus long, maîtrise +${LENT_MAITRISE}` : ''}`, cout: (l) => [{ or: 3000, acier: 60 }, { or: 20000, mithril: 60 }, { or: 90000, mithril: 250 }, { or: 250000, adamant: 120 }][l] },
+  etabli: { g: 'forge', n: 'Établi', max: 4, zero: 1, sansRare: 1, icone: 'etagere', fx: (l) => `File de ${FILE_BASE + FILE_ETABLI * l} pièces${l ? `. Forge lente : ${lentDuree()} fois plus long, maîtrise +${LENT_MAITRISE}` : ''}`, cout: (l) => [{ or: 3000, acier: 60 }, { or: 20000, mithril: 60 }, { or: 90000, mithril: 250 }, { or: 250000, adamant: 120 }][l] },
   bureau: { g: 'guilde', n: 'Bureau de recrutement', max: 3, zero: 1, fx: (l) => (l ? `${BUREAU[l].nb} candidats, ${100 - BUREAU[l].talents[0]} % de chance d'avoir un talent` : 'Fermé'), cout: (l) => [{ or: 60 }, { or: 12000, mithril: 40 }, { or: 150000, adamant: 80 }][l] },
   dortoir: { g: 'guilde', n: 'Dortoir', max: 7, fx: (l) => `${3 + l} lits`, cout: (l) => [{ or: 400 }, { or: 2500 }, { or: 9000 }, { or: 25000 }, { or: 60000 }, { or: 140000 }, { or: 300000 }][l] },
   cartes: { g: 'guilde', n: 'Salle des cartes', max: 2, fx: (l) => `Expéditions en même temps : ${1 + l}`, cout: (l) => [{ or: 1500, fer: 150 }, { or: 60000, mithril: 200 }][l] },
@@ -381,3 +381,63 @@ const AMELIOS = {
   comptoir: { g: 'guilde', n: 'Comptoir', max: 10, fx: (l) => `Or des donjons : +${10 * l} %`, cout: geo(70, 2.1) },
   biblio: { g: 'guilde', n: 'Bibliothèque', max: 8, fx: (l) => `Chance de trouver un plan : +${10 * l} %`, cout: geo(120, 2.3) },
 };
+
+/* ---------- Voies ---------- */
+/* Choix exclusifs, deux pour la forge et deux pour la guilde. ouvre : [amélioration, valeur de am(), son nom dans une phrase]. des : donjons ouverts qu'il faut aussi. */
+const VOIES = {
+  atelier: { g: 'forge', n: "Rythme de l'atelier", ouvre: ['etabli', 2, "l'établi"], o: {
+    fournee: { n: 'Fournée', t: 'Une pièce rapide identique à la précédente dans la file prend 2 fois moins de temps.' },
+    couvert: { n: 'Feu couvert', t: 'La forge lente prend 5 fois plus de temps, au lieu de 8.' } } },
+  reprise: { g: 'forge', n: 'Pièces ratées', ouvre: ['foyer', 3, 'le foyer'], o: {
+    refonte: { n: 'Refonte', t: 'Fondre rend aussi la moitié des matériaux autres que le métal.' },
+    trempe: { n: 'Trempe sûre', t: "Retremper ne baisse jamais la ligne, mais coûte 2 fois plus d'essence." } } },
+  equipes: { g: 'guilde', n: 'Qui part', ouvre: ['cartes', 1, 'la salle des cartes'], o: {
+    eclaireurs: { n: 'Éclaireurs', t: "+15\u00a0% de butin par place vide dans l'équipe." },
+    compagnons: { n: 'Compagnons', t: "Dans une équipe, 5 niveaux ou plus sous le meilleur\u00a0: +60\u00a0% d'expérience." } } },
+  carnet: { g: 'guilde', n: 'Carnet de commandes', ouvre: ['comptoir', 5, 'le comptoir'], des: COMMANDES.des, o: {
+    fideles: { n: 'Clients fidèles', t: '5 commandes toutes les 12 h, au lieu de 3 toutes les 4 h.' },
+    exigeants: { n: 'Clients exigeants', t: '3 commandes toutes les 4 h\u00a0: une qualité un cran plus haut, payée au moins double.' } } },
+};
+const VOIE_PRIX = 2; /* prix d'un changement, en or du donjon le plus haut */
+const FOURNEE = 0.5, LENT_COUVERT = 5, REFONTE = 0.5, TREMPE_PRIX = 2, ECLAIREURS = 15, COMPAGNONS = { ecart: 5, xp: 1.6 };
+const FIDELES = { nb: 5, duree: 12 * HEURE }, EXIGEANTS = { gain: 2, chef: 4 };
+
+/* ---------- Aides d'enclume ---------- */
+/* Une par pièce au plus. Elles viennent des échos et des visiteurs. */
+const AIDES = {
+  soufflet: { n: 'Coup de soufflet', t: 'Pour une pièce\u00a0: 2 fois moins de temps de forge.' },
+  main: { n: 'Main sûre', t: 'Pour une pièce\u00a0: maîtrise +40, donc de plus belles chances.' },
+  braise: { n: 'Braise claire', t: "Pour une pièce\u00a0: qualité un cran plus haut. Rendue si elle sortait déjà chef-d'œuvre." },
+};
+const SOUFFLET = 0.5, MAIN_SURE = 40;
+
+/* ---------- Écho de la semaine ---------- */
+/* Une règle de combat par semaine, dans la forme de MECA. st : « res » est la résistance à l'attaque du donjon évoqué. La cible vient d'ECHO_CIBLES. */
+const ECHOS = [
+  { n: 'Écorce et colère', phrase: 'Sa peau arrête les coups, sauf au critique. Au 10e tour, il enrage.', l: [{ t: 'garde', st: 'critique', force: 0.24 }, { t: 'rage', des: 10, pas: 0.08 }] },
+  { n: 'Brume et chasse', phrase: 'Brume 2 tours sur 4. Tous les 5 tours, il vise le plus fragile.', l: [{ t: 'garde', st: 'precision', force: 0.3, cycle: [2, 4] }, { t: 'fauche', qui: 'fragile', tous: 5, force: 1.4 }] },
+  { n: 'Miasmes', phrase: "Son souffle ronge l'équipe, un peu plus à chaque tour.", l: [{ t: 'venin', st: 'res', force: 0.2, monte: 0.03 }] },
+  { n: 'Ruée', phrase: 'Il appelle les siens deux fois. Prévois de quoi les balayer.', l: [{ t: 'renforts', a: [0.7, 0.35], taille: 0.15, aide: 0.25 }] },
+  { n: 'Traque', phrase: 'Tous les 3 tours, il vise le plus fragile.', l: [{ t: 'fauche', qui: 'fragile', tous: 3, force: 1.4 }] },
+  { n: 'Grande vague', phrase: "Tous les 4 tours, il frappe toute l'équipe.", l: [{ t: 'fauche', qui: 'tous', tous: 4, force: 2 }] },
+  { n: 'Faim de meute', phrase: 'Ses coups le soignent, et à mi-vie sa bande accourt.', l: [{ t: 'soif', force: 0.12 }, { t: 'renforts', a: [0.5], taille: 0.12, aide: 0.2 }] },
+  { n: 'Fureur', phrase: 'Dès le 6e tour, il cogne toujours plus fort. Fais vite.', l: [{ t: 'rage', des: 6, pas: 0.1 }] },
+];
+/* Pour parer toute la mécanique au rang P : base + pas × P. */
+const ECHO_CIBLES = { critique: [25, 4], precision: [60, 12], res: [35, 2] };
+/* Comme COMPENSE, un nombre par règle, calculé par "node test/calibrer.js". */
+const COMPENSE_ECHO = [1.2, 1.12, 1, 1.2, 1.13, 1.1, 1.16, 1.13];
+/* Donjons ouverts qu'il faut ; durée la plus longue ; difficulté des trois degrés, avant et après la citadelle. */
+const ECHO_DES = 7, ECHO_DUREE = 4 * HEURE, ECHO_DEGRES = { avant: [0.6, 1, 1.6], apres: [1.7, 2.6, 3.8] };
+
+/* ---------- Visiteurs ---------- */
+const VISITEURS = {
+  colporteur: { n: 'Le colporteur', t: '«\u00a0Mon sac est trop lourd. Allège-moi.\u00a0»' },
+  apprentie: { n: "L'apprentie", t: '«\u00a0Je peux aider\u00a0? Je fais vite, ou je fais bien.\u00a0»' },
+  collectionneur: { n: 'La collectionneuse', t: "«\u00a0Il me faut cette pièce. J'ai tout mon temps.\u00a0»" },
+  filon: { n: 'Le mineur', t: "«\u00a0Un filon\u00a0! Je ne peux porter qu'un sac.\u00a0»" },
+  maitre: { n: 'Le vieux maître', t: '«\u00a0Je te laisse mes restes, ou mon geste\u00a0?\u00a0»' },
+  rouille: { n: 'La pièce rouillée', t: '«\u00a0Trouvée en bas. Tu la sauves ou tu la fonds\u00a0?\u00a0»' },
+};
+/* repos : entre une réponse et l'arrivée suivante, plus un écart tiré au sort. lot : matériaux ou métal d'un sac. prix : part du prix de la boutique. collection : sur la récompense d'une commande. */
+const VISITES = { des: 5, repos: 18 * HEURE, ecart: 4 * HEURE, lot: 8, prix: 0.5, collection: 1.2, essence: 8, fonte: 3, sauver: 0.5 };
