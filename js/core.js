@@ -10,13 +10,13 @@ const recit = (d, quoi) => (RECITS[d] || {})[quoi] || '';
 /* Ce que la version 8 ajoute : voies choisies, aides en stock, écho de la semaine (d : donjon évoqué, fait : degrés vaincus), visiteur (cle : null si personne n'attend). */
 const neufs8 = () => ({ voies: Object.fromEntries(Object.keys(VOIES).map((k) => [k, null])), aides: Object.fromEntries(Object.keys(AIDES).map((k) => [k, 0])), semaine: { num: 0, d: null, fait: 0 }, evt: { prochain: 0, cle: null, choix: [], dernier: null } });
 const nouvellePartie = (t = Date.now()) => ({
-  v: 8, t, or: 60, metal: { fer: 26, acier: 0, mithril: 0, adamant: 0, orichalque: 0 }, mats: MATS.map(() => 0), essence: 0,
+  v: 9, t, or: 60, metal: { fer: 26, acier: 0, mithril: 0, adamant: 0, orichalque: 0 }, mats: MATS.map(() => 0), essence: 0,
   am: {}, heros: [nouveauHeros(HEROS[0]), nouveauHeros(HEROS[1])], objets: {}, nid: 1, file: [], exp: [],
   plans: { '0-arme': 1, '0-heaume': 1, '0-armure': 1, '0-bottes': 1, '0-anneau': 1 }, plansPlus: {},
   ouvert: 1, menace: DONJONS.map(() => 0), victoires: {}, sel: 0, selM: 0, equipe: [0, 1], but: 'force', journal: recit(0, 'decouverte') ? [recit(0, 'decouverte')] : [], intro: 0,
   boutique: boutiqueVide(t), recrues: { fin: 0, niveau: 0, liste: [] }, rachat: null, codex: DONJONS.map(() => 0),
   commandes: { fin: 0, liste: [] }, poincons: DONJONS.map(() => 0), bilan: { debut: t, chefs: 0, livrees: 0, fin: 0, vu: 0, echos: 0 },
-  rencontres: DONJONS.map((_, d) => (CONNUS_DEPART.includes(d) ? 1 : 0)), annonce: 0, ...neufs8(),
+  rencontres: DONJONS.map((_, d) => (CONNUS_DEPART.includes(d) ? 1 : 0)), annonce: 0, tuto: 1, ...neufs8(),
 });
 const am = (k) => S.am[k] || 0;
 const noter = (t) => { S.journal.unshift(t); S.journal.length = Math.min(S.journal.length, 8); };
@@ -350,6 +350,8 @@ function migrer(s) {
     s.rencontres = DONJONS.map((_, d) => (CONNUS_DEPART.includes(d) || (s.victoires || {})[d] ? 1 : 0)); s.annonce = 1; s.v = 7;
   }
   if (s.v === 7) { Object.assign(s, neufs8()); if (s.bilan) s.bilan.echos = 0; s.v = 8; }
+  /* Les premiers pas : seulement pour qui débute encore et n'a jamais placé un point. */
+  if (s.v === 8) { s.tuto = s.ouvert <= 2 && !s.heros.some((h) => Object.values((h && h.alloc) || {}).some((v) => v)) ? 1 : 0; s.v = 9; }
   /* Avant la version 4.2, on n'annulait que la vente d'une pièce : { o, prix }. */
   if (s.rachat && s.rachat.o) s.rachat = { fonte: 0, objets: [s.rachat.o], mats: {}, gain: { or: s.rachat.prix } };
   return s;
@@ -402,6 +404,7 @@ function reparer(s) {
   { const l = s.commandes.liste.filter(commande).slice(0, FIDELES.nb); if (l.length !== s.commandes.liste.length) refaire(s.commandes, 'liste', l); l.filter((c) => c.garde).slice(1).forEach((c) => { delete c.garde; n++; }); }
   s.poincons.forEach((x, i) => { if (x !== 0 && x !== 1) refaire(s.poincons, i, 0); }); for (const k in neuve.bilan) if (!nombre(s.bilan[k])) refaire(s.bilan, k, 0);
   s.rencontres.forEach((x, i) => { if (x !== 0 && x !== 1) refaire(s.rencontres, i, 0); }); if (s.annonce !== 0 && s.annonce !== 1) refaire(s, 'annonce', 0);
+  if (s.tuto !== 0 && s.tuto !== 1) refaire(s, 'tuto', 0);
   if (!['force', 'butin'].includes(s.but)) refaire(s, 'but', 'force');
   if (s.rachat && Array.isArray(s.rachat.objets)) s.rachat.objets.forEach(facon);
   if (s.rachat) { const r = s.rachat; if (!objet(r) || !Array.isArray(r.objets) || !r.objets.every((o) => entiere(o) && nombre(o.plus) && nombre(o.id)) || !cout(r.mats) || !cout(r.gain) || !Object.keys(r.gain).length) refaire(s, 'rachat', null); }
@@ -418,10 +421,19 @@ function reparer(s) {
 /* Lit une partie enregistrée. Lève une erreur si elle est illisible, plus récente que le jeu, ou sans aventuriers. */
 function lirePartie(texte) {
   const s = JSON.parse(texte);
-  if (!s || !(s.v >= 2 && s.v <= 8) || !Array.isArray(s.heros) || !s.heros.length) throw new Error('partie illisible');
+  if (!s || !(s.v >= 2 && s.v <= 9) || !Array.isArray(s.heros) || !s.heros.length) throw new Error('partie illisible');
   if (!Number.isFinite(s.t)) s.t = Date.now();
   migrer(s); if (!s.heros.every((h) => h && h.def && Object.hasOwn(CLASSES, h.def.classe))) throw new Error('partie illisible');
   return { s, repare: reparer(s) };
+}
+
+/* ---------- Premiers pas ---------- */
+/* L'étape en cours, lue dans la partie elle-même : le joueur peut aller dans le désordre ou annuler une pièce sans se bloquer.
+   0 : fini ou passé. 1 lancer une pièce, 2 l'attendre, 3 envoyer l'équipe, 4 attendre son retour, 5 lancer une autre pièce, 6 placer un point, TUTO + 1 : tout est fait. */
+const TUTO = 6;
+function etapeTuto() {
+  if (!S.tuto) return 0; const finies = S.nid - 1, lancees = finies + S.file.length, rentree = S.heros.some((h) => h.xp > 0 || h.niv > 1);
+  return [lancees > 0, finies > 0, rentree || S.exp.length > 0, rentree, lancees > 1, S.heros.some((h) => Object.values(h.alloc).some((v) => v)), false].indexOf(false) + 1;
 }
 
 /* ---------- Compétences ---------- */
