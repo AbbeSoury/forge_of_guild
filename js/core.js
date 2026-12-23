@@ -340,14 +340,14 @@ const coutComp = (h, rang) => ({ or: S.heros[h].comp[rang] ? Math.round(prixRese
 function choisirComp(h, rang, cle) { const H = S.heros[h]; if (!H || !compPermise(H, rang, cle) || H.comp[rang] === cle) return false; const c = coutComp(h, rang); if (!peutPayer(c)) return false; payer(c); H.comp[rang] = cle; return true; }
 /* Nombre de choix ouverts et pas encore faits. */
 const compAChoisir = (h) => COMP_NIVEAUX.filter((niv, rang) => S.heros[h].niv >= niv && !S.heros[h].comp[rang]).length;
-/* Les trois choix d'un aventurier, pour l'écran. Avec un donjon, avant et apres donnent la réussite estimée de son équipe. */
-function optionsComp(h, d, m = 0) {
-  const H = S.heros[h], eq = equipeDe(h), chance = () => (d === undefined ? null : estimer(eq, d, m).chance), avant = chance();
+/* Les trois choix d'un aventurier, pour l'écran. Avec un donjon, avant et apres donnent la réussite estimée de son équipe ; force : l'écart approché de force, utile quand la réussite ne bouge pas. seul : le seul rang à mesurer. */
+function optionsComp(h, d, m = 0, seul) {
+  const H = S.heros[h], eq = equipeDe(h), voir = () => (d === undefined ? null : estimer(eq, d, m)), f0 = voir(), avant = f0 && f0.chance;
   return COMP_NIVEAUX.map((niv, rang) => ({ rang, niv, ouvert: H.niv >= niv, choix: H.comp[rang], cout: coutComp(h, rang),
     options: Object.keys(COMPETENCES).filter((k) => COMPETENCES[k].rang === rang && (!COMPETENCES[k].classe || COMPETENCES[k].classe === H.def.classe)).map((cle) => {
-      const { n, t } = COMPETENCES[cle], pris = H.comp[rang] === cle, garde = H.comp; let apres = avant;
-      if (!pris && d !== undefined && H.niv >= niv) { H.comp = garde.map((x, i) => (i === rang ? cle : x)); try { apres = chance(); } finally { H.comp = garde; } }
-      return { cle, n, t, pris, avant, apres };
+      const { n, t } = COMPETENCES[cle], pris = H.comp[rang] === cle, garde = H.comp; let apres = avant, force = 0;
+      if (!pris && d !== undefined && H.niv >= niv && (seul === undefined || seul === rang)) { H.comp = garde.map((x, i) => (i === rang ? cle : x)); try { const f = voir(); apres = f.chance; force = f0.note ? f.note / f0.note - 1 : 0; } finally { H.comp = garde; } }
+      return { cle, n, t, pris, avant, apres, force };
     }) }));
 }
 /* Ce que les compétences d'une équipe donnent à tous. */
@@ -565,13 +565,13 @@ function mecaConnues(d, equipe = [], m = 0) {
 }
 /* Ce qui aide contre une mécanique, sans trahir ce que le codex cache. */
 const aideContre = (d, x) => ({ garde: () => (x.st ? STATS[x.st].n.toLowerCase() : 'critique ou précision'), venin: () => (x.st ? STATS[x.st].n.toLowerCase() : 'des résistances'), renforts: () => (palier(d, 'faible') ? `${STATS[DONJONS[d].faible].n.toLowerCase()} contre les monstres` : "l'élément que craignent les monstres"),
-  rage: () => 'des dégâts contre le boss', fauche: () => (x.qui === 'tous' ? "de la vitalité pour toute l'équipe" : 'de la vitalité pour le plus fragile'), soif: () => 'de la vitalité pour celui qui encaisse' })[x.t]();
+  rage: () => 'des dégâts contre le boss', fauche: () => (x.qui === 'tous' ? "de la vitalité pour toute l'équipe" : 'de la vitalité pour le plus fragile'), soif: () => 'de la vitalité pour qui encaisse' })[x.t]();
 /* Pourquoi une équipe est tombée face au boss : la mécanique qui a le plus pesé, null si aucune n'explique la défaite. part : de 0 à 1. */
 function causeDefaite(e) {
   const c = combatDe(e); if (c.gagne || c.salles.length < SALLES || !c.effets || !c.effets.length) return null;
   const part = Math.max(...c.effets), x = e.combat.plus.meca[c.effets.indexOf(part)]; if (part < CAUSE_MIN) return null;
   const info = { ...(MECA[e.d].l.find((y) => y.t === x.t) || {}), ...x }, aide = aideContre(e.d, info), dit = (info.dit || FAMILLES[x.t].dit).replace('{p}', Math.round(part * 100));
-  return { t: x.t, part, aide, texte: `Vaincue face ${`à ${DONJONS[e.d].boss}`.replace(/^à le /, 'au ')}. ${dit} Ce qui aide : ${aide}.` };
+  return { t: x.t, part, aide, texte: `Vaincue face ${`à ${DONJONS[e.d].boss}`.replace(/^à le /, 'au ')}. ${dit} Ce qui aide\u00a0: ${aide}.` };
 }
 /* Boss dont la faiblesse a changé, parmi ceux que le codex connaissait : le reste ne se dit pas. */
 const bossChanges = () => Object.keys(BOSS_AVANT).map(Number).filter((d) => palier(d, 'boss')).map((d) => ({ d, avant: BOSS_AVANT[d], apres: DONJONS[d].faibleBoss }));
@@ -692,7 +692,7 @@ function resoudre(e, R) {
   const gains = {}; R.retour = { d: e.d, gagne, salle: C.salles.length, boucle: e.boucle, gains };
   const gain = (c, n) => { if (n > 0) { ajouter(c, n); R.gains[c] = (R.gains[c] || 0) + n; gains[c] = (gains[c] || 0) + n; } };
   /* Rentrée après avoir atteint la dernière salle, l'équipe raconte comment le boss se bat. */
-  if (C.salles.length === SALLES && !S.rencontres[e.d]) { S.rencontres[e.d] = 1; R.retour.rencontre = 1; }
+  if (C.salles.length === SALLES && !S.rencontres[e.d]) { S.rencontres[e.d] = 1; R.retour.rencontre = 1; R.rencontres.push(e.d); }
   R.nb++; R.change = true; gain('or', Math.floor(D.or * b * (1 + 0.1 * am('comptoir')) + hasard()));
   tableButin(e.d, e.m, e.butin, niveauMoyen(e.equipe)).forEach((x) => gain(x.k, tirage(D.tues, x.p / 100 * (gagne ? 1 : 0.2 * part))));
   tuer(e.d, Math.ceil(D.tues * (gagne ? 1 : 0.4 * part)));
@@ -719,7 +719,7 @@ const bilanAVoir = () => !!S.victoires[DONJONS.length - 1] && !S.bilan.vu;
 /* jours : null si le début ou la fin est inconnu. */
 const bilan = () => { const { debut, fin, chefs, livrees } = S.bilan, somme = (l) => l.reduce((a, b) => a + b, 0); return { jours: debut && fin ? Math.max(1, Math.round((fin - debut) / (24 * HEURE))) : null, victoires: somme(Object.values(S.victoires)), monstres: somme(S.codex), pieces: S.nid - 1, chefs, livrees, reste: DONJONS.length - nbPoincons(), prochain: prochainPoincon() }; };
 
-const rapportVide = () => ({ nb: 0, victoires: 0, gains: {}, faits: [], plans: [], recits: [], poincons: [], dit: [], retour: null, change: false });
+const rapportVide = () => ({ nb: 0, victoires: 0, gains: {}, faits: [], plans: [], recits: [], poincons: [], rencontres: [], dit: [], retour: null, change: false });
 /* Fait passer le temps jusqu'à "t", page ouverte ou fermée. */
 function avancer(t) {
   /* L'horloge de l'appareil a reculé : on décale les échéances d'autant, sinon tout resterait bloqué. */

@@ -74,6 +74,7 @@ textarea{width:100%;font:16px/1.4 monospace;background:var(--deep);color:var(--i
 .obj{display:grid;grid-template-columns:44px 1fr auto;gap:8px 14px;align-items:center}.obj>.px,.mat>.px{justify-self:center}.obj.large{grid-template-columns:66px 1fr auto}
 .mat{display:grid;grid-template-columns:40px 1fr auto minmax(118px,auto);gap:6px 12px;align-items:center}.qte{font-size:18px;font-variant-numeric:tabular-nums;text-align:right}span.qte{font-size:15px}
 .pal{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:2px solid var(--in)}
+.pal.plie{flex-wrap:wrap;gap:0 12px}
 .drop{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:4px 0;border-bottom:2px solid var(--in)}.drop .px{justify-self:center}
 .duo{display:grid;gap:8px}.piece .duo{grid-template-columns:repeat(4,minmax(112px,auto))}.duo button{padding-inline:8px}
 .annule{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px;padding-block:12px}.annule button{flex:none;max-width:50%}
@@ -99,6 +100,12 @@ summary>small,summary>span>small{padding-left:1em}.fiche summary>span>small{padd
 .plansdj{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}.plansd{gap:10px}.plan{display:grid;justify-items:center;align-content:start;text-align:center;gap:2px;padding:8px 2px;border:2px dashed var(--line);font-size:15px;line-height:1.2}.plan .px{height:32px!important;object-fit:contain;opacity:.4;filter:grayscale(1)}.plan.la{border:2px solid #6fdc8c;background:var(--in)}.plan.la .px{opacity:1;filter:none}.plan.la small{color:var(--ok)}
 .barre{position:sticky;bottom:calc(var(--menu) + env(safe-area-inset-bottom));z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:var(--deep);box-shadow:0 -3px 0 var(--feu);padding:12px 16px;margin-inline:-6px}.barre>div{flex:1 1 260px}.barre>.envoi{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;flex:1 1 300px;max-width:560px}
 .barre.partie{position:static;flex-wrap:nowrap;box-shadow:none;margin:0}.barre.partie>div{flex:1}.barre.partie button{flex:none}.row.li>.x{flex-basis:110px}
+
+.meca{display:grid;gap:10px;background:var(--in);padding:12px}.meca .nom{display:block}.meca summary{padding-block:8px}.mico{display:flex;gap:4px;flex:none}.mico:empty{display:none}
+.bande{display:grid;grid-template-columns:auto 1fr;gap:6px;align-items:center}.bande .bar{height:8px}.actifs{display:flex;flex-wrap:wrap;gap:2px 10px;justify-content:flex-end;min-height:21px;font-size:14px;font-weight:700}.actifs>span{white-space:nowrap;background:#0a0608;padding:1px 4px}.actifs .px+span{margin-left:4px}
+
+/* ---------- Aventuriers ---------- */
+#comps{gap:12px;scroll-margin-top:8px}.comp{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center}.comp button{min-width:104px}.g3>button{position:relative}
 
 /* ---------- Guilde ---------- */
 .poincons{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.poincons button{display:flex;gap:10px;align-items:center;text-align:left;line-height:1.2}.pose{--b:var(--or)}
@@ -131,6 +138,7 @@ nav button{flex-direction:column;justify-content:center;gap:3px;height:54px;min-
 .mat{gap:6px 8px;grid-template-columns:36px 1fr auto 104px}.mat button{padding:6px 4px}.mat>div>b{font-size:15px}.essence{grid-template-columns:36px 1fr auto!important}
 .up{grid-template-columns:auto 1fr;gap:12px 14px;align-items:start}.up>button,.up>b{grid-column:1/-1;max-width:none}
 .poincons{grid-template-columns:1fr 1fr}.poincons button{padding:6px;gap:6px;font-size:14px}.poincons small{font-size:13px}.poincons span{overflow-wrap:anywhere}
+.in .comp{grid-template-columns:1fr}.nomactif{display:none}
 .annule.rien{display:none}.barre{padding:10px 12px;gap:8px}.barre p{line-height:1.3}.barre button{padding-inline:6px}.barre>.envoi{flex-basis:100%}.in{padding:18px 16px}
 [data-onglet=donjons]{scroll-padding-bottom:calc(var(--menu) + 130px)}[data-onglet=donjons] body>#toast{bottom:calc(var(--menu) + 126px + env(safe-area-inset-bottom))}
 }

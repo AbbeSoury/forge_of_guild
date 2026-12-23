@@ -865,6 +865,14 @@ const ICONES_STATS = {
   critique: grille('....x.... .x..x..x. ..x.P.x.. ...xPx... xxPPwPPxx ...xPx... ..x.P.x.. .x..x..x. ....x....'),
   butin: grille('...ooo... ..oydyo.. ...odo... ..ocddo.. .occydBo. .ocyydBo. .occydBo. .occddBo. ..ooooo..'),
   bouclier: grille('.ooooooo. omwmmmMMo omuuuUUMo omuuuUUMo omuuuUUMo .omuuUMo. .omuuUMo. ..omUMo.. ...ooo...'),
+  /* La façon de combattre d'un boss. */
+  carapace: grille('.oo...oo. ommo.oMMo omwmmmMMo ommmxMMGo .omxPxGo. .ommxMGo. .omMMGGo. ..omMGo.. ..ooooo..'),
+  voile: grille('...PPP..Q .PPPPPQ.. .PooPooQ. QPooPooQ. .PPPPPQ.Q QPPPPPQQ. .PPPPQ..Q Q.PQ.QQ.. .P..Q..Q.'),
+  venin: grille('..ooooo.. .ojjjjIo. ojjjjjjIo ojoojooIo ojoojooIo ojjjojjIo .ojjjjIo. .ojojoIo. ..o.oIo..'),
+  renforts: grille('...o...o. ..oYoooYo ..oYoYoYo ..oYYYYYo oxoooxoYo oxxxxxoo. oxyxyxo.. oxxxxxo.. .ooooo...'),
+  rage: grille('.ooooooo. orrrrrrRo oorrrrRoo ororrroRo orworowRo orrrrrRRo orwowowRo .orrrRRo. ..ooooo..'),
+  fauche: grille('..oooooo. .owwwwmco owwmoooco owmo..oco owo..odo. .o...odo. ....odo.. ....odo.. .....o...'),
+  soif: grille('.ooooooo. orrrrrrRo orrRRRrRo owwooowWo owwo.owWo .owo.owo. .oro..o.. orrRo.... .ooo.....'),
 };
 /* Canvas 14 x 14 d'une petite icône. */
 const spriteIcone = (k) => sprite(ICONES[k]);

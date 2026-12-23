@@ -220,12 +220,12 @@ const BOSS_AVANT = { 1: 'feu', 3: 'feu', 7: 'feu', 11: 'terre', 12: 'feu', 14: '
 /* ---------- Façons de combattre des boss ---------- */
 /* Six familles. reg : réglages lus par combattre(), copiés au départ. dit : cause d'une défaite, {p} est une part en %. */
 const FAMILLES = {
-  garde: { n: 'Garde', reg: ['force', 'cycle', 'jusqua'], dit: "Sa garde a arrêté {p} % des dégâts de l'équipe." },
-  venin: { n: 'Venin', reg: ['force', 'monte', 'sous'], dit: 'Son venin a fait {p} % des dégâts.' },
-  renforts: { n: 'Renforts', reg: ['a', 'taille', 'aide'], dit: "Ses renforts ont pris {p} % des coups de l'équipe." },
-  rage: { n: 'Rage', reg: ['des', 'pas'], dit: 'Sa rage a fait {p} % des dégâts.' },
-  fauche: { n: 'Coup spécial', reg: ['qui', 'tous', 'force'], dit: 'Son coup spécial a fait {p} % des dégâts.' },
-  soif: { n: 'Soif', reg: ['force'], dit: "Il s'est soigné de {p} % des dégâts de l'équipe." },
+  garde: { n: 'Garde', reg: ['force', 'cycle', 'jusqua'], dit: "Sa garde a arrêté {p} % des dégâts de l'équipe." },
+  venin: { n: 'Venin', reg: ['force', 'monte', 'sous'], dit: 'Son venin a fait {p} % des dégâts reçus.' },
+  renforts: { n: 'Renforts', reg: ['a', 'taille', 'aide'], dit: "Ses renforts ont pris {p} % des coups de l'équipe." },
+  rage: { n: 'Rage', reg: ['des', 'pas'], dit: 'Sa rage a fait {p} % des dégâts reçus.' },
+  fauche: { n: 'Coup spécial', reg: ['qui', 'tous', 'force'], dit: 'Son coup spécial a fait {p} % des dégâts reçus.' },
+  soif: { n: 'Soif', reg: ['force'], dit: "Ses soins ont annulé {p} % des dégâts de l'équipe." },
 };
 const RAGE_MAX = 2.5, CAUSE_MIN = 0.15; /* plafond de la rage ; part à partir de laquelle une mécanique explique une défaite */
 /* Une entrée par donjon : nom, phrase (70 caractères au plus) et mécaniques, un seul exemplaire de chaque famille.
@@ -235,25 +235,25 @@ const RAGE_MAX = 2.5, CAUSE_MIN = 0.15; /* plafond de la rage ; part à partir d
    renforts : a, vies du boss où ils arrivent ; taille, en part du boss ; aide, ce qu'ils ajoutent aux coups.
    rage : des, premier tour ; pas, ajout par tour. fauche : tous les « tous » tours, force en coups moyens. soif : force, part de vie rendue. */
 const MECA = [
-  { n: 'Toute la famille', phrase: 'À mi-combat, il appelle ses rats à la rescousse.', l: [{ t: 'renforts', a: [0.5], taille: 0.1, aide: 0 }] },
-  { n: 'Colère', phrase: 'Il se fâche : ses coups montent dès le huitième tour.', l: [{ t: 'rage', des: 8, pas: 0.1 }] },
-  { n: 'Le maillon faible', phrase: 'Tous les 4 tours, il frappe fort le plus fragile.', l: [{ t: 'fauche', qui: 'fragile', tous: 4, force: 1.5 }] },
-  { n: 'Acide', phrase: "Son acide ronge toute l'équipe à chaque tour.", l: [{ t: 'venin', st: 'rEau', cible: 45, force: 0.4, dit: "L'acide a fait {p} % des dégâts." }] },
-  { n: 'Appel de la meute', phrase: 'Elle appelle sa meute deux fois.', l: [{ t: 'renforts', a: [0.7, 0.35], taille: 0.15, aide: 0.25 }] },
-  { n: 'Venin lent', phrase: 'Son venin monte un peu plus à chaque tour.', l: [{ t: 'venin', st: 'rEau', cible: 35, force: 0.15, monte: 0.06 }] },
-  { n: 'Armure neuve', phrase: 'Son armure arrête une part des coups sans critique.', l: [{ t: 'garde', st: 'critique', cible: 30, force: 0.3 }] },
-  { n: 'Voile', phrase: 'Deux tours sur quatre, son voile égare les coups.', l: [{ t: 'garde', st: 'precision', cible: 110, force: 0.6, cycle: [2, 4] }] },
-  { n: 'Raz-de-marée', phrase: "Tous les 4 tours, sa vague frappe toute l'équipe.", l: [{ t: 'fauche', qui: 'tous', tous: 4, force: 2 }] },
-  { n: 'Bloc de pierre', phrase: 'Dur comme roche pendant 6 tours, il écrase le plus fragile.', l: [{ t: 'garde', st: 'critique', cible: 60, force: 0.6, jusqua: 6 }, { t: 'fauche', qui: 'fragile', tous: 5, force: 1.6 }] },
-  { n: 'Soif de sang', phrase: 'Il se soigne avec la vie que ses coups prennent.', l: [{ t: 'soif', force: 0.25 }] },
-  { n: 'Tout brûle', phrase: 'Sous la moitié de sa vie, elle met le feu à toute la salle.', l: [{ t: 'venin', st: 'rFeu', cible: 65, force: 1, sous: 0.5, dit: 'Le feu a fait {p} % des dégâts.' }] },
-  { n: 'Garde du tombeau', phrase: 'Il lève sa garde et vise le plus fragile.', l: [{ t: 'renforts', a: [0.6], taille: 0.25, aide: 0.3 }, { t: 'fauche', qui: 'fragile', tous: 4, force: 1.4 }] },
-  { n: 'Souffle et fureur', phrase: "Il souffle sur toute l'équipe, puis enrage au dixième tour.", l: [{ t: 'fauche', qui: 'tous', tous: 5, force: 2 }, { t: 'rage', des: 10, pas: 0.08 }] },
-  { n: 'Il voit tout', phrase: 'Il esquive les coups imprécis et vise le plus fragile.', l: [{ t: 'garde', st: 'precision', cible: 170, force: 0.35 }, { t: 'fauche', qui: 'fragile', tous: 3, force: 1.4 }] },
-  { n: 'Forge affamée', phrase: "Son armure s'ouvre 2 tours sur 5, et chaque blessure le nourrit.", l: [{ t: 'garde', st: 'critique', cible: 85, force: 0.5, cycle: [3, 5] }, { t: 'soif', force: 0.15 }] },
+  { n: 'Toute la famille', phrase: 'À mi-vie, ses rats font bouclier\u00a0: prévois de quoi les balayer.', l: [{ t: 'renforts', a: [0.5], taille: 0.07, aide: 0 }] },
+  { n: 'Colère', phrase: 'Dès le huitième tour, il cogne toujours plus fort. Fais vite.', l: [{ t: 'rage', des: 8, pas: 0.1 }] },
+  { n: 'La chasse au chétif', phrase: 'Tous les 4 tours, il vise le plus fragile\u00a0: muscle sa vitalité.', l: [{ t: 'fauche', qui: 'fragile', tous: 4, force: 1.5 }] },
+  { n: 'Acide', phrase: "Son acide ronge l'équipe à chaque tour. La résistance eau protège.", l: [{ t: 'venin', st: 'rEau', cible: 45, force: 0.3, dit: "L'acide a fait {p} % des dégâts reçus." }] },
+  { n: 'Appel de la meute', phrase: 'Elle appelle sa meute deux fois\u00a0: des boucliers qui mordent.', l: [{ t: 'renforts', a: [0.7, 0.35], taille: 0.15, aide: 0.25 }] },
+  { n: 'Venin lent', phrase: 'Son venin monte à chaque tour. Résistance eau, et ne traîne pas.', l: [{ t: 'venin', st: 'rEau', cible: 35, force: 0.13, monte: 0.045 }] },
+  { n: 'Armure neuve', phrase: 'Son armure neuve arrête des coups. Le critique passe au travers.', l: [{ t: 'garde', st: 'critique', cible: 30, force: 0.26 }] },
+  { n: 'Voile', phrase: 'Deux tours sur quatre, son voile égare les coups. Vise juste.', l: [{ t: 'garde', st: 'precision', cible: 170, force: 0.42, cycle: [2, 4] }] },
+  { n: 'Raz-de-marée', phrase: 'Tous les 4 tours, sa vague frappe tout le monde\u00a0: vitalité pour tous.', l: [{ t: 'fauche', qui: 'tous', tous: 4, force: 2 }] },
+  { n: 'Bloc de pierre', phrase: 'Sa roche tient 6 tours, sauf au critique. Il écrase le plus fragile.', l: [{ t: 'garde', st: 'critique', cible: 75, force: 0.48, jusqua: 6 }, { t: 'fauche', qui: 'fragile', tous: 5, force: 1.5 }] },
+  { n: 'Soif de sang', phrase: 'Ses coups le soignent. Plus la cible a de vie, moins il en reprend.', l: [{ t: 'soif', force: 0.15 }] },
+  { n: 'Tout brûle', phrase: 'Sous la moitié de sa vie, elle embrase la salle. Résistance feu\u00a0!', l: [{ t: 'venin', st: 'rFeu', cible: 70, force: 0.42, sous: 0.5, dit: 'Le feu a fait {p} % des dégâts reçus.' }] },
+  { n: 'Gardes du tombeau', phrase: 'Ses gardes accourent, et tous les 4 tours il vise le plus fragile.', l: [{ t: 'renforts', a: [0.6], taille: 0.2, aide: 0.2 }, { t: 'fauche', qui: 'fragile', tous: 4, force: 1.3 }] },
+  { n: 'Souffle et fureur', phrase: "Tous les 5 tours, son souffle balaie l'équipe. Au 10e, il enrage.", l: [{ t: 'fauche', qui: 'tous', tous: 5, force: 2 }, { t: 'rage', des: 10, pas: 0.08 }] },
+  { n: 'Il voit tout', phrase: "Il esquive l'imprécis et, tous les 3 tours, vise le plus fragile.", l: [{ t: 'garde', st: 'precision', cible: 240, force: 0.22 }, { t: 'fauche', qui: 'fragile', tous: 3, force: 1.4 }] },
+  { n: 'Forge affamée', phrase: 'Armure fermée 3 tours sur 5, sauf au critique. Ses coups le soignent.', l: [{ t: 'garde', st: 'critique', cible: 90, force: 0.24, cycle: [3, 5] }, { t: 'soif', force: 0.12 }] },
 ];
 /* Ce qui compense la mécanique de chaque boss, calculé par "node test/calibrer.js" : l'équipe frappe plus fort face à lui, et il frappe moins fort. */
-const COMPENSE = [1.11, 1.04, 1.1, 1.07, 1.2, 1.16, 1.15, 1, 1.11, 1.11, 1.17, 1, 1.25, 1.11, 1.14, 1.1];
+const COMPENSE = [1.07, 1.05, 1.1, 1.05, 1.2, 1.13, 1.12, 1.04, 1.11, 1.11, 1.1, 1.01, 1.19, 1.11, 1.17, 1.09];
 const GRAINES = 400; /* combats joués pour la réussite affichée */
 
 /* ---------- Compétences ---------- */
@@ -263,47 +263,47 @@ const GRAINES = 400; /* combats joués pour la réussite affichée */
    fidele, maitre : bonus d'une grande panoplie complète, et lignes de l'arme. */
 const COMP_NIVEAUX = [10, 30, 45];
 const COMPETENCES = {
-  rempart: { n: 'Rempart', classe: 'guerrier', rang: 0, t: '+8 % de vitalité, et il attire les coups', fx: (t) => { t.vie *= 1.08; }, combat: { attire: 2 } },
-  epaule: { n: "Coup d'épaule", classe: 'guerrier', rang: 0, t: '+20 % de dégâts contre les monstres', mob: 1.2 },
-  debout: { n: 'Dernier debout', classe: 'guerrier', rang: 1, t: 'Une fois par combat, il se relève avec 15 % de sa vie', combat: { tient: 0.15 } },
-  poids: { n: 'Poids du marteau', classe: 'guerrier', rang: 1, t: "5 % de sa vitalité s'ajoutent à ses éléments", fx: (t) => { Object.keys(ELEMENTS).forEach((e) => { t[e] += 0.05 * t.vie; }); } },
-  tir: { n: 'Tir préparé', classe: 'archer', rang: 0, t: '+30 % de dégâts aux 2 premiers tours de chaque salle', combat: { debut: 1.3 } },
-  percante: { n: 'Flèche perçante', classe: 'archer', rang: 0, t: '+10 % de critique, et il perce mieux les gardes', fx: (t) => { t.critique += 10; }, pare: { garde: 0.3 } },
-  faucon: { n: 'Œil du faucon', classe: 'archer', rang: 1, t: '+1 % de dégâts par 10 de précision, 15 % au plus', selon: (t) => 1 + Math.min(15, Math.floor(t.precision / 10)) / 100 },
-  derniere: { n: 'Dernière flèche', classe: 'archer', rang: 1, t: '+40 % de dégâts sur un ennemi presque vaincu', combat: { acheve: 1.4 } },
-  allonge: { n: 'Allonge', classe: 'lancier', rang: 0, t: '+30 % de dégâts contre le boss', boss: 1.3 },
-  haute: { n: 'Garde haute', classe: 'lancier', rang: 0, t: "+2 % à toutes les résistances de l'équipe", equipe: { res: 2 } },
-  muraille: { n: 'Muraille', classe: 'lancier', rang: 1, t: "+5 % de vitalité, l'équipe pare les coups spéciaux", fx: (t) => { t.vie *= 1.05; }, equipe: { pare: { fauche: 0.5 } } },
-  contre: { n: 'Contre', classe: 'lancier', rang: 1, t: 'Touché, il riposte avec 40 % de ses dégâts', combat: { contre: 0.4 } },
-  duel: { n: 'Duel', classe: 'duelliste', rang: 0, t: '+30 % de dégâts contre le boss', boss: 1.3 },
-  entree: { n: 'Entrée fracassante', classe: 'duelliste', rang: 0, t: '+30 % de dégâts aux 2 premiers tours de chaque salle', combat: { debut: 1.3 } },
-  lame: { n: 'Lame parfaite', classe: 'duelliste', rang: 1, t: 'Son critique au-dessus de 20 % compte pour 1,5', fx: (t) => { t.critique += 0.5 * Math.max(0, t.critique - 20); } },
-  grace: { n: 'Coup de grâce', classe: 'duelliste', rang: 1, t: '+40 % de dégâts sur un ennemi presque vaincu', combat: { acheve: 1.4 } },
-  embrasement: { n: 'Embrasement', classe: 'mage', rang: 0, t: '+20 % de dégâts contre les monstres', mob: 1.2 },
-  concentration: { n: 'Concentration', classe: 'mage', rang: 0, t: '+20 % à son meilleur élément, -10 % aux autres', fx: (t, el) => { const max = Math.max(...Object.keys(ELEMENTS).map((e) => t[e])), k = t[el] === max ? el : Object.keys(ELEMENTS).find((e) => t[e] === max); Object.keys(ELEMENTS).forEach((e) => { t[e] *= e === k ? 1.2 : 0.9; }); } },
-  barriere: { n: 'Barrière', classe: 'mage', rang: 1, t: "L'équipe résiste au venin et gagne 3 % de vitalité", equipe: { vie: 0.03, pare: { venin: 0.3 } } },
-  surcharge: { n: 'Surcharge', classe: 'mage', rang: 1, t: '+35 % de dégâts aux 2 premiers tours de chaque salle', combat: { debut: 1.35 } },
-  poches: { n: 'Poches pleines', classe: 'voleur', rang: 0, t: '+20 % de butin', fx: (t) => { t.butin += 20; } },
-  vicieuse: { n: 'Lame vicieuse', classe: 'voleur', rang: 0, t: '+30 % de dégâts contre le boss', boss: 1.3 },
-  ombre: { n: 'Ombre', classe: 'voleur', rang: 1, t: 'Rarement visé, il échappe aux coups sur le plus fragile', combat: { attire: 0.3, ombre: 1 } },
-  bas: { n: 'Coup bas', classe: 'voleur', rang: 1, t: '+40 % de dégâts sur un ennemi presque vaincu', combat: { acheve: 1.4 } },
-  soin: { n: 'Soin', classe: 'pretre', rang: 0, t: "Entre deux salles, l'équipe regagne 2 % de sa vie", combat: { soin: 0.02 } },
-  benediction: { n: 'Bénédiction', classe: 'pretre', rang: 0, t: "+4 % de dégâts pour toute l'équipe", equipe: { degats: 0.04 } },
-  purification: { n: 'Purification', classe: 'pretre', rang: 1, t: "L'équipe résiste au venin et gagne 3 % de vitalité", equipe: { vie: 0.03, pare: { venin: 0.4 } } },
-  releve: { n: 'Relève', classe: 'pretre', rang: 1, t: 'Une fois par combat, relève un allié avec 25 % de vie', combat: { releve: 0.25 } },
-  bouillant: { n: 'Sang bouillant', classe: 'berserker', rang: 0, t: '+40 % de dégâts sous la moitié de sa vie', combat: { sang: 1.4 } },
-  peau: { n: 'Peau dure', classe: 'berserker', rang: 0, t: '+13 % de vitalité', fx: (t) => { t.vie *= 1.13; } },
-  fracas: { n: 'Fracas', classe: 'berserker', rang: 1, t: '+8 % de critique, et il perce mieux les gardes', fx: (t) => { t.critique += 8; }, pare: { garde: 0.35 } },
-  carnage: { n: 'Carnage', classe: 'berserker', rang: 1, t: '+40 % de dégâts sur un ennemi presque vaincu', combat: { acheve: 1.4 } },
-  fidele: { n: 'Fidèle', rang: 2, t: 'Bonus des grandes panoplies complètes : +25 %', fidele: 1.25 },
-  depareille: { n: 'Dépareillé', rang: 2, t: '+4 % (éléments, vitalité) par panoplie mêlée, 3 au plus', paires: 0.04 },
-  maitre: { n: 'Arme de maître', rang: 2, t: "Les lignes de son arme comptent 15 % de plus", maitre: 1.15 },
+  rempart: { n: 'Rempart', classe: 'guerrier', rang: 0, t: '+7\u00a0% de vitalité, et attire les coups', fx: (t) => { t.vie *= 1.07; }, combat: { attire: 2 } },
+  epaule: { n: "Coup d'épaule", classe: 'guerrier', rang: 0, t: '+12\u00a0% de dégâts contre les monstres', mob: 1.12 },
+  debout: { n: 'Dernier debout', classe: 'guerrier', rang: 1, t: 'Une fois par combat, se relève avec 5\u00a0% de sa vie', combat: { tient: 0.05 } },
+  poids: { n: 'Poids du marteau', classe: 'guerrier', rang: 1, t: "3\u00a0% de sa vitalité s'ajoutent à ses éléments", fx: (t) => { Object.keys(ELEMENTS).forEach((e) => { t[e] += 0.03 * t.vie; }); } },
+  tir: { n: 'Tir préparé', classe: 'archer', rang: 0, t: '+18\u00a0% de dégâts aux 2 premiers tours de chaque salle', combat: { debut: 1.18 } },
+  percante: { n: 'Flèche perçante', classe: 'archer', rang: 0, t: '+7\u00a0% de critique, et perce mieux les gardes', fx: (t) => { t.critique += 7; }, pare: { garde: 0.2 } },
+  faucon: { n: 'Œil du faucon', classe: 'archer', rang: 1, t: '+1\u00a0% de dégâts par 12 de précision, 12\u00a0% au plus', selon: (t) => 1 + Math.min(12, Math.floor(t.precision / 12)) / 100 },
+  derniere: { n: 'Dernière flèche', classe: 'archer', rang: 1, t: '+40\u00a0% de dégâts sur un ennemi sous 30\u00a0% de vie', combat: { acheve: 1.4 } },
+  allonge: { n: 'Allonge', classe: 'lancier', rang: 0, t: '+12\u00a0% de dégâts contre le boss', boss: 1.12 },
+  haute: { n: 'Garde haute', classe: 'lancier', rang: 0, t: "+1\u00a0% à toutes les résistances de l'équipe", equipe: { res: 1 } },
+  muraille: { n: 'Muraille', classe: 'lancier', rang: 1, t: "+4\u00a0% de vitalité. L'équipe pare mieux les coups spéciaux", fx: (t) => { t.vie *= 1.04; }, equipe: { pare: { fauche: 0.2 } } },
+  contre: { n: 'Contre', classe: 'lancier', rang: 1, t: 'Riposte aux coups directs, avec 22\u00a0% de ses dégâts', combat: { contre: 0.22 } },
+  duel: { n: 'Duel', classe: 'duelliste', rang: 0, t: '+14\u00a0% de dégâts contre le boss', boss: 1.14 },
+  entree: { n: 'Entrée fracassante', classe: 'duelliste', rang: 0, t: '+20\u00a0% de dégâts aux 2 premiers tours de chaque salle', combat: { debut: 1.2 } },
+  lame: { n: 'Lame parfaite', classe: 'duelliste', rang: 1, t: 'Son critique au-dessus de 20\u00a0% compte pour 1,4', fx: (t) => { t.critique += 0.4 * Math.max(0, t.critique - 20); } },
+  grace: { n: 'Coup de grâce', classe: 'duelliste', rang: 1, t: '+30\u00a0% de dégâts sur un ennemi sous 30\u00a0% de vie', combat: { acheve: 1.3 } },
+  embrasement: { n: 'Embrasement', classe: 'mage', rang: 0, t: '+12\u00a0% de dégâts contre les monstres', mob: 1.12 },
+  concentration: { n: 'Concentration', classe: 'mage', rang: 0, t: '+7\u00a0% à son meilleur élément, -10\u00a0% aux autres', fx: (t, el) => { const max = Math.max(...Object.keys(ELEMENTS).map((e) => t[e])), k = t[el] === max ? el : Object.keys(ELEMENTS).find((e) => t[e] === max); Object.keys(ELEMENTS).forEach((e) => { t[e] *= e === k ? 1.07 : 0.9; }); } },
+  barriere: { n: 'Barrière', classe: 'mage', rang: 1, t: 'Équipe\u00a0: +2\u00a0% de vitalité, pare mieux venin, acide et feu', equipe: { vie: 0.02, pare: { venin: 0.2 } } },
+  surcharge: { n: 'Surcharge', classe: 'mage', rang: 1, t: '+16\u00a0% de dégâts aux 2 premiers tours de chaque salle', combat: { debut: 1.16 } },
+  poches: { n: 'Poches pleines', classe: 'voleur', rang: 0, t: '+20\u00a0% de butin', fx: (t) => { t.butin += 20; } },
+  vicieuse: { n: 'Lame vicieuse', classe: 'voleur', rang: 0, t: '+14\u00a0% de dégâts contre le boss', boss: 1.14 },
+  ombre: { n: 'Ombre', classe: 'voleur', rang: 1, t: '+6\u00a0% de vitalité. Moins visé, jamais comme le plus fragile', fx: (t) => { t.vie *= 1.06; }, combat: { attire: 0.7, ombre: 1 } },
+  bas: { n: 'Coup bas', classe: 'voleur', rang: 1, t: '+28\u00a0% de dégâts sur un ennemi sous 30\u00a0% de vie', combat: { acheve: 1.28 } },
+  soin: { n: 'Soin', classe: 'pretre', rang: 0, t: "Entre deux salles, l'équipe regagne 0,5\u00a0% de sa vie", combat: { soin: 0.005 } },
+  benediction: { n: 'Bénédiction', classe: 'pretre', rang: 0, t: "+2\u00a0% de dégâts pour toute l'équipe", equipe: { degats: 0.02 } },
+  purification: { n: 'Purification', classe: 'pretre', rang: 1, t: 'Équipe\u00a0: +4\u00a0% de vitalité, pare mieux venin, acide et feu', equipe: { vie: 0.04, pare: { venin: 0.2 } } },
+  releve: { n: 'Relève', classe: 'pretre', rang: 1, t: 'Une fois par combat, relève un allié avec 3\u00a0% de vie', combat: { releve: 0.03 } },
+  bouillant: { n: 'Sang bouillant', classe: 'berserker', rang: 0, t: '+11\u00a0% de dégâts sous la moitié de sa vie', combat: { sang: 1.11 } },
+  peau: { n: 'Peau dure', classe: 'berserker', rang: 0, t: '+6\u00a0% de vitalité', fx: (t) => { t.vie *= 1.06; } },
+  fracas: { n: 'Fracas', classe: 'berserker', rang: 1, t: '+6\u00a0% de critique, et perce mieux les gardes', fx: (t) => { t.critique += 6; }, pare: { garde: 0.25 } },
+  carnage: { n: 'Carnage', classe: 'berserker', rang: 1, t: '+30\u00a0% de dégâts sur un ennemi sous 30\u00a0% de vie', combat: { acheve: 1.3 } },
+  fidele: { n: 'Fidèle', rang: 2, t: 'Bonus des grandes panoplies complètes\u00a0: +13\u00a0%', fidele: 1.13 },
+  depareille: { n: 'Dépareillé', rang: 2, t: '+1,5\u00a0% éléments et vitalité par bonus de panoplie, 3 au plus', paires: 0.015 },
+  maitre: { n: 'Arme de maître', rang: 2, t: "Les lignes de son arme comptent 14\u00a0% de plus", maitre: 1.14 },
 };
 
 /* Avant la version 4 il n'y avait que 8 donjons : place de chacun dans la liste actuelle. */
 const ANCIENS_DONJONS = [0, 2, 4, 5, 7, 9, 11, 13];
 /* Points de vie et attaque des donjons, calculés par "node test/calibrer.js". */
-const FORCE = [{ pv: 29, att: 72 }, { pv: 188, att: 355 }, { pv: 374, att: 662 }, { pv: 433, att: 1181 }, { pv: 693, att: 1826 }, { pv: 570, att: 1774 }, { pv: 726, att: 1450 }, { pv: 1187, att: 3655 }, { pv: 1692, att: 4668 }, { pv: 2139, att: 10475 }, { pv: 2113, att: 8864 }, { pv: 2240, att: 11584 }, { pv: 4252, att: 17448 }, { pv: 4419, att: 20206 }, { pv: 7400, att: 22552 }, { pv: 8802, att: 26029 }];
+const FORCE = [{ pv: 29, att: 72 }, { pv: 180, att: 340 }, { pv: 374, att: 662 }, { pv: 433, att: 1181 }, { pv: 678, att: 1785 }, { pv: 564, att: 1758 }, { pv: 726, att: 1450 }, { pv: 1176, att: 3621 }, { pv: 1692, att: 4668 }, { pv: 2082, att: 10200 }, { pv: 2040, att: 8559 }, { pv: 2164, att: 11191 }, { pv: 4010, att: 16455 }, { pv: 4159, att: 19018 }, { pv: 6783, att: 20673 }, { pv: 8358, att: 24714 }];
 
 const MENACE_MAX = 4, MENACE_DUR = [1, 1.7, 2.4, 3.1, 3.8]; /* difficulté multipliée à chaque menace */
 const EQUIPE_MAX = 3, ENCHAINE_MAX = 12 * HEURE;

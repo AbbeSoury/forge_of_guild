@@ -154,17 +154,20 @@ function dessinerCombat(x, L, H, e, t) {
   const cibleM2 = vifs[Math.floor(t / COUP / (vifs.length + 1)) % vifs.length], touche = z > 0.3 && z < 0.5, X = (i) => P.g + (e.equipe.length - 1 - i) * P.pas;
   const n = boss ? 1 : 2, app = marche ? Math.round((1 - u / 0.25) * 90) : 0, vol = D.mob === 'chauvesouris' && !boss ? 8 : 0, pose = (pas >> 2) % 2, blesse = frappe && !riposte && touche;
   const M = spriteMonstre(D.mob, { boss, retourne: true, pose }), l1 = boss ? M.width : M.width + 30, mx = L - P.d - l1 + app;
+  /* Les renforts se tiennent devant leur boss et prennent les coups à sa place. Un boss pas encore découvert ne montre rien. */
+  const R = boss && E.renforts > 0 && S.rencontres[e.d] ? spriteMonstre(D.mob, { retourne: true, pose }) : null, front = R ? mx - R.width + 4 : mx;
   for (let i = 0; i < n; i++) {
     if (E.monstres <= 0 || (!boss && i === 1 && E.monstres <= 0.5)) continue;
-    const a = mx + i * 30 - (riposte ? elan * 9 : 0) + (blesse && i === 0 ? 2 : 0); ombre(x, a + 2, sol - 1, M.width - 4);
-    x.drawImage(blesse && i === 0 && z < 0.4 ? spriteMonstre(D.mob, { boss, retourne: true, pose, teinte: BLANC }) : M, Math.round(a), sol - M.height - vol);
+    const pris = blesse && i === 0 && !R, a = mx + i * 30 - (riposte ? elan * 9 : 0) + (pris ? 2 : 0); ombre(x, a + 2, sol - 1, M.width - 4);
+    x.drawImage(pris && z < 0.4 ? spriteMonstre(D.mob, { boss, retourne: true, pose, teinte: BLANC }) : M, Math.round(a), sol - M.height - vol);
   }
+  if (R) for (let i = E.renforts > 0.5 ? 1 : 0; i >= 0; i--) { const pris = blesse && i === 0, a = front - i * 13 + (pris ? 2 : 0); ombre(x, a + 2, sol - 1, R.width - 4); debout(x, pris && z < 0.4 ? spriteMonstre(D.mob, { retourne: true, pose, teinte: BLANC }) : R, a, sol - (D.mob === 'chauvesouris' ? 8 : 0)); }
   e.equipe.forEach((h, i) => {
     const s = portrait(h), a = E.pv[i] > 0, moi = frappe && vifs[tour] === i, loin = ['arc', 'baton'].includes(def(h).arme), pris = riposte && touche && cibleM2 === i;
     if (a) {
       const dx = (moi && !loin ? elan * 10 : 0) - (pris ? 3 : 0); ombre(x, X(i) + dx + 1, sol - 1, 15); debout(x, s, X(i) + dx, sol - (marche && (pas + i) % 2 ? 1 : 0)); jauge(x, X(i), sol - 25, 15, E.pv[i]);
-      if (moi && loin && z < 0.35) { const c = STATS[def(h).el].c, q = X(i) + 20 + (mx - X(i) - 14) * z / 0.35, y = sol - 9; if (def(h).arme === 'arc') { rect(x, '#fdf6e3', q, y, 7, 1); rect(x, c, q + 6, y - 1, 2, 3); } else { rect(x, c, q, y - 2, 5, 5); rect(x, '#fdf6e3', q + 1, y - 1, 3, 3); } }
-      if (moi && touche) eclats(x, mx + (boss ? 10 : 6), sol - (boss ? 18 : 9) - vol, (z - 0.3) / 0.2, Math.floor(t / COUP) % 97, STATS[def(h).el].c);
+      if (moi && loin && z < 0.35) { const c = STATS[def(h).el].c, q = X(i) + 20 + (front - X(i) - 14) * z / 0.35, y = sol - 9; if (def(h).arme === 'arc') { rect(x, '#fdf6e3', q, y, 7, 1); rect(x, c, q + 6, y - 1, 2, 3); } else { rect(x, c, q, y - 2, 5, 5); rect(x, '#fdf6e3', q + 1, y - 1, 3, 3); } }
+      if (moi && touche) eclats(x, front + (boss && !R ? 10 : 6), sol - (boss && !R ? 18 : 9) - vol, (z - 0.3) / 0.2, Math.floor(t / COUP) % 97, STATS[def(h).el].c);
       if (pris) eclats(x, X(i) + 9, sol - 9, (z - 0.3) / 0.2, Math.floor(t / COUP) % 97, STATS[D.att].c);
     } else if (E.salle === chute(e, i)) { x.save(); x.globalAlpha = 0.75; x.translate(X(i), sol); x.rotate(-Math.PI / 2); x.drawImage(s, 0, 0); x.restore(); }
   });
