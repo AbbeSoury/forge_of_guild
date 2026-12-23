@@ -65,31 +65,21 @@ const LIEUX = {
     if (bas && t % 1300 < 900) for (let i = 0; i < 9; i++) { const u = (t % 1300 - 650) / 200 + 0.3, g = Math.floor(t / 1300) % 89; rect(x, i % 2 ? '#ffd95a' : '#ff7b2e', X + 9 + (bruit(i, g) - 0.5) * 30 * u, Y - 3 - bruit(i + 9, g) * 16 * u, 1, 1); }
     rangee(x, presents(), 92, Math.min(L - 96, 200), 60, t);
   },
-  /* Les étagères portent les vraies pièces du stock, et les matériaux que l'on possède. */
-  stock(x, L, H, t) {
-    const n = Math.floor((L - 34) / 20);
-    fond(x, 'stock', L, H, (f) => {
+  /* Les étagères portent les vraies pièces libres et les matériaux que l'on possède ; à droite, le marchand à son comptoir. */
+  magasin(x, L, H, t) {
+    const l = L < 240 ? 60 : 92, C = L - l - 5, n = Math.floor((C - 14) / 20);
+    fond(x, 'magasin', L, H, (f) => {
       murBois(f, L, 48, '#3a2618', '#452e1d', '#2d1c11'); poutre(f, L); plancher(f, L, 48, H, '#5b3a26', '#7d5535', '#472a1a');
-      [22, 41].forEach((y) => { rect(f, '#7d5535', 4, y, n * 20 + 2, 2); rect(f, '#472a1a', 4, y + 2, n * 20 + 2, 1); }); for (let i = 0; i <= n; i += 4) { rect(f, '#6b4226', 4 + i * 20, 4, 2, 44); rect(f, '#472a1a', 6 + i * 20, 4, 1, 44); }
+      [22, 41].forEach((y) => { rect(f, '#7d5535', 4, y, n * 20 + 2, 2); rect(f, '#472a1a', 4, y + 2, n * 20 + 2, 1); }); for (let i = 0; i <= n; i += i < n && i + 4 > n ? n - i : 4) { rect(f, '#6b4226', 4 + i * 20, 4, 2, 44); rect(f, '#472a1a', 6 + i * 20, 4, 1, 44); }
+      for (let i = 0; i * 10 < l + 5; i++) { rect(f, i % 2 ? '#fdf6e3' : '#b83a6b', C + i * 10, 0, 10, 8); rect(f, i % 2 ? '#c9c2b8' : '#7c2348', C + i * 10, 7, 10, 2); rect(f, i % 2 ? '#c9c2b8' : '#7c2348', C + i * 10 + 2, 9, 6, 1); }
+      rect(f, '#6b4226', C, 37, l, 4); rect(f, '#8a5a34', C, 37, l, 1); rect(f, '#4a2f20', C + 2, 41, l - 4, 13); for (let a = C + 5; a < C + l - 11; a += 14) rect(f, '#5b3a26', a, 43, 10, 9);
+      TYPES_VENDUS.slice(0, Math.floor((l - 34) / 18)).forEach((k, i) => f.drawImage(spriteObjet('arme', 2 + i * 2, k), C + 38 + i * 18, 14));
     });
     const pieces = Object.values(S.objets).filter((o) => porteur(o.id) < 0).sort((a, b) => SETS[b.set].rang - SETS[a.set].rang || b.q - a.q).slice(0, n), mats = [...MK, ...MATS.map((_, i) => 'mat' + i)].filter((k) => stock(k)).slice(-n);
     pieces.forEach((o, i) => debout(x, spriteObjet(o.slot, o.set, o.type, estEclatant(o)), 7 + i * 20, 22)); mats.forEach((k, i) => debout(x, spriteMat(k), 9 + i * 20, 41));
-    const X = L - 25; rect(x, '#8b8f9c', X + 7, 4, 1, 6); rect(x, '#6b4226', X + 4, 10, 7, 8); flamme(x, X + 6, 15, calme.matches ? 0 : Math.floor(t / 200)); lueur(x, X + 7, 18, 30);
-    ombre(x, X, 53, 16); debout(x, sprite(FORGERON), X, 54 - souffle(t, 1));
-  },
-  boutique(x, L, H, t) {
-    const C = Math.round(L * 0.36), l = Math.min(150, L - C - 8), types = TYPES_VENDUS;
-    fond(x, 'boutique', L, H, (f) => {
-      murBois(f, L, 48, '#33214a', '#3d2957', '#281939'); plancher(f, L, 48, H, '#4a3350', '#6a4c70', '#38243f');
-      for (let i = 0; i < L / 10; i++) { rect(f, i % 2 ? '#fdf6e3' : '#b83a6b', i * 10, 0, 10, 8); rect(f, i % 2 ? '#c9c2b8' : '#7c2348', i * 10, 7, 10, 2); rect(f, i % 2 ? '#c9c2b8' : '#7c2348', i * 10 + 2, 9, 6, 1); }
-      rect(f, '#6b4226', C, 37, l, 4); rect(f, '#8a5a34', C, 37, l, 1); rect(f, '#4a2f20', C + 2, 41, l - 4, 13); for (let a = C + 6; a < C + l - 8; a += 14) rect(f, '#5b3a26', a, 43, 10, 9);
-      const m = [...types.map((k, i) => spriteObjet('arme', 2 + i * 2, k)), ...types.map((k, i) => spriteObjet('arme', 5 + i * 3, k))]; m.slice(0, Math.floor((L - C - l * 0.45) / 18)).forEach((s, i) => f.drawImage(s, C + Math.round(l * 0.45) + i * 18, 12));
-      ['fer', 'acier', M.cuir, M.gemme].slice(0, Math.floor((l - 44) / 13)).forEach((k, i) => debout(f, spriteMat(k), C + 42 + i * 13, 38));
-    });
-    const m = heros(MARCHAND), X = C + 14; x.drawImage(m, 0, 0, m.width, 14, X, 23 - souffle(t, 2), m.width, 14);
-    const k = calme.matches ? 0 : Math.floor(t / 200); rect(x, '#ffd95a', C + 5, 34, 5, 3); rect(x, '#f2a13a', C + 5, 36, 5, 1); if (k % 12 === 0) rect(x, '#fdf6e3', C + 6, 33, 1, 1);
-    rect(x, '#8b8f9c', C - 14, 9, 1, 5); rect(x, '#6b4226', C - 17, 14, 7, 8); flamme(x, C - 15, 19, k); lueur(x, C - 13, 22, 38);
-    rangee(x, presents().slice(0, 3), 6, C - 10, 54, t);
+    const m = heros(MARCHAND), k = calme.matches ? 0 : Math.floor(t / 200); x.drawImage(m, 0, 0, m.width, 14, C + 14, 23 - souffle(t, 2), m.width, 14);
+    rect(x, '#ffd95a', C + 5, 34, 5, 3); rect(x, '#f2a13a', C + 5, 36, 5, 1); if (k % 12 === 0) rect(x, '#fdf6e3', C + 6, 33, 1, 1);
+    rect(x, '#6b4226', L - 15, 29, 7, 8); flamme(x, L - 13, 34, k); lueur(x, L - 12, 30, 32);
   },
   /* La cour d'entraînement : l'aventurier affiché est sous la lumière. */
   heros(x, L, H, t) {
@@ -187,4 +177,4 @@ function boucleScene(ts) {
   requestAnimationFrame(boucleScene); if (gele || calme.matches || onglet !== 'donjons' || ts - dernierDessin < 32 || scrollY > $('top').offsetHeight || !voyageVu()) return;
   dernierDessin = ts; dessinerScene(Date.now());
 }
-addEventListener('resize', () => { mesurerScene(); dessinerScene(Date.now()); });
+addEventListener('resize', () => { if (typeof $ === 'undefined') return; /* ui.js n'est pas encore chargé */ mesurerScene(); dessinerScene(Date.now()); });

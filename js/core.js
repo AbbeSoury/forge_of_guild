@@ -186,7 +186,7 @@ function garnirBoutique(t) {
 function acheterArme(type, set) {
   const a = S.boutique.armes[type][set]; if (!a || S.or < PRIX_ARME[set]) return null;
   S.or -= PRIX_ARME[set]; S.boutique.armes[type][set] = null; const o = { set, slot: 'arme', type, plus: 0, ...a }, h = ranger(o);
-  noter(`${nomObjet(o)} : acheté à la boutique${h >= 0 ? `, ${def(h).n} s'en équipe` : ', au stock'}.`); return o;
+  noter(`${nomObjet(o)} : acheté chez le marchand${h >= 0 ? `, ${def(h).n} s'en équipe` : ', au stock'}.`); return o;
 }
 
 /* ---------- Commandes de la guilde ---------- */

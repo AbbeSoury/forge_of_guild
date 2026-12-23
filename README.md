@@ -26,10 +26,10 @@ Les joueurs donnent leur avis par le bouton « Donner mon avis », dans les para
 - **Classes** : guerrier, archer, lancier, duelliste, mage, voleur, prêtre et berserker. Chacun ne porte que l'arme de sa classe. La forge produit tout sauf les arcs et les bâtons, qui s'achètent.
 - **Recrutement** : le bureau de recrutement, une amélioration de la guilde, fait venir des candidats toutes les 4 heures. Certains ont un talent.
 - **Butin** : 5 à 10 matériaux par donjon, de 0,2 % à 100 % de chance par monstre. Les butins rares montent avec la forge, la guilde et le niveau de l'équipe. Les plus rares servent à sublimer ou à éveiller une pièce, de plus en plus cher avec son rang.
-- **Stock et boutique** : tu vends matériaux et équipements contre de l'or, depuis le stock ou la boutique, toujours moins cher qu'à l'achat.
+- **Magasin** : un seul écran, trois volets. Équipements range tes pièces : tu les équipes, les vends ou les fonds. Matériaux liste ce que tu as, à vendre ou à acheter, toujours moins cher à la vente qu'à l'achat. Marchand vend les arcs et les bâtons.
 - **Plans** : la fiche d'un donjon montre chaque plan qu'il peut donner, trouvé ou non.
 - **Jets** : chaque pièce forgée a une qualité tirée au sort, de grossière à chef-d'œuvre. Le foyer, l'enclume et les outils améliorent les chances. On peut retremper une ligne.
-- **Codex** : tuer des monstres révèle leurs faiblesses (100 et 250), puis donne des bonus permanents contre eux (500, 2 000 et 5 000).
+- **Codex** : tuer des monstres révèle leurs faiblesses (100 et 250), puis donne des bonus permanents contre eux (500, 2 000 et 5 000). Il s'ouvre en haut à droite, à gauche de l'écrou ; un second toucher le referme.
 - **Menace** : chaque donjon vaincu peut être refait en plus dur, pour plus de butin et d'expérience.
 - **Façons** : à l'enclume, tu choisis ce que la pièce gagne et ce qu'elle perd. La forge lente donne de meilleures chances de qualité.
 - **Commandes** : la guilde demande trois pièces toutes les 4 heures, contre une récompense.
@@ -71,4 +71,4 @@ La partie part en ligne au plus toutes les deux minutes quand le joueur a agi, e
 
 ## Le studio
 
-Le dépôt contient une équipe de sous-agents Claude Code (`.claude/agents/`) : directeur créatif, équilibreur, développeur gameplay, développeur interface, artiste pixel art, scénariste et testeur. Dans Claude Code, `/studio` suivi d'une demande joue le producteur : il répartit le travail, assemble et fait tester. On peut aussi appeler un seul métier, par exemple « demande au testeur de vérifier la boutique ».
+Le dépôt contient une équipe de sous-agents Claude Code (`.claude/agents/`) : directeur créatif, équilibreur, développeur gameplay, développeur interface, artiste pixel art, scénariste et testeur. Dans Claude Code, `/studio` suivi d'une demande joue le producteur : il répartit le travail, assemble et fait tester. On peut aussi appeler un seul métier, par exemple « demande au testeur de vérifier le magasin ».
