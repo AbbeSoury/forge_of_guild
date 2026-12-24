@@ -27,14 +27,14 @@ Les joueurs donnent leur avis par le bouton « Donner mon avis », dans les para
 - **Classes** : guerrier, archer, lancier, duelliste, mage, voleur, prêtre et berserker. Chacun ne porte que l'arme de sa classe. La forge produit tout sauf les arcs et les bâtons, qui s'achètent.
 - **Recrutement** : le bureau de recrutement, une amélioration de la guilde, fait venir des candidats toutes les 4 heures. Certains ont un talent.
 - **Butin** : 5 à 10 matériaux par donjon, de 0,2 % à 100 % de chance par monstre. Les butins rares montent avec la forge, la guilde et le niveau de l'équipe. Les plus rares servent à sublimer ou à éveiller une pièce, de plus en plus cher avec son rang.
-- **Magasin** : un seul écran, trois volets. Équipements range tes pièces : tu les équipes, les vends ou les fonds. Matériaux liste ce que tu as, à vendre ou à acheter, toujours moins cher à la vente qu'à l'achat. Marchand vend les arcs et les bâtons.
+- **Magasin** : un seul écran, trois volets. Équipements range tes pièces : tu les équipes, les améliores, les vends ou les fonds. Matériaux liste ce que tu as, à vendre ou à acheter, toujours moins cher à la vente qu'à l'achat. Marchand vend les arcs et les bâtons.
 - **Plans** : la fiche d'un donjon montre chaque plan qu'il peut donner, trouvé ou non.
 - **Jets** : chaque pièce forgée a une qualité tirée au sort, de grossière à chef-d'œuvre. Le foyer, l'enclume et les outils améliorent les chances. On peut retremper une ligne.
 - **Codex** : tuer des monstres révèle leurs faiblesses (100 et 250), puis donne des bonus permanents contre eux (500, 2 000 et 5 000). Il s'ouvre en haut à droite, à gauche de l'écrou ; un second toucher le referme.
 - **Menace** : chaque donjon vaincu peut être refait en plus dur, pour plus de butin et d'expérience.
 - **Façons** : à l'enclume, tu choisis ce que la pièce gagne et ce qu'elle perd. La forge lente donne de meilleures chances de qualité.
 - **Écran de la forge** : le carnet de plans, la pièce sur l'enclume et ses réglages. Les commandes, les améliorations (Atelier) et le visiteur ont chacun leur volet.
-- **Commandes** : la guilde demande trois pièces toutes les 4 heures, contre une récompense.
+- **Commandes** : la guilde demande trois pièces toutes les 4 heures, contre une récompense. Une pièce libre se renforce et se livre depuis la commande.
 - **Poinçons** : vaincre un donjon en menace 4 y pose ta marque, avec un petit bonus permanent. Il y en a seize, après le dernier boss compris.
 - **Voies** : quatre choix exclusifs, deux pour la forge et deux pour la guilde, qui s'ouvrent avec les améliorations. Le premier est gratuit, en changer se paie.
 - **Écho de la semaine** : un donjon déjà vaincu revient le lundi avec une autre façon de combattre, en trois degrés. Chaque degré se gagne une fois par semaine.
