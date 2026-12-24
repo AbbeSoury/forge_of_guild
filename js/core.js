@@ -206,15 +206,18 @@ function recompenses(set, slot) {
   return [{ or: Math.max(1, Math.floor(Math.min(COMMANDES.partPrix * prixIngredients(set, slot), D.or * COMMANDES.tempsOr / D.dur))) }, { essence: COMMANDES.essence * (1 + rang) },
     { [metal]: Math.ceil(COMMANDES.metal * SLOTS[slot].metal) }, { [M.gemme]: 1 + Math.floor(rang / 3), ...(poudre ? { [M.poudre]: poudre } : {}) }];
 }
+/* L'or qu'il faut pour renforcer une pièce neuve jusqu'à un cran. */
+const orRenforts = (set, slot, plus) => Array.from({ length: plus }, (_, n) => coutPlus({ set, slot, plus: n }).or).reduce((a, b) => a + b, 0);
 /* La plus haute qualité, de correcte à superbe, que la forge atteint assez souvent. */
 function qualiteDemandee(set) { const c = chancesQualite(maitrise(set)); for (let q = 3; q > 1; q--) if (c.slice(q).reduce((a, b) => a + b, 0) >= COMMANDES.chance) return q; return 1; }
 /* visite : la commande de la collectionneuse, une qualité ordinaire quelle que soit la voie. */
 function tirerCommande(visite = false) {
   const l = piecesDemandees().filter((x) => !S.commandes.liste.some((c) => c.set === x.set && c.slot === x.slot)); if (!l.length) return null;
   const { set, slot } = auHasard(l), type = slot === 'arme' ? auHasard(Object.keys(ARMES_TYPES).filter((k) => ARMES_TYPES[k].forge)) : undefined, facons = faconsOuvertes() ? faconsPossibles(set, slot, type).slice(1) : [];
-  /* Une pièce se renforce sur son porteur : pas de renforcement demandé sur une arme que personne ne porte. */
+  /* Pas de renforcement demandé sur une arme que personne ne porte dans la guilde. */
   const cran = !visite && voie('carnet') === 'exigeants', but = visite || cran ? 'qualite' : auHasard(['qualite', ...(type && !S.heros.some((_, h) => def(h).arme === type) ? [] : ['plus']), ...(facons.length ? ['facon'] : [])]), val = but === 'qualite' ? Math.min(QUALITES.length - 1, qualiteDemandee(set) + (cran ? 1 : 0)) : but === 'facon' ? auHasard(facons) : 1 + Math.floor(hasard() * Math.min(COMMANDES.plus, plusMax()));
-  const gain = auHasard(recompenses(set, slot)); if (cran) for (const k in gain) gain[k] *= val === QUALITES.length - 1 ? EXIGEANTS.chef : EXIGEANTS.gain;
+  const gain = auHasard(recompenses(set, slot)); if (but === 'plus') gain.or = (gain.or || 0) + orRenforts(set, slot, val); /* la guilde rembourse l'or du renforcement, pas ses matériaux */
+  if (cran) for (const k in gain) gain[k] *= val === QUALITES.length - 1 ? EXIGEANTS.chef : EXIGEANTS.gain;
   return { set, slot, ...(type ? { type } : {}), but, val, gain };
 }
 /* Nombre de commandes et durée, selon la voie. */
@@ -231,6 +234,10 @@ function garderCommande(i) { const c = S.commandes.liste[i]; if (!c) return fals
 const convient = (o, c) => o.set === c.set && o.slot === c.slot && o.type === c.type && (c.but === 'qualite' ? o.q >= c.val : c.but === 'facon' ? o.facon === c.val : o.plus >= c.val);
 /* Pièces du stock qui remplissent une commande, la moins chère d'abord. */
 const piecesCommande = (c) => Object.values(S.objets).filter((o) => cessible(o) && convient(o, c)).sort((a, b) => prixObjet(a) - prixObjet(b) || a.id - b.id);
+/* Pièce à qui il ne manque que des renforcements, à portée des plans trouvés. */
+const renforcable = (o, c) => c.but === 'plus' && o.plus < c.val && c.val <= plusMax() && convient({ ...o, plus: c.val }, c);
+/* Pièces libres à renforcer pour une commande, la plus avancée d'abord, puis la moins chère. */
+const piecesARenforcer = (c) => Object.values(S.objets).filter((o) => cessible(o) && renforcable(o, c)).sort((a, b) => b.plus - a.plus || prixObjet(a) - prixObjet(b) || a.id - b.id);
 /* Livre une pièce, qui est détruite. Renvoie la récompense, ou null si rien n'est livré. */
 function livrer(i, id) {
   const c = S.commandes.liste[i], o = S.objets[id]; if (!c || !cessible(o) || !convient(o, c)) return null;
