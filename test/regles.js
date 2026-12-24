@@ -4,6 +4,8 @@ require('./charger')(`
 (() => {
   /* Version 8. Valeurs prises avec les règles de la version 7 (git show 9f4dc57:js/core.js) : sans voie, sans écho et sans visiteur, rien ne change. */
   const empreinte = (x) => { const t = JSON.stringify(x); let h = 0; for (let j = 0; j < t.length; j++) h = Math.imul(h, 31) + t.charCodeAt(j) | 0; return h; };
+  /* Depuis, une commande de renforcement rembourse son or : on le retire pour comparer le reste. */
+  const sansRemboursement = (x) => ({ ...x, liste: x.liste.map((c) => { if (c.but !== 'plus') return c; const gain = { ...c.gain, or: c.gain.or - orRenforts(c.set, c.slot, c.val) }; if (!gain.or) delete gain.or; return { ...c, gain }; }) });
   const partieFigee = () => {
     let g = 12345; hasard = () => { g = (g * 1664525 + 1013904223) % 4294967296; return g / 4294967296; };
     const H = [], vu = (...x) => H.push(empreinte(x)), T0 = 1000 * HEURE; S = nouvellePartie(T0); if (S.evt) S.evt.prochain = 1e15; /* aucun visiteur */
@@ -17,7 +19,7 @@ require('./charger')(`
     const o = libres()[0]; for (let i = 0; i < 5; i++) retremper(o, Object.keys(o.jets)[0]); ceder([libres()[1].id, libres()[2].id], true); vu(S.essence, S.objets, S.rachat);
     partir(10, 0, [0, 1, 2], true, T0); partir(7, 1, [3, 4], true, T0); let t = T0;
     for (let i = 0; i < 40; i++) { const set = [9, 10, 11][i % 3]; lancerForge(set, 'heaume', undefined, { lent: i % 4 === 0 }); lancerForge(set, 'heaume', undefined, { facon: 'massive' }); lancerForge(set, 'arme', 'hache'); if (i % 5 === 4) retirerFile(1); if (!S.exp.length) { partir(11, 0, [0, 1, 2], true, t); partir(6, 2, [3, 4], false, t); } t += (i % 7 ? 1 : 9) * HEURE; const { aides, ...R } = avancer(t);
-      const c = S.commandes.liste[0], p = c && piecesCommande(c)[0]; if (p) livrer(0, p.id); const { echos, ...bilan } = S.bilan; vu(R, S.or, S.essence, S.metal, S.mats, S.objets, S.file, S.exp, S.commandes, S.heros, S.codex, S.plans, S.journal, bilan, S.boutique, S.recrues); }
+      const c = S.commandes.liste[0], p = c && piecesCommande(c)[0]; if (p) livrer(0, p.id); const { echos, ...bilan } = S.bilan; vu(R, S.or, S.essence, S.metal, S.mats, S.objets, S.file, S.exp, sansRemboursement(S.commandes), S.heros, S.codex, S.plans, S.journal, bilan, S.boutique, S.recrues); }
     return [empreinte(H), H.length, S.bilan.livrees, Math.round(S.or)].join();
   };
   verifier('sans voie, écho ni visiteur, tout reste identique à la version 7', partieFigee() === '-1740037820,74,0,10030788');
@@ -133,6 +135,8 @@ require('./charger')(`
     for (let i = 0; i < 200; i++) { partieAvancee(); if (i % 2) { S.ouvert = 4; S.am = {}; S.plans = nouvellePartie(0).plans; } garnirCommandes(1); const l = S.commandes.liste, haut = Math.max(...piecesDemandees().map((x) => SETS[x.set].rang));
       l.forEach((c) => buts.add(c.but)); bon = bon && l.length === 3 && new Set(l.map((c) => c.set + '-' + c.slot)).size === 3 && l.every((c) => forgeable(c.set, c.slot) && tempsForge(c.set, c.slot) <= HEURE && SETS[c.set].rang >= haut - 3 && (c.slot === 'arme') === !!c.type && (!c.type || ARMES_TYPES[c.type].forge) && Object.values(c.gain).every((v) => v > 0)
         && (c.but === 'qualite' ? c.val >= 1 && c.val <= 3 && chancesQualite(maitrise(c.set)).slice(c.val).reduce((a, b) => a + b, 0) >= 0.35 : c.but === 'plus' ? c.val >= 1 && c.val <= Math.min(3, plusMax()) : c.val !== 'equilibree' && faconsPossibles(c.set, c.slot, c.type).includes(c.val))); }
+    { let vus = 0, juste = true; for (let i = 0; i < 400; i++) { partieAvancee(); S.plansPlus = { 0: 1, 1: 1 }; const c = tirerCommande(); if (c.but !== 'plus') continue; vus++; const o = { set: c.set, slot: c.slot, plus: 0 }; let or = 0; for (; o.plus < c.val; o.plus++) or += coutPlus(o).or; const base = { ...c.gain, or: c.gain.or - or }; if (!base.or) delete base.or; juste = juste && recompenses(c.set, c.slot).some((g) => JSON.stringify(Object.entries(g).sort()) === JSON.stringify(Object.entries(base).sort())); }
+      verifier("une commande de renforcement rembourse l'or du renforcement, en plus de sa récompense", vus > 50 && juste); }
     verifier('pas de commande avant les égouts', rien); verifier('les commandes sont toutes faisables et différentes', bon && buts.size === 3); }
   verifier('la récompense revendue vaut moins que les ingrédients achetés', SETS.every((s, set) => s.slots.every((slot) => recompenses(set, slot).every((g) => Object.entries(g).reduce((a, [k, v]) => a + (k === 'or' ? v : k === 'essence' ? 0 : v * prixVente(k)), 0) < prixIngredients(set, slot)))));
   { partieAvancee(); hasard = Math.random; const c = { set: 2, slot: 'heaume', but: 'qualite', val: 2, gain: { or: 50, fer: 3 } }; S.commandes = { fin: HEURE, liste: [c, { set: 2, slot: 'bottes', but: 'plus', val: 1, gain: { or: 1 } }, { set: 2, slot: 'armure', but: 'facon', val: 'massive', gain: { or: 1 } }] };

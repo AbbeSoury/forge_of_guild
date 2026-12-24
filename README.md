@@ -34,7 +34,7 @@ Les joueurs donnent leur avis par le bouton « Donner mon avis », dans les para
 - **Menace** : chaque donjon vaincu peut être refait en plus dur, pour plus de butin et d'expérience.
 - **Façons** : à l'enclume, tu choisis ce que la pièce gagne et ce qu'elle perd. La forge lente donne de meilleures chances de qualité.
 - **Écran de la forge** : le carnet de plans, la pièce sur l'enclume et ses réglages. Les commandes, les améliorations (Atelier) et le visiteur ont chacun leur volet.
-- **Commandes** : la guilde demande trois pièces toutes les 4 heures, contre une récompense. Une pièce libre se renforce et se livre depuis la commande.
+- **Commandes** : la guilde demande trois pièces toutes les 4 heures, contre une récompense. Si elle veut une pièce renforcée, elle rembourse aussi l'or du renforcement. Une pièce libre se renforce et se livre depuis la commande.
 - **Poinçons** : vaincre un donjon en menace 4 y pose ta marque, avec un petit bonus permanent. Il y en a seize, après le dernier boss compris.
 - **Voies** : quatre choix exclusifs, deux pour la forge et deux pour la guilde, qui s'ouvrent avec les améliorations. Le premier est gratuit, en changer se paie.
 - **Écho de la semaine** : un donjon déjà vaincu revient le lundi avec une autre façon de combattre, en trois degrés. Chaque degré se gagne une fois par semaine.
